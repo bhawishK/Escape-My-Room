@@ -14,6 +14,7 @@ import importlib.util
 import json
 import logging
 import shutil
+from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
 from typing import Any, cast
@@ -61,10 +62,14 @@ class LiveHistory(WireModel):
 
 
 class LiveRooms:
-    def __init__(self, data: Path, configured: Path) -> None:
+    def __init__(
+        self, data: Path, configured: Path, find_exits: Callable[[Path], None] | None = None
+    ) -> None:
         self.path = data / "live-room.json"
         self.rooms = data / "rooms"
         self.configured = configured
+        # Gives a built room its exits when its layout gives none (#287); None to leave it.
+        self.find_exits = find_exits
         self.history = self._read()
 
     @property
@@ -108,6 +113,8 @@ class LiveRooms:
                 # SpatialLM's layout (#270): furniture, the floor to the walls, and the walls
                 # and doors the dollhouse draws (#269).
                 lay_out(out, (reconstruction / "layout.txt").read_text(encoding="utf-8"))
+            if self.find_exits is not None:
+                self.find_exits(out)
             return load_prepared_room(out), out
         except (PreparedRoomError, SystemExit, OSError, ValueError) as exc:
             shutil.rmtree(out, ignore_errors=True)

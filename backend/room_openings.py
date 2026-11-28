@@ -17,7 +17,9 @@ must reach the floor. The same opening seen from several views counts once. What
 exits in the form #280 sends, each with its anchor on the floor just inside it.
 """
 
+import logging
 import math
+import os
 import statistics
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
@@ -26,12 +28,27 @@ from typing import Literal
 
 from backend.boxes import Box, box_format
 from backend.grab import Vector
-from backend.openrouter import OpenRouterClient, Reply
+from backend.openrouter import (
+    OpenRouterClient,
+    OpenRouterConfig,
+    ProviderFailure,
+    Reply,
+    Unreadable,
+)
 from backend.prepared_room import load_prepared_room
-from backend.room_exits import CORNER, INSET, RoomExit
+from backend.room_exits import CORNER, INSET, RoomExit, layout_exits, write_exits
 from backend.room_scale import NEAR_SHARE, box_depth, room_splats, scan_views
-from backend.room_views import View, ask_about_views, depth, point_at, project, render_views
+from backend.room_views import (
+    RenderFailure,
+    View,
+    ask_about_views,
+    depth,
+    point_at,
+    project,
+    render_views,
+)
 
+LOG = logging.getLogger(__name__)
 Kind = Literal["door", "window"]
 LABELS: list[str] = ["door", "window"]
 
@@ -285,3 +302,58 @@ def find_openings(
         (f.kind, f.placed) for f in found if f.placed is not None and f.refused is None
     ]
     return Openings(found, as_exits(kept, floor), views, [shot.png for shot in rendered])
+
+
+def ensure_exits(
+    room_dir: Path,
+    client: OpenRouterClient,
+    on_reply: Callable[[Reply, str | None], None] = lambda reply, problem: None,
+    limits: Limits = LIMITS,
+    views: list[View] | None = None,
+) -> Openings | None:
+    """Give the room in `room_dir` its exits from Qwen when its layout gives none (#287): found,
+    kept in its `exits.json`, and returned. None, asking nothing, when the layout has exits."""
+    if layout_exits(room_dir):
+        return None
+    openings = find_openings(room_dir, client, on_reply, views=views, limits=limits)
+    write_exits(
+        room_dir,
+        openings.exits,
+        {
+            "source": "qwen",
+            "model": client.config.model,
+            "found": [
+                {
+                    "view": found.view_number,
+                    "kind": found.kind,
+                    "box": list(found.box),
+                    "refused": found.refused,
+                }
+                for found in openings.found
+            ],
+        },
+    )
+    return openings
+
+
+def exits_finder_from_environment() -> Callable[[Path], None] | None:
+    """What gives a newly built room its exits from Qwen (#287), or None when there is no
+    OpenRouter key or `ESCAPE_ROOM_EXITS_FROM_QWEN=0`. Its failures are logged, never raised:
+    the room is still built, without exits."""
+    key = os.environ.get("OPENROUTER_API_KEY")
+    if not key or os.environ.get("ESCAPE_ROOM_EXITS_FROM_QWEN", "1") == "0":
+        return None
+    client = OpenRouterClient(OpenRouterConfig.from_environment(), key)
+
+    def find(room_dir: Path) -> None:
+        try:
+            openings = ensure_exits(room_dir, client)
+        except (ProviderFailure, RenderFailure, Unreadable, ValueError, OSError) as exc:
+            LOG.warning("Qwen found no exits for %s: %s", room_dir.name, exc)
+            return
+        if openings is None:
+            LOG.info("%s has its exits from its layout", room_dir.name)
+        else:
+            LOG.info("Qwen found %d exits for %s", len(openings.exits), room_dir.name)
+
+    return find

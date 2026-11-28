@@ -6,15 +6,16 @@ becomes an exit: the opening is put on the side of the rectangle its centre is n
 walls do (`backend/room_walls.py`), and its anchor is the floor point INSET inside it, towards the
 room's middle. The anchor is what a route leads to; the opening is what the headset points at.
 
-A room without a usable layout has no exits. #276 fills them from AI for any room.
+A room whose layout gives none, or that has no usable layout, takes the exits Qwen found in views
+of its splat (#276, `backend/room_openings.py`), kept in its `exits.json`.
 """
 
 import json
 import math
 from pathlib import Path
-from typing import Literal
+from typing import Literal, cast
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
 # The anchor stands this far inside the opening, on the floor: where a person is at the exit.
 INSET = 0.4
@@ -22,6 +23,8 @@ INSET = 0.4
 CORNER = 0.3
 
 ExitKind = Literal["door", "window"]
+# The exits Qwen found for a room without layout exits (#287), kept in its folder.
+EXITS_FILE = "exits.json"
 
 
 class RoomExit(BaseModel):
@@ -112,13 +115,37 @@ def exits_from_layout(layout: dict[str, object]) -> list[RoomExit]:
     return list(unique.values())
 
 
-def room_exits(directory: Path) -> list[RoomExit]:
-    """The exits of the room in `directory`, from its `layout.json` if it has one."""
+def layout_exits(directory: Path) -> list[RoomExit]:
+    """The exits of the room in `directory` from its `layout.json`; none without one."""
     try:
         layout = json.loads((directory / "layout.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return []
     return exits_from_layout(layout) if isinstance(layout, dict) else []  # pyright: ignore[reportUnknownArgumentType]
+
+
+def room_exits(directory: Path) -> list[RoomExit]:
+    """The exits of the room in `directory`: its layout's, else those Qwen found (#287)."""
+    return layout_exits(directory) or found_exits(directory)
+
+
+_EXITS = TypeAdapter(list[RoomExit])
+
+
+def found_exits(directory: Path) -> list[RoomExit]:
+    """The exits kept in the room's `exits.json`; none without one, or if it can't be read."""
+    try:
+        kept: object = json.loads((directory / EXITS_FILE).read_text(encoding="utf-8"))
+        exits = cast(dict[str, object], kept).get("exits") if isinstance(kept, dict) else None
+        return _EXITS.validate_python(exits)
+    except (OSError, ValueError, ValidationError):
+        return []
+
+
+def write_exits(directory: Path, exits: list[RoomExit], details: dict[str, object]) -> None:
+    """Keep the exits found for the room in its `exits.json`, with how they were found."""
+    record = details | {"exits": [exit_.model_dump() for exit_ in exits]}
+    (directory / EXITS_FILE).write_text(json.dumps(record, indent=2), encoding="utf-8")
 
 
 def _r(value: float) -> float:
