@@ -41,11 +41,9 @@ The phone sees nothing before the commander confirms an exit. The old pinch-a-sp
 
 ## How it works
 
-- **Exits** (`backend/room_exits.py`) come from the room's `layout.json`: SpatialLM's walls and openings (#270).
-  - Each door and window is put on the wall its centre is nearest to.
-  - Its anchor is 0.4 m inside it, on the floor, and at least 0.3 m from a corner.
+- **Exits** (`backend/room_exits.py`) come from AI, from one of two sources ([where exits come from](#where-exits-come-from)).
+  - Each door and window is put on its wall, with its anchor 0.4 m inside it, on the floor, and at least 0.3 m from a corner.
   - They go to both pages with the room, as `room.exits`.
-  - A room without a usable layout has none. #276 will fill them from AI for any room; room 10's layout works today.
 - **The route** (`backend/route.py`, `backend/guidance.py`) is worked out by Python:
   - on a 10 cm grid of the floor;
   - keeping 0.25 m from furniture and the walls, and 0.6 m from anything on fire;
@@ -60,6 +58,38 @@ The phone sees nothing before the commander confirms an exit. The old pinch-a-sp
 
   A run's summary says which exit and `out_seconds`, the time from the choice to the arrival. See [session logs](hazards.md#session-logs-259).
 
+## Where exits come from
+
+Issue #276. Exits must come from AI, never by hand.
+
+1. **SpatialLM's layout** (#270, #280), when it is usable: its doors and windows, each with its centre, width and the wall it is on, from the room's `layout.json`. Room 10's layout gives its door and two windows.
+2. **Qwen, when it isn't** (#286, #287, `backend/room_openings.py`). Most newly filmed rooms' layouts are rejected, or give no doors. Then:
+   - **Views:** level views are rendered from inside the room's splat, 8 round each of up to 3 places it was filmed from, as room scale does (#33, #98).
+   - **Qwen** is asked for a box round each door and window, in a fixed JSON format.
+   - **Placed from the splat:**
+     - where it is: the depth of the nearest of the splat's points inside its box;
+     - its width and height: its box's edges at that depth;
+     - which way it faces: square to the line its points make on the floor, away from the camera.
+   - **Refused** with the reason when:
+     - it is more than 0.3 m off the filmed floor;
+     - a door isn't 0.6–1.8 m wide and 1.6–2.6 m tall, or doesn't reach within 0.3 m of the floor;
+     - a window isn't 0.4–3 m wide and 0.3–2.5 m tall.
+   - **Seen twice:** the same kind within 0.6 m of another is one opening, keeping the sighting with more splat points.
+
+   What is left is kept in the room's `exits.json`, with what Qwen found and why anything was refused. The layout's exits always come first.
+
+**When it runs:**
+- **Making a room live** asks Qwen by itself when the room's layout gives no exits. It is about 24 questions, a cent or so, and adds a minute or two to Make live.
+  - It needs the server's OpenRouter key. `ESCAPE_ROOM_EXITS_FROM_QWEN=0` turns it off.
+  - If Qwen or the rendering fails, the room is still made live, without exits, and the server's log says why.
+- **For a room built before, or to ask again:**
+
+  ```bash
+  python -m backend.room_exits_check ROOM_DIR
+  ```
+
+  It keeps the exits in the room's `exits.json`, and saves every view with what Qwen found drawn on (kept in green, refused in grey with the reason) and a report under `data/room-exits/<time>/`. A room whose layout has exits is left alone unless `--again` is given. Restart the server, or make the room live again, for the devices to get the new exits.
+
 ### Values to tune on the devices
 
 | Value | Where | Now | Change it if |
@@ -70,6 +100,8 @@ The phone sees nothing before the commander confirms an exit. The old pinch-a-sp
 | `EXIT_MARGIN_METRES`, `EXIT_FLOOR_METRES` | `frontend/src/quest/exits.ts` | 0.25 m, 0.6 m | The door is hard to point at, or pointing near it offers it by mistake |
 | `OFFER_GRACE_MS` | `frontend/src/quest/exits.ts` | 800 ms | The confirming pinch misses, or a later pinch confirms by mistake |
 | `CHEVRON_SPACING_METRES` | `frontend/src/exit-route.ts` | 0.5 m | Chevrons are too dense or too sparse on the phone |
+| `Limits` | `backend/room_openings.py` | as above | Qwen's real doors or windows are refused for their size, or things that aren't openings are kept |
+| `SAME_METRES` | `backend/room_openings.py` | 0.6 m | One door becomes two exits, or two doors side by side become one |
 
 ## The device check
 
@@ -88,6 +120,26 @@ Run on 28 November 2026 with the iPhone and the Quest 3, in the test room (`asse
 | "You're out" at the door, on the phone and the headset | Works (28 Nov, test room) |
 | Guide on the wrist menu stops it on both devices | Works (28 Nov, test room) |
 | Pointing at other walls or furniture, or moving the box, chooses no exit | Works (28 Nov, test room) |
-| With a fire started, the route keeps clear of it | Not yet: the test room has no fire made |
-| The session log has the exit, the routes and `out_seconds` | Not yet: needs a drill run |
-| All of it in room 10, or a filmed room with a real door | Not yet |
+| With a fire started, the route keeps clear of it | Not yet: in [the check on a filmed room](#exits-from-ai-on-a-newly-filmed-room-not-yet-run) |
+| The session log has the exit, the routes and `out_seconds` | Not yet: in the same check |
+| All of it in a filmed room with a real door | Not yet: in the same check |
+
+## Exits from AI on a newly filmed room: not yet run
+
+Issue #288. On the GPU desktop, with the iPhone and the Quest. This also finishes #275's last checks, since they need a real door and a fire.
+
+1. **Update the GPU desktop** to the latest `main` with `scripts/gpu-server/update.sh`.
+2. **Film a room** with a real door on the phone ([room video](room-video.md)), then press **Reconstruct room** on `/photos.html`, and wait until it is awaiting review.
+3. **Make it live.** This takes a minute or two longer than before if Qwen is asked.
+4. **See where its exits came from:** the room's folder, `data/rooms/<job>-v<version>/`, has a `layout.json` with openings (SpatialLM) or an `exits.json` (Qwen). If it has neither, or the door is missing, run `python -m backend.room_exits_check` on that folder and look at its drawn views.
+5. **On the Quest,** shrink the room. The real door should have an outline in the right place.
+6. **Run a drill:** prepare a fire on an object near the way out, start it, point at the door and pinch.
+
+| Check | Result |
+| --- | --- |
+| The new room gets its exits from SpatialLM's layout or from Qwen; which one: | |
+| The real door's outline is where the door is | |
+| The phone's chevrons lead out through the real door, and "You're out" comes there | |
+| With the fire started, the route keeps clear of it (#275) | |
+| The session log has the exit, the routes and `out_seconds` (#275) | |
+| Windows found, and anything wrongly found or refused | |

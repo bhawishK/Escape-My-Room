@@ -102,6 +102,7 @@ from backend.protocol import (
     WireModel,
 )
 from backend.room_object_picture import PictureRefused, object_picture, open_side
+from backend.room_openings import exits_finder_from_environment
 from backend.room_views import RenderFailure
 from backend.session_log import SessionLogs, enabled_from_environment
 from backend.sessions import Drill, PrototypeRoom
@@ -280,7 +281,8 @@ def create_app(
     default = repository / "assets" / "prepared-room"
     configured = prepared_dir or Path(os.environ.get("ESCAPE_ROOM_PREPARED_DIR") or default)
     # The configured room, unless a reconstruction was made live since (#138).
-    live_rooms = LiveRooms(data, configured)
+    # A room built without exits in its layout asks Qwen for its doors and windows (#287).
+    live_rooms = LiveRooms(data, configured, exits_finder_from_environment())
     try:
         prepared = live_rooms.load()
         load_error = None
