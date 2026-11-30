@@ -277,12 +277,69 @@ voiceButton.addEventListener('click', () => {
   else if (connected) void voice.start('vr_solver');
 });
 
+/**
+ * Whether the person wants the headset connected: Connect pressed and Disconnect not (#299). A
+ * connection lost without that is made again by itself, and the state it is welcomed with brings
+ * the drill's line up to date.
+ */
+let wantConnected = false;
+let joining = false;
+let rejoinTimer: number | null = null;
+/** A lost connection is tried again this long after. */
+const REJOIN_MS = 2000;
+/** A page hidden this long is connected afresh when it is shown, in case its socket died quietly. */
+const ASLEEP_MS = 10000;
+/** Another tab connected as the headset: this one leaves it be. */
+const REPLACED = 'Device connected in another tab';
+
+async function joinSession(): Promise<void> {
+  joining = true;
+  try {
+    await client.join('vr_solver');
+    // Voice was on in this tab before a reload or a disconnect: bring it back with the connection.
+    if (voice.wanted) void voice.start('vr_solver');
+  } finally {
+    joining = false;
+  }
+}
+
+function rejoinSoon(): void {
+  if (!wantConnected || joining || rejoinTimer !== null) return;
+  rejoinTimer = window.setTimeout(() => {
+    rejoinTimer = null;
+    if (!wantConnected || connected) return;
+    void joinSession().catch(() => rejoinSoon());
+  }, REJOIN_MS);
+}
+
+function stopRejoining(): void {
+  wantConnected = false;
+  if (rejoinTimer !== null) window.clearTimeout(rejoinTimer);
+  rejoinTimer = null;
+}
+
+let hiddenAt: number | null = null;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    hiddenAt = performance.now();
+    return;
+  }
+  const asleep = hiddenAt !== null && performance.now() - hiddenAt >= ASLEEP_MS;
+  hiddenAt = null;
+  if (wantConnected && !joining && (asleep || !connected)) void joinSession().catch(() => rejoinSoon());
+});
+
 const client = new SessionClient({
   state: applyState,
   voice: signal => { void voice.signal(signal); },
   connection: value => {
     connected = value;
-    element('connection').textContent = value ? 'Connected · VR headset' : 'Not connected';
+    const lost = !value && wantConnected && !joining;
+    element('connection').textContent = value ? 'Connected · VR headset' : lost ? 'Connection lost · reconnecting…' : 'Not connected';
+    if (lost) {
+      rejoinSoon();
+      if (xrActive) gesture('Connection lost · reconnecting…', performance.now());
+    }
     // A new connection has shown the phone no hand yet (#185).
     handShown = false;
     if (!value) {
@@ -297,6 +354,10 @@ const client = new SessionClient({
   },
   selection: () => {},
   error: message => {
+    if (message === REPLACED) {
+      stopRejoining();
+      element('connection').textContent = 'Not connected';
+    }
     showError(message);
     // In VR the page is out of sight, so a refusal, such as a piece let go off the floor, is
     // said in the headset too.
@@ -714,8 +775,11 @@ const listeningLine = (): string => mutedForDictation
   : 'Listening… let go when you have said it.';
 /** What dictation is for: Make's description, or what happens in the drill (#232). */
 let dictatingFor: 'make' | 'drill' = 'make';
+/** Said when nothing has been heard a while after listening started (#299). */
+let dictationQuiet: string | null = null;
 const dictation = new Dictation({
   heard: text => {
+    if (text) dictationQuiet = null;
     if (dictatingFor === 'drill') {
       drillSay.value = text;
       if (dictationHeld) drillStatus.textContent = listeningLine();
@@ -725,11 +789,16 @@ const dictation = new Dictation({
     // Late words after letting go don't say "listening" again.
     if (dictationHeld) furnitureStatus.textContent = listeningLine();
   },
+  quiet: message => {
+    dictationQuiet = message;
+    (dictatingFor === 'drill' ? drillStatus : furnitureStatus).textContent = message;
+  },
   failed: message => {
     dictationFailed = true;
     (dictatingFor === 'drill' ? drillStatus : furnitureStatus).textContent = message;
   },
   ended: () => {
+    dictationQuiet = null;
     dictationHeld = false;
     dictationListening = false;
     dictateButton.setAttribute('aria-pressed', 'false');
@@ -749,6 +818,7 @@ const dictation = new Dictation({
 function startDictation(forWhat: 'make' | 'drill' = 'make'): void {
   if (dictation.listening) return;
   dictationFailed = false;
+  dictationQuiet = null;
   dictatingFor = forWhat;
   if (!dictation.start()) return;
   // Cleared only once listening has started, so a browser that can't listen keeps what was typed.
@@ -1047,12 +1117,12 @@ function pointAction(input: InputSample, action: PointAction, time: number): voi
 function wristLine(): string {
   if (touchingFloor) return 'Rest a hand flat on the floor for a second';
   if (wristTab === 'drill') {
-    if (speaking && dictatingFor === 'drill') return drillSay.value.trim() ? 'Listening: ' + drillSay.value.trim() : 'Listening… say what happens, then let go';
+    if (speaking && dictatingFor === 'drill') return drillSay.value.trim() ? 'Listening: ' + drillSay.value.trim() : dictationQuiet ?? 'Listening… say what happens, then let go';
     if (planning) return 'Working out: ' + planning;
     return drillText();
   }
   const said = makeInput.value.trim();
-  if (speaking) return said ? `Listening: ${said}` : 'Listening… say what to make, then let go';
+  if (speaking) return said ? `Listening: ${said}` : dictationQuiet ?? 'Listening… say what to make, then let go';
   if (making) return furnitureStatus.textContent ?? '';
   if (said) return `${said} · pinch Make it`;
   return catalogueItems.length ? 'Pinch a piece, carry it and let go where it goes' : 'No pieces yet: hold to speak and say one to make';
@@ -1617,10 +1687,9 @@ connectButton.addEventListener('click', () => {
   busy = true;
   showError(null);
   controls();
-  void client.join('vr_solver').then(() => {
-    // Voice was on in this tab before a reload or a disconnect: bring it back with the connection.
-    if (voice.wanted) void voice.start('vr_solver');
-  }).catch(error => {
+  wantConnected = true;
+  void joinSession().catch(error => {
+    stopRejoining();
     showError(error instanceof Error ? error.message : 'Unable to connect. Try again.');
   }).finally(() => {
     busy = false;
@@ -1628,6 +1697,7 @@ connectButton.addEventListener('click', () => {
   });
 });
 disconnectButton.addEventListener('click', () => {
+  stopRejoining();
   client.leave();
   world?.exitXR();
 });
