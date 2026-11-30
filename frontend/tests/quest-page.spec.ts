@@ -59,3 +59,37 @@ test('the headset stands where it presses on the map', async ({ page }) => {
   await page.mouse.up();
   await expect(page.getByTestId('alignment-status')).toHaveText('Aligned');
 });
+
+test('a lost connection is made again by itself, but not after Disconnect or another tab taking over (#299)', async ({ browser }) => {
+  const headset = await browser.newPage();
+  // Keep each socket the page opens, so the test can drop one as a sleeping headset would.
+  await headset.addInitScript(() => {
+    const Real = window.WebSocket;
+    const opened: WebSocket[] = [];
+    (window as unknown as { sockets: WebSocket[] }).sockets = opened;
+    window.WebSocket = class extends Real {
+      constructor(url: string | URL, protocols?: string | string[]) {
+        super(url, protocols);
+        opened.push(this);
+      }
+    } as typeof WebSocket;
+  });
+  await connectHeadset(headset);
+  await headset.evaluate(() => (window as unknown as { sockets: WebSocket[] }).sockets.at(-1)!.close());
+  await expect(headset.getByTestId('connection')).toHaveText('Connection lost · reconnecting…');
+  await expect(headset.getByTestId('connection')).toHaveText('Connected · VR headset', { timeout: 6000 });
+
+  // Another tab connecting as the headset: this one leaves it be.
+  const other = await browser.newPage();
+  await connectHeadset(other);
+  await expect(headset.getByTestId('connection')).toHaveText('Not connected');
+  await headset.waitForTimeout(2500);
+  await expect(headset.getByTestId('connection')).toHaveText('Not connected');
+
+  // After Disconnect, nothing reconnects.
+  await other.getByRole('button', { name: 'Disconnect', exact: true }).click();
+  await other.waitForTimeout(2500);
+  await expect(other.getByTestId('connection')).toHaveText('Not connected');
+  await headset.close();
+  await other.close();
+});

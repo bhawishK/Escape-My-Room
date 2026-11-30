@@ -5,8 +5,8 @@ import { expect, test, type Page } from '@playwright/test';
 const ORIGIN = 'http://127.0.0.1:8776';
 
 /** A fake SpeechRecognition: it hears `heard` in two parts once started, or fails with `error`. */
-async function fakeRecognition(page: Page, options: { heard?: string; error?: string }): Promise<void> {
-  await page.addInitScript(({ heard, error }) => {
+async function fakeRecognition(page: Page, options: { heard?: string; error?: string; silent?: boolean }): Promise<void> {
+  await page.addInitScript(({ heard, error, silent }) => {
     class FakeRecognition {
       lang = '';
       interimResults = false;
@@ -15,6 +15,8 @@ async function fakeRecognition(page: Page, options: { heard?: string; error?: st
       onerror: ((event: { error: string }) => void) | null = null;
       onend: (() => void) | null = null;
       start(): void {
+        // Silent: it listens and hears nothing.
+        if (silent) return;
         setTimeout(() => {
           if (error) {
             this.onerror?.({ error });
@@ -79,4 +81,15 @@ test('a refused microphone says so plainly', async ({ page }) => {
   await page.getByRole('button', { name: 'Hold to say it' }).dispatchEvent('pointerdown');
 
   await expect(page.getByTestId('furniture-status')).toContainText('microphone');
+});
+
+test('listening a few seconds without a word says so, and points to the typing box (#299)', async ({ page }) => {
+  await fakeRecognition(page, { silent: true });
+  await connect(page);
+  const talk = page.getByRole('button', { name: 'Hold to say it' });
+  await talk.dispatchEvent('pointerdown');
+  await expect(page.getByTestId('furniture-status')).toContainText('Listening');
+  await expect(page.getByTestId('furniture-status')).toHaveText(
+    'Nothing heard yet. Keep talking, or type it in the box on the headset page.', { timeout: 5000 });
+  await talk.dispatchEvent('pointerup');
 });

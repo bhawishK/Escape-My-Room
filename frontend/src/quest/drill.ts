@@ -62,3 +62,15 @@ export function drillLine(
 export function drillPlaying(drill: DrillState | null, hazards: readonly SessionHazard[]): boolean {
   return !!drill?.hazard_id && (hazards.find(hazard => hazard.id === drill.hazard_id)?.playing ?? false);
 }
+
+/** What the wrist menu's one fire button does now (#277): prepare a fire, wait for it, start it or stop it. */
+export type FireStep = 'prepare' | 'making' | 'start' | 'stop';
+
+export function fireStep(drill: DrillState | null, hazards: readonly SessionHazard[], chosen: string | null): FireStep {
+  // Another object chosen than the drill's: the button prepares that one instead.
+  if (chosen && drill?.entity !== null && chosen !== drill?.entity) return 'prepare';
+  if (!drill || drill.state === 'failed') return 'prepare';
+  if (drill.state === 'preparing') return 'making';
+  if (!drill.hazard_id) return 'prepare';
+  return drillPlaying(drill, hazards) ? 'stop' : 'start';
+}

@@ -1,138 +1,136 @@
 /**
- * The wrist menu above the left hand (#204): a slider of five pages, Objects (the catalogue),
- * Make (a new piece from a spoken description), Drill (the headset page's Drill card: the room's
- * objects to choose from, then Prepare, Start or Stop, and Call off, #234), Edit (Move and Resize
- * for the chosen piece) and Exit. An open left palm shows it and a fist hides it. Positions are in the `local` space, laid
- * out across the person's view as the head faces.
+ * The wrist menu above the left hand (#204, redesigned in #277): two tabs, Drill and Room.
+ *
+ * - Drill, open first: the drill's line, one big fire button that moves through Prepare, making,
+ *   Start and Stop, with Call off beside it; Hold to speak (say what happens); Guiding · Stop, only
+ *   while the phone user is guided; and Mute.
+ * - Room: the furniture catalogue, Hold to speak and Make it (a new piece), and Floor.
+ *
+ * Exit VR sits small in the top corner on both. An open left palm shows the menu and a fist hides
+ * it. Positions are in the `local` space, laid out across the person's view as the head faces.
  */
 import type { Position } from '../protocol';
 import type { HandPose } from './gestures';
 
-export const WRIST_PAGES = ['objects', 'make', 'drill', 'edit', 'exit'] as const;
-export type WristPage = typeof WRIST_PAGES[number];
-export const PAGE_NAMES: Record<WristPage, string> = { objects: 'Objects', make: 'Make', drill: 'Drill', edit: 'Edit', exit: 'Exit' };
+export const WRIST_TABS = ['drill', 'room'] as const;
+export type WristTab = typeof WRIST_TABS[number];
+export const TAB_NAMES: Record<WristTab, string> = { drill: 'Drill', room: 'Room' };
 
-/** The slider's stops: this far above the hand, this far apart. */
-const TRACK_ABOVE = 0.22;
-const STOP_METRES = 0.065;
-/** A page's line of text, and its row of buttons or pieces, this far above the hand. */
-const LINE_ABOVE = 0.165;
-const ROW_ABOVE = 0.12;
-/** The catalogue's pieces this far apart; Make's and Edit's two buttons this far apart. */
-const SLOT_METRES = 0.06;
-const PAIR_METRES = 0.08;
-/** The Drill page's objects this far apart, and its row of Prepare, Start and Call off this far below them. */
-const OBJECT_METRES = 0.075;
-const CONTROLS_BELOW = 0.045;
-/** A pinch this near a button or piece chooses it; this near the slider's track takes hold of it. */
-const REACH = 0.035;
-const TRACK_REACH = 0.03;
+export type WristButton = 'fire' | 'cancel' | 'speak' | 'guide' | 'mute' | 'make' | 'floor' | 'exit';
 
-const distance = (a: Position, b: Position) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+/** Each button's width in metres; a button is a third as tall as it is wide. */
+export const BUTTON_WIDTH: Record<WristButton, number> = {
+  fire: 0.15, cancel: 0.1, speak: 0.1, guide: 0.1, mute: 0.1, make: 0.1, floor: 0.1, exit: 0.07,
+};
+export const TAB_WIDTH = 0.12;
+/** The line of text is this wide. */
+export const LINE_WIDTH = 0.3;
+
+/** How far above the hand each row is. */
+const TAB_ABOVE = 0.315;
+const LINE_ABOVE = 0.26;
+const FIRST_ROW = 0.2;
+const SECOND_ROW = 0.13;
+/** The catalogue's pieces this far apart. */
+const SLOT_METRES = 0.08;
+/**
+ * A pinch anywhere in a piece's square takes it (#277): as wide as its slot, this tall, and this
+ * far in front or behind. Hand tracking and judging depth in VR are each a few centimetres out.
+ */
+const PIECE_HALF_HEIGHT = 0.035;
+const PIECE_DEPTH = 0.06;
+/** A pinch this far past a button's edge, or in front of or behind it, is still on it. */
+const EDGE = 0.01;
+const DEPTH = 0.05;
 
 /** Where everything on the wrist menu is now. */
 export interface WristMenu {
-  page: WristPage;
-  /** The slider's stops, one per page, in WRIST_PAGES order. */
-  stops: Position[];
-  /** Where the page's line of text is. */
+  tab: WristTab;
+  /** The person's right, along which the menu's rows run. */
+  right: { x: number; z: number };
+  /** The two tabs. */
+  tabs: Record<WristTab, Position>;
+  /** Where the line of text is. */
   line: Position;
-  /** The catalogue's pieces, on the Objects page; else none. */
+  /** The catalogue's pieces, on the Room tab; else none. */
   pieces: Position[];
-  /** The room's objects to choose from, on the Drill page; else none. */
-  objects: Position[];
-  /** The page's buttons by name: speak and make, prepare, run and cancel, move and resize, or exit. */
+  /** The tab's buttons by name. */
   buttons: Partial<Record<WristButton, Position>>;
 }
-export type WristButton = 'speak' | 'make' | 'guide' | 'prepare' | 'run' | 'cancel' | 'move' | 'resize' | 'floor' | 'mute' | 'exit';
 
 /** What a pinch on the menu is on. */
 export type WristChoice =
+  | { kind: 'tab'; tab: WristTab }
   | { kind: 'piece'; index: number }
-  | { kind: 'object'; index: number }
   | { kind: 'button'; button: WristButton }
-  | { kind: 'track' }
   | null;
 
-/** The menu above `hand`, on `page`, with `pieces` in the catalogue and `objects` in the room. */
-export function wristMenu(hand: Position, headYaw: number, page: WristPage, pieces: number, objects = 0): WristMenu {
+/** What changes the menu's layout besides its tab. */
+export interface WristOptions {
+  /** How many pieces the catalogue has. */
+  pieces?: number;
+  /** Whether the phone user is being guided: Guiding · Stop shows only then. */
+  guiding?: boolean;
+}
+
+/** The menu above `hand`, on `tab`. */
+export function wristMenu(hand: Position, headYaw: number, tab: WristTab, options: WristOptions = {}): WristMenu {
   // The person's right, as three.js turns +x by the head's yaw.
   const right = { x: Math.cos(headYaw), z: -Math.sin(headYaw) };
   const at = (along: number, above: number): Position => ({
     x: hand.x + right.x * along, y: hand.y + above, z: hand.z + right.z * along,
   });
-  const row = (count: number, apart: number) =>
-    Array.from({ length: count }, (_, index) => at((index - (count - 1) / 2) * apart, ROW_ABOVE));
-  const stops = row(WRIST_PAGES.length, STOP_METRES).map(stop => ({ ...stop, y: hand.y + TRACK_ABOVE }));
-  const buttons: WristMenu['buttons'] = {};
-  if (page === 'make' || page === 'edit') {
-    const [left, rightButton] = row(2, PAIR_METRES);
-    if (page === 'make') Object.assign(buttons, { speak: left, make: rightButton });
-    else Object.assign(buttons, { move: left, resize: rightButton });
-    // Touch the floor (#218), on its own row so Move and Resize stay where they are.
-    if (page === 'edit') buttons.floor = { ...at(0, ROW_ABOVE), y: hand.y + ROW_ABOVE - CONTROLS_BELOW };
+  const buttons: WristMenu['buttons'] = { exit: at(0.175, TAB_ABOVE) };
+  if (tab === 'drill') {
+    Object.assign(buttons, { fire: at(-0.06, FIRST_ROW), cancel: at(0.08, FIRST_ROW) });
+    Object.assign(buttons, { speak: at(-0.11, SECOND_ROW), mute: at(0.11, SECOND_ROW) });
+    if (options.guiding) buttons.guide = at(0, SECOND_ROW);
+  } else {
+    Object.assign(buttons, { speak: at(-0.11, SECOND_ROW), make: at(0, SECOND_ROW), floor: at(0.11, SECOND_ROW) });
   }
-  if (page === 'drill') {
-    // Guide stops guiding the phone user to an exit; pointing at a door starts it (#282).
-    const [speak, guide, prepare, run, cancel] = row(5, PAIR_METRES).map(at => ({ ...at, y: at.y - CONTROLS_BELOW }));
-    Object.assign(buttons, { speak, guide, prepare, run, cancel });
-  }
-  if (page === 'exit') {
-    // Mute is a button, not a fist (#273).
-    const [mute, exit] = row(2, PAIR_METRES);
-    Object.assign(buttons, { mute, exit });
-  }
+  const row = (count: number, apart: number, above: number) =>
+    Array.from({ length: count }, (_, index) => at((index - (count - 1) / 2) * apart, above));
   return {
-    page, stops, line: at(0, LINE_ABOVE),
-    pieces: page === 'objects' ? row(pieces, SLOT_METRES) : [],
-    objects: page === 'drill' ? row(objects, OBJECT_METRES) : [],
+    tab, right,
+    tabs: { drill: at(-TAB_WIDTH / 2 - 0.005, TAB_ABOVE), room: at(TAB_WIDTH / 2 + 0.005, TAB_ABOVE) },
+    line: at(0, LINE_ABOVE),
+    pieces: tab === 'room' ? row(options.pieces ?? 0, SLOT_METRES, FIRST_ROW) : [],
     buttons,
   };
 }
 
-/** What a pinch at `point` is on: a piece, a button, the slider's track, or nothing. */
+/**
+ * How far `point` is from the middle of a button `width` wide (a third as tall) at `at`, on a menu
+ * running along `right`; null when it is off the button.
+ */
+export function onButton(
+  right: { x: number; z: number }, at: Position, width: number, point: Position,
+  halfHeight = width / 6, depth = DEPTH,
+): number | null {
+  const dx = point.x - at.x;
+  const dz = point.z - at.z;
+  const along = dx * right.x + dz * right.z;
+  const up = point.y - at.y;
+  const across = dx * -right.z + dz * right.x;
+  if (Math.abs(along) > width / 2 + EDGE || Math.abs(up) > halfHeight + EDGE || Math.abs(across) > depth) return null;
+  return Math.hypot(along, up, across);
+}
+
+/** What a pinch at `point` is on: a tab, a piece, a button, or nothing. The nearest if several. */
 export function wristChoice(menu: WristMenu, point: Position): WristChoice {
-  if (onTrack(menu, point)) return { kind: 'track' };
   let best: WristChoice = null;
-  let nearest = REACH;
+  let nearest = Infinity;
+  const consider = (choice: WristChoice, away: number | null) => {
+    if (away !== null && away < nearest) [best, nearest] = [choice, away];
+  };
+  for (const tab of WRIST_TABS) consider({ kind: 'tab', tab }, onButton(menu.right, menu.tabs[tab], TAB_WIDTH, point));
   menu.pieces.forEach((piece, index) => {
-    const away = distance(piece, point);
-    if (away <= nearest) [best, nearest] = [{ kind: 'piece', index }, away];
-  });
-  menu.objects.forEach((object, index) => {
-    const away = distance(object, point);
-    if (away <= nearest) [best, nearest] = [{ kind: 'object', index }, away];
+    consider({ kind: 'piece', index }, onButton(menu.right, piece, SLOT_METRES - 2 * EDGE, point, PIECE_HALF_HEIGHT, PIECE_DEPTH));
   });
   for (const [button, at] of Object.entries(menu.buttons) as [WristButton, Position][]) {
-    const away = distance(at, point);
-    if (away <= nearest) [best, nearest] = [{ kind: 'button', button }, away];
+    consider({ kind: 'button', button }, onButton(menu.right, at, BUTTON_WIDTH[button], point));
   }
   return best;
-}
-
-/** Whether `point` is on the slider's track: near the line through its stops, between its ends. */
-function onTrack(menu: WristMenu, point: Position): boolean {
-  const first = menu.stops[0];
-  const last = menu.stops[menu.stops.length - 1];
-  const length = distance(first, last);
-  const along = alongTrack(menu, point) * length;
-  const across = { x: first.x + (last.x - first.x) * along / length, y: first.y, z: first.z + (last.z - first.z) * along / length };
-  return along >= -TRACK_REACH && along <= length + TRACK_REACH && distance(across, point) <= TRACK_REACH;
-}
-
-/** How far along the track `point` is, 0 at the first stop and 1 at the last. */
-function alongTrack(menu: WristMenu, point: Position): number {
-  const first = menu.stops[0];
-  const last = menu.stops[menu.stops.length - 1];
-  const dx = last.x - first.x;
-  const dz = last.z - first.z;
-  return ((point.x - first.x) * dx + (point.z - first.z) * dz) / (dx * dx + dz * dz);
-}
-
-/** The page whose stop is nearest `point` along the track. */
-export function pageAt(menu: WristMenu, point: Position): WristPage {
-  const along = Math.min(1, Math.max(0, alongTrack(menu, point)));
-  return WRIST_PAGES[Math.round(along * (WRIST_PAGES.length - 1))];
 }
 
 /** An open palm or a fist held this long opens or closes the menu, so a hand passing through does nothing. */

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { SessionHazard } from '../src/hazard-playback';
 import type { RoomEntity } from '../src/protocol';
-import { drillLine, drillObjects, drillPlaying, type DrillState } from '../src/quest/drill';
+import { drillLine, drillObjects, drillPlaying, fireStep, type DrillState } from '../src/quest/drill';
 
 // The headset's drill (#234): which objects the Drill menu offers, and what it says.
 
@@ -57,4 +57,17 @@ test('a new object\'s drill is named by its description, and says when only its 
   expect(drillLine(shapeOnly, ROOM, [], null, null)).toBe('A space heater · Only its shape is shown: the 3D animation failed');
   // Choosing a room object while a new object's drill is up offers Prepare for it.
   expect(drillLine(heater, ROOM, [], 'layout_desk_1', null)).toBe('A space heater catches fire · starting…');
+});
+
+test('the wrist menu\'s one fire button moves through Prepare, making, Start and Stop (#277)', () => {
+  expect(fireStep(null, [], null)).toBe('prepare');
+  expect(fireStep(drill('preparing', { job: 'j1' }), [], null)).toBe('making');
+  expect(fireStep(drill('ready', { hazard_id: 'hazard_3' }), [HAZARD], null)).toBe('start');
+  expect(fireStep(drill('ready', { hazard_id: 'hazard_3' }), [{ ...HAZARD, playing: true }], null)).toBe('stop');
+  // A failed one, or a new object with only its shape, is prepared again.
+  expect(fireStep(drill('failed'), [], null)).toBe('prepare');
+  expect(fireStep(drill('ready'), [], null)).toBe('prepare');
+  // Another object chosen prepares that one, even with a fire ready.
+  expect(fireStep(drill('ready', { hazard_id: 'hazard_3' }), [HAZARD], 'layout_desk_1')).toBe('prepare');
+  expect(fireStep(drill('ready', { hazard_id: 'hazard_3' }), [HAZARD], 'layout_bed_2')).toBe('start');
 });

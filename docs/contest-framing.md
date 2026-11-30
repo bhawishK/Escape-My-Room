@@ -88,7 +88,7 @@ The call asks us to label each technique as created, adapted or extended. Each i
 1. Title, names and affiliations; the equipment (Quest 3, an Android phone and an iPhone, a GPU server).
 2. Film the room with the phone, with the coach; the splat appears.
 3. The commander shrinks the room to a dollhouse and sees the occupant's marker.
-4. The commander chooses the bed on the Drill menu and pinches Prepare. Show the progress, or cut to the cached result.
+4. The commander taps the bed and pinches **Set on fire**, and the wrist menu's fire button shows the progress (#277). Show it, or cut to the cached result.
 5. Split screen: the fire in the miniature, and the same fire on the phone at 1:1 over the real bed.
 6. The giant hand and path guide the occupant to the door; the occupant walks out.
 7. Cross-scale manipulation: the commander drops a box from the dollhouse, and the phone sees it fall.
