@@ -123,6 +123,42 @@ def test_a_drill_run_is_logged_from_start_to_stop_and_summarised(start_service, 
         assert {line["kind"] for line in logged} <= kinds
 
 
+def test_a_run_started_while_guided_records_that_exit(start_service, tmp_path):
+    """The door chosen before the fire starts (#295): the run has it from its start."""
+    made_hazard(tmp_path)
+    with (
+        start_service(tmp_path, ESCAPE_ROOM_PREPARED_DIR=str(SPLAT_ROOM)) as url,
+        open_socket(url, "vr_solver") as headset,
+        open_socket(url, "mobile_master") as phone,
+    ):
+        send(phone, presence(1, 1.0, -1.0))
+        send(headset, {"type": "guide_exit", "room_version": 1, "exit": "door_0"})
+        until(
+            phone,
+            lambda e: (
+                e["type"] == "state"
+                and (e["state"]["room"]["guidance"] or {}).get("status") == "routing"
+            ),
+        )
+        hazard_id = started(headset, phone)
+        time.sleep(0.3)
+        send(headset, {"type": "stop_hazard", "room_version": 1, "id": hazard_id})
+        receive_until(
+            phone,
+            lambda e: (
+                e["type"] == "state"
+                and not any(h["playing"] for h in e["state"]["room"]["hazards"])
+            ),
+        )
+        (run,) = logs(url)
+        assert run["exit"] == "door_0"
+        assert run["guided_share"] > 0
+        logged = lines(url, run["id"])
+        assert [line["exit"] for line in logged if line["kind"] == "guide"] == ["door_0"]
+        (route, *_) = [line for line in logged if line["kind"] == "route"]
+        assert route["status"] == "routing" and route["route"][0] == [1.0, -1.0]
+
+
 def test_presence_sent_twenty_times_a_second_is_logged_at_most_five(start_service, tmp_path):
     made_hazard(tmp_path)
     with (

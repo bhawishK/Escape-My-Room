@@ -208,8 +208,11 @@ def refusal(
     if not widths[0] <= placed.width <= widths[1]:
         size = "narrow" if placed.width < widths[0] else "wide"
         return f"{placed.width:.2f} m is too {size} for a {kind}"
-    if not heights[0] <= placed.height <= heights[1] and placed.bottom is not None:
-        size = "short" if placed.height < heights[0] else "tall"
+    # With its bottom out of view, the height seen is only part of it: too short says nothing,
+    # but too tall can only be taller (#293).
+    too_short = placed.height < heights[0] and placed.bottom is not None
+    if too_short or placed.height > heights[1]:
+        size = "short" if too_short else "tall"
         return f"{placed.height:.2f} m is too {size} for a {kind}"
     if kind == "door" and placed.bottom is not None and placed.bottom > limits.door_bottom:
         return "a door must reach the floor"

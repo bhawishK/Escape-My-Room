@@ -19,11 +19,19 @@ class Received:
     body: dict[str, Any]
 
 
+def _opened() -> threading.Event:
+    event = threading.Event()
+    event.set()
+    return event
+
+
 @dataclass
 class FakeOpenRouter:
     url: str
     replies: list[tuple[int, dict[str, Any]]] = field(default_factory=lambda: [])
     received: list[Received] = field(default_factory=lambda: [])
+    # Cleared, replies wait until it is set again: a slow Qwen.
+    open: threading.Event = field(default_factory=lambda: _opened())
 
     def answer(self, text: str, *, finish_reason: str = "stop", cost: float = 0.0004) -> None:
         """Queue a successful completion carrying `text`."""
@@ -59,6 +67,7 @@ def fake_openrouter() -> Iterator[FakeOpenRouter]:
             length = int(self.headers.get("Content-Length") or 0)
             body = json.loads(self.rfile.read(length) or b"{}")
             fake.received.append(Received(dict(self.headers.items()), body))
+            fake.open.wait(timeout=60)
             if self.path != "/api/v1/chat/completions":
                 status, reply = 404, {"error": {"code": 404, "message": "Not found"}}
             elif fake.replies:

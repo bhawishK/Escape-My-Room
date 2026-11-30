@@ -106,6 +106,8 @@ def test_a_box_reaching_the_view_s_bottom_has_no_known_bottom():
         ("door", placed(width=2.4), "2.40 m is too wide for a door"),
         ("door", placed(height=1.0), "1.00 m is too short for a door"),
         ("door", placed(bottom=0.8, height=1.9), "a door must reach the floor"),
+        # Seen this tall with its bottom out of view: it can only be taller (#293).
+        ("door", placed(height=3.5, bottom=None), "3.50 m is too tall for a door"),
         ("window", placed(width=0.2, height=1.0, bottom=1.0), "0.20 m is too narrow for a window"),
     ],
 )

@@ -849,6 +849,8 @@ function handleRoomTouches(sceneView: DiagnosticScene): void {
 
 try {
   view = new DiagnosticScene(element('scene'));
+  // The exit line goes over the tracking message, in the room view only (#291).
+  view.placeExitLine(roomViewHud.querySelector<HTMLElement>('.hud-top')!, element('view-status'));
   xr = new XRDiagnostic(view, overlay, (report, active) => {
     const wasActive = xrActive;
     xrActive = active;

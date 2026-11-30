@@ -43,13 +43,25 @@ test('the exit the headset chooses gives the phone chevrons and the distance, un
   await expect(scene).toHaveAttribute('data-route', '');
   send({ type: 'guide_exit', room_version: 1, exit: 'door_0' });
   await expect(scene).toHaveAttribute('data-route', 'routing');
+  // The room view opens on connecting; the line is first of its messages, clear of the tracking
+  // message (#291).
   await expect(line).toHaveText(/^Exit \d\.\d m · follow the arrows$/);
+  const status = phone.getByTestId('view-status');
+  await expect(status).toBeVisible();
+  const [above, below] = [(await line.boundingBox())!, (await status.boundingBox())!];
+  expect(above.y + above.height).toBeLessThanOrEqual(below.y);
   expect(Number(await scene.getAttribute('data-chevrons'))).toBeGreaterThan(2);
 
   // At the door, it says so, and the chevrons go.
   stand(2, 0.8, 0.1);
   await expect(line).toHaveText("You're out");
   await expect(scene).toHaveAttribute('data-chevrons', '0');
+
+  // Closing the room view takes the line with it; opening it again brings it back.
+  await phone.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(line).toBeHidden();
+  await phone.getByRole('button', { name: 'Open room view', exact: true }).click();
+  await expect(line).toHaveText("You're out");
 
   // The commander stops guiding: it all goes.
   send({ type: 'guide_exit', room_version: 1, exit: null });

@@ -79,7 +79,7 @@ Issue #276. Exits must come from AI, never by hand.
    What is left is kept in the room's `exits.json`, with what Qwen found and why anything was refused. The layout's exits always come first.
 
 **When it runs:**
-- **Making a room live** asks Qwen by itself when the room's layout gives no exits. It is about 24 questions, a cent or so, and adds a minute or two to Make live.
+- **Making a room live** asks Qwen by itself when the room's layout gives no exits. It is about 24 questions and a cent or so. The room is live at once; Qwen looks after, a minute or two, and the devices get the exits when it is done (#292).
   - It needs the server's OpenRouter key. `ESCAPE_ROOM_EXITS_FROM_QWEN=0` turns it off.
   - If Qwen or the rendering fails, the room is still made live, without exits, and the server's log says why.
 - **For a room built before, or to ask again:**
@@ -105,7 +105,7 @@ Issue #276. Exits must come from AI, never by hand.
 
 ## The device check
 
-Run on 28 November 2026 with the iPhone and the Quest 3, in the test room (`assets/splat-room`). Its door is written by hand for the tests, so this checked the flow, not a real door's position. Room 10, or a newly filmed room once #276 gives it exits, is still to do.
+Run on 28 November 2026 with the iPhone and the Quest 3, in the test room (`assets/splat-room`). Its door is written by hand for the tests, so this checked the flow, not a real door's position. The rest was checked in a newly filmed room on 29–30 November (below).
 
 | Check | Result |
 | --- | --- |
@@ -120,26 +120,28 @@ Run on 28 November 2026 with the iPhone and the Quest 3, in the test room (`asse
 | "You're out" at the door, on the phone and the headset | Works (28 Nov, test room) |
 | Guide on the wrist menu stops it on both devices | Works (28 Nov, test room) |
 | Pointing at other walls or furniture, or moving the box, chooses no exit | Works (28 Nov, test room) |
-| With a fire started, the route keeps clear of it | Not yet: in [the check on a filmed room](#exits-from-ai-on-a-newly-filmed-room-not-yet-run) |
-| The session log has the exit, the routes and `out_seconds` | Not yet: in the same check |
-| All of it in a filmed room with a real door | Not yet: in the same check |
+| With a fire started, the route keeps clear of it | Works (30 Nov, [filmed room](#exits-from-ai-on-a-newly-filmed-room)) |
+| The session log has the exit, the routes and `out_seconds` | Not checked: skipped (30 Nov); covered by tests only |
+| All of it in a filmed room with a real door | Works, except walking out (30 Nov, filmed room) |
 
-## Exits from AI on a newly filmed room: not yet run
+## Exits from AI on a newly filmed room
 
-Issue #288. On the GPU desktop, with the iPhone and the Quest. This also finishes #275's last checks, since they need a real door and a fire.
+Issue #288. On the GPU desktop, with the iPhone and the Quest, run on 29–30 November 2026 in a room with a glass double door (room version 13). This also finishes #275's last checks, since they need a real door and a fire.
 
 1. **Update the GPU desktop** to the latest `main` with `scripts/gpu-server/update.sh`.
 2. **Film a room** with a real door on the phone ([room video](room-video.md)), then press **Reconstruct room** on `/photos.html`, and wait until it is awaiting review.
-3. **Make it live.** This takes a minute or two longer than before if Qwen is asked.
+3. **Make it live.** If Qwen is asked, the exits come a minute or two after the room.
 4. **See where its exits came from:** the room's folder, `data/rooms/<job>-v<version>/`, has a `layout.json` with openings (SpatialLM) or an `exits.json` (Qwen). If it has neither, or the door is missing, run `python -m backend.room_exits_check` on that folder and look at its drawn views.
 5. **On the Quest,** shrink the room. The real door should have an outline in the right place.
 6. **Run a drill:** prepare a fire on an object near the way out, start it, point at the door and pinch.
 
 | Check | Result |
 | --- | --- |
-| The new room gets its exits from SpatialLM's layout or from Qwen; which one: | |
-| The real door's outline is where the door is | |
-| The phone's chevrons lead out through the real door, and "You're out" comes there | |
-| With the fire started, the route keeps clear of it (#275) | |
-| The session log has the exit, the routes and `out_seconds` (#275) | |
-| Windows found, and anything wrongly found or refused | |
+| The new room gets its exits from SpatialLM's layout or from Qwen; which one: | Qwen: SpatialLM gave no layout, Qwen found one door (`door_0`, 1.41 m wide) |
+| The real door's outline is where the door is | Works: on the glass door, drawn too tall (3.50 m; #293) |
+| The phone's chevrons lead out through the real door, and "You're out" comes there | Chevrons lead to it; "You're out" not walked in this room |
+| With the fire started, the route keeps clear of it (#275) | Works: a new object (a space heater beside the box) on fire, the route went round it |
+| The session log has the exit, the routes and `out_seconds` (#275) | Skipped. The run had `exit: null`, as the door was chosen before Start (#295) |
+| Windows found, and anything wrongly found or refused | No windows found; nothing wrongly found |
+
+Problems seen, fixed in #290: the phone's exit line hidden by the tracking message and left after Close (#291); Make live timing out (HTTP 524) while Qwen looks for exits (#292); the 3.50 m door kept (#293); Qwen being rate limited shown only as HTTP 502 (#294); the run's log missing the exit chosen before Start (#295). Voice not heard on the Quest, and the Drill line not updating while the fire was made, are for the wrist menu redesign (#277).
