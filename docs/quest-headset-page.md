@@ -23,6 +23,9 @@ It joins the same session as the phone's page, as the headset (`vr_solver`), wit
 | `hands.ts` | Reads each XR frame's head, controllers and hands (joints, the system's pinch) |
 | `gestures.ts` | Hand poses, a hold-and-cool-down gate, nods and head shakes, and the gaze dwell |
 | `hud.ts` | The line of text in front of the eyes (IWSDK sessions have no DOM overlay) |
+| `wrist-menu.ts` | The wrist menu's two tabs, Drill and Room, where each button is and what a pinch is on (#204, #277) |
+| `point-menu.ts` | The menu a tap opens at an object: Set on fire, or Move, Resize and Remove (#297) |
+| `pinch-cue.ts` | What a pinch does now, said at the fingertip, and the banner a mode shows (#298) |
 
 ## Using it in VR
 
@@ -30,17 +33,42 @@ It joins the same session as the phone's page, as the headset (`vr_solver`), wit
 | --- | --- | --- |
 | Line the room up | A or X | Pinch, before the room is lined up (each new VR session, and a reset, ask again) |
 | Where the floor is | The real floor: the page asks for `local-floor`, whose y = 0 is the floor the Quest knows from its boundary, and puts the room's floor on it, so your eyes keep their real height, standing or sitting (#207). Where only `local` is given, the eyes are taken as 1.5 m up, as before. The page's report says which (`floor`) | The same |
-| Move an object | Aim at it, squeeze the grip, let go to put it down | Aim the hand ray and pinch; in the dollhouse, also **look at it and pinch** (at life size a pinch at nothing would take whatever is in view, #204) |
+| Move an object | Aim at it, squeeze the grip, let go to put it down | Aim the hand ray and pinch and hold. Only what the ray is on is taken: looking at an object and pinching was removed in #298 |
 | Throw an object | Let go of the grip while swinging | Open the pinch while swinging: it flies at your hand's speed (capped at 8 m/s) |
 | Show something | — | **Point** with the index finger: its ray outlines what it is on |
-| Wrist menu | Always above the left controller | **Open the left hand** (held 0.15 s) to show it above the hand, from the start and at life size too; a **fist** (0.15 s) hides it, and that fist doesn't also mute. Pinch the slider along its top and slide, or pinch a stop, to turn between its pages: **Objects**, **Make**, **Edit**, **Exit** (#204) |
-| Place a piece | The same, on the Objects page | Pinch a piece on the **Objects** page, carry it and let go where it goes (#184) |
-| Make a new piece | The same, on the Make page | On **Make**, pinch and hold **Hold to speak**, say the piece, let go, then pinch **Make it** (**Stop** while it is made) (#204) |
-| Move or resize a placed piece | — | **Tap** it (pinch and let go within 0.35 s, the hand moving no more than 3 cm): it is chosen for 20 s, its name above it, and the menu turns to **Edit**. Move takes hold of it; after Resize, pinch with both hands and pull apart or together, from 0.25 to 3 times its catalogue size, and let go to finish (#202, #204). A tap on nothing lets it go |
-| Leave VR | The same, on the Exit page | Pinch **Exit VR** on the **Exit** page (#200, #204) |
+| Wrist menu | Always above the left controller | **Open the left hand** (held 0.15 s) to show it above the hand, from the start and at life size too; a **fist** (0.15 s) hides it, and that fist doesn't also mute. Two tabs along its top, **Drill** (shown first) and **Room**; pinch one to turn to it. Pinch a button anywhere on it (#204, #277) |
+| Run a drill | The same, on the Drill tab | One big **fire button**: **Prepare fire** → **Making…** (a few minutes) → **Start fire** → **Stop fire**. **Call off** beside it takes the fire away. The line above says what is happening (#277) |
+| Set an object on fire | Aim at it and press the trigger quickly | **Tap** it (pinch and let go within 0.35 s): a menu opens in line with it, near enough to pinch, with **Set on fire** (and "fire ready" when one is made already). That prepares its fire; the Drill tab's fire button then starts it. Or pinch and hold **Hold to speak** on the Drill tab and say what happens (#297) |
+| Guide the phone user out | Point at a door and press the trigger | Point at a door and pinch. While guiding, **Guiding · Stop** shows on the Drill tab; pinch it to stop (#282, #277) |
+| Place a piece | The same, on the Room tab | Pinch a piece on the **Room** tab, carry it and let go where it goes (#184) |
+| Make a new piece | The same, on the Room tab | On **Room**, pinch and hold **Hold to speak**, say the piece, let go, then pinch **Make it** (**Stop** while it is made). Saying nothing for 3 s says so, and points to the typing box on the headset page (#299) |
+| Move, resize or remove a placed piece | — | **Tap** it: its menu opens with **Move**, **Resize** and **Remove**. Move takes hold of it; after Resize, pinch with both hands and pull apart or together, from 0.25 to 3 times its catalogue size, and let go to finish. A tap on nothing closes the menu; it also closes by itself after 20 s (#202, #297) |
+| Touch the floor | — | **Floor** on the Room tab, then rest a hand flat on the floor for a second; pinch **Floor** again to stop (#218) |
+| Know what a pinch does | — | A label at the fingertip says it before you pinch: **line up**, **take**, **guide here**, **hold · take · tap · menu**, **tap · menu** or **move dollhouse**. Nothing shows over a button, which says it already. Resize and Floor show a banner saying how to leave them (#298) |
+| Leave VR | The same | Pinch the small **Exit VR** in the wrist menu's top corner (#200, #277) |
 | Start a topic | Look at an object for 1.5 s | The same |
 | Yes / no | Nod twice / shake twice | The same |
-| Mute or unmute the voice call | B or Y | Hold up a **fist** for 0.8 s; again to unmute (#175) |
+| Mute or unmute the voice call | B or Y | Pinch **Mute** on the Drill tab; **Unmute** to unmute (#273) |
+| Lose the connection | The same | It connects again by itself after 2 s, and after the page has been hidden 10 s or more, so the drill's line catches up. Not after **Disconnect**, or when another tab has connected as the headset (#299) |
+
+## Checking the wrist menu on the Quest (#277)
+
+Issue #300. Built and tested on a laptop; write the result beside each line, with the date.
+
+| Check | Result |
+| --- | --- |
+| The wrist menu opens on the Drill tab; Room is one pinch away, and back | |
+| The buttons are easy to pinch first time, anywhere on them | |
+| Tapping a room object opens its menu; **Set on fire** prepares it, and the fire button shows **Making…** | |
+| When the fire is made, the fire button shows **Start fire**, then **Stop fire** while it runs; **Call off** takes it away | |
+| Pointing at a door and pinching guides; **Guiding · Stop** shows and stops it | |
+| Tapping a placed piece opens **Move**, **Resize**, **Remove**, and each works | |
+| Holding a pinch on a piece still grabs it, without opening the menu | |
+| The fingertip label matches what each pinch then does | |
+| Resize and Floor show their banner, and the way out works | |
+| Hold to speak with nothing said shows "Nothing heard yet" within about 3 s | |
+| Taking the headset off for a minute and back: the drill's line is up to date | |
+| **Exit VR** in the corner leaves VR | |
 
 ## How the gestures work
 

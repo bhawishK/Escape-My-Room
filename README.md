@@ -31,7 +31,7 @@ Built for the IEEE VR 2027 3DUI Contest. Everything runs in the browser on both 
 | Room from a phone video: splat, level floor, positioning map, made live with one tap | Built (#134–#139, #209, #215) |
 | Filming coach on the phone | Built (#100); device checks still open |
 | Phone: 1:1 view of the room as you walk, select, carry and place objects | Built (#6, #19, #133) |
-| Quest: hands, grab and throw, dollhouse scaling, wrist menu, voice call, presence | Built (#156–#163, #180–#188, #204) |
+| Quest: hands, grab and throw, dollhouse scaling, wrist menu, voice call, presence | Built (#156–#163, #180–#188, #204, #277) |
 | Shared physics, objects kept inside the room | Built (#159–#163, #213) |
 | Furniture generated from words or a photo, placed true to size | Built (#186, #187) |
 | Room floor matched to the real floor on the Quest | In progress (#218) |

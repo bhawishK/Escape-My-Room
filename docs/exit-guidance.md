@@ -28,7 +28,7 @@ It was built in five parts on one branch:
 
    All of it updates as they walk.
 5. **Arrival.** Within 0.5 m of the exit, the phone says **You're out** and the headset says "The phone user is out".
-6. **To stop:** pinch **Guide** on the wrist menu's Drill page. It shows "Guiding · off" while guiding. Pointing at another exit and pinching guides to that one instead.
+6. **To stop:** pinch **Guiding · Stop** on the wrist menu's Drill tab, shown only while guiding (#277). Pointing at another exit and pinching guides to that one instead.
 
 The phone sees nothing before the commander confirms an exit. The old pinch-a-spot guide and its straight strip (#248, #273) are gone.
 
