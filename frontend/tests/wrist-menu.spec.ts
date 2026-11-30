@@ -84,3 +84,13 @@ test('a fist with the menu already closed is free to mute, and a hand out of sig
   expect(palm.update('open-palm', 800)).toBe(true);
   expect(palm.update(null, 900)).toBe(false);
 });
+
+test('a pinch anywhere in a catalogue piece\'s square takes it, off its centre and its depth too (#277)', () => {
+  const room = wristMenu(HAND, 0, 'room', { pieces: 3 });
+  // The middle piece is at x 0, 20 cm above the hand.
+  expect(wristChoice(room, { x: 0.03, y: 1.235, z: -0.35 })).toEqual({ kind: 'piece', index: 1 });
+  expect(wristChoice(room, { x: -0.03, y: 1.165, z: -0.45 })).toEqual({ kind: 'piece', index: 1 });
+  // Lower is Make it, below the pieces.
+  expect(wristChoice(room, { x: 0, y: 1.14, z: -0.4 })).toEqual({ kind: 'button', button: 'make' });
+  expect(wristChoice(room, { x: 0, y: 1.2, z: -0.48 })).toBeNull();
+});

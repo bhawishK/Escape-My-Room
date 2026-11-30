@@ -33,8 +33,12 @@ const FIRST_ROW = 0.2;
 const SECOND_ROW = 0.13;
 /** The catalogue's pieces this far apart. */
 const SLOT_METRES = 0.08;
-/** A pinch this near a piece takes it. */
-const REACH = 0.04;
+/**
+ * A pinch anywhere in a piece's square takes it (#277): as wide as its slot, this tall, and this
+ * far in front or behind. Hand tracking and judging depth in VR are each a few centimetres out.
+ */
+const PIECE_HALF_HEIGHT = 0.035;
+const PIECE_DEPTH = 0.06;
 /** A pinch this far past a button's edge, or in front of or behind it, is still on it. */
 const EDGE = 0.01;
 const DEPTH = 0.05;
@@ -99,14 +103,17 @@ export function wristMenu(hand: Position, headYaw: number, tab: WristTab, option
  * How far `point` is from the middle of a button `width` wide (a third as tall) at `at`, on a menu
  * running along `right`; null when it is off the button.
  */
-export function onButton(right: { x: number; z: number }, at: Position, width: number, point: Position): number | null {
+export function onButton(
+  right: { x: number; z: number }, at: Position, width: number, point: Position,
+  halfHeight = width / 6, depth = DEPTH,
+): number | null {
   const dx = point.x - at.x;
   const dz = point.z - at.z;
   const along = dx * right.x + dz * right.z;
-  const depth = dx * -right.z + dz * right.x;
   const up = point.y - at.y;
-  if (Math.abs(along) > width / 2 + EDGE || Math.abs(up) > width / 6 + EDGE || Math.abs(depth) > DEPTH) return null;
-  return Math.hypot(along, up, depth);
+  const across = dx * -right.z + dz * right.x;
+  if (Math.abs(along) > width / 2 + EDGE || Math.abs(up) > halfHeight + EDGE || Math.abs(across) > depth) return null;
+  return Math.hypot(along, up, across);
 }
 
 /** What a pinch at `point` is on: a tab, a piece, a button, or nothing. The nearest if several. */
@@ -118,8 +125,7 @@ export function wristChoice(menu: WristMenu, point: Position): WristChoice {
   };
   for (const tab of WRIST_TABS) consider({ kind: 'tab', tab }, onButton(menu.right, menu.tabs[tab], TAB_WIDTH, point));
   menu.pieces.forEach((piece, index) => {
-    const away = Math.hypot(piece.x - point.x, piece.y - point.y, piece.z - point.z);
-    consider({ kind: 'piece', index }, away <= REACH ? away : null);
+    consider({ kind: 'piece', index }, onButton(menu.right, piece, SLOT_METRES - 2 * EDGE, point, PIECE_HALF_HEIGHT, PIECE_DEPTH));
   });
   for (const [button, at] of Object.entries(menu.buttons) as [WristButton, Position][]) {
     consider({ kind: 'button', button }, onButton(menu.right, at, BUTTON_WIDTH[button], point));
