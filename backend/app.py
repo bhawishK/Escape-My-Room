@@ -101,6 +101,7 @@ from backend.protocol import (
     VoiceSignalMessage,
     WireModel,
 )
+from backend.room_exits import room_exits
 from backend.room_object_picture import PictureRefused, object_picture, open_side
 from backend.room_openings import exits_finder_from_environment
 from backend.room_views import RenderFailure
@@ -491,6 +492,29 @@ def create_app(
             room.revision += 1
             await room.broadcast()
 
+    # Rooms whose exits Qwen is looking for, kept so the tasks aren't dropped.
+    finding_exits: set[asyncio.Task[None]] = set()
+
+    async def find_exits_later(folder: Path, version: int) -> None:
+        """Qwen looks for a newly live room's doors and windows after it is live (#292), so
+        making it live doesn't run past Cloudflare's 100 s; the devices get them once found, if
+        the room is still the live one. A failure leaves the room without exits."""
+        find = live_rooms.find_exits
+        if find is None:
+            return
+        try:
+            await asyncio.to_thread(find, folder)
+            exits = await asyncio.to_thread(room_exits, folder)
+        except Exception:
+            LOG.exception("Finding the exits of %s failed", folder.name)
+            return
+        async with room.lock:
+            if room.room_version != version or exits == room.exits:
+                return
+            room.exits = exits
+            room.revision += 1
+            await room.broadcast()
+
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         running["loop"] = asyncio.get_running_loop()
@@ -669,6 +693,9 @@ def create_app(
             source = preparations.root / job.id / RECONSTRUCTION_FOLDER
             loaded, folder = await asyncio.to_thread(live_rooms.build, job.id, source, version)
             await swap_in(loaded, lambda: live_rooms.record(folder, version, job.id))
+            finding = asyncio.create_task(find_exits_later(folder, version))
+            finding_exits.add(finding)
+            finding.add_done_callback(finding_exits.discard)
             return live_rooms.describe(loaded).model_dump()
 
     @app.post("/api/rooms/restore")

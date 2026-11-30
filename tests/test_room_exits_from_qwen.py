@@ -6,15 +6,17 @@ OpenRouter answers for Qwen, so nothing is spent."""
 
 import json
 import shutil
+import time
 from pathlib import Path
 
 import httpx
 import pytest
 from conftest import StartService
-from test_live_room import activate, reconstructed
+from test_live_room import activate, next_state, reconstructed, room
 from test_reconstruction_jobs import settings
 from test_room_scale import TEST_ROOM, client_for, red_box, thousandths
 from test_room_walls import ROOM_10
+from websockets.sync.client import connect
 
 from backend import room_exits_check
 from backend.prepared_room import load_prepared_room
@@ -162,10 +164,13 @@ def test_the_command_leaves_a_room_with_layout_exits_alone(tmp_path: Path, capsy
     assert "--again" in capsys.readouterr().out
 
 
-def test_a_room_made_live_asks_qwen_for_its_exits(
+def test_a_room_made_live_is_live_at_once_and_gets_qwen_s_exits_after(
     start_service: StartService, tmp_path: Path
 ) -> None:
+    """Making it live doesn't wait for Qwen (#292): the room is live, on both the server and the
+    devices, while Qwen is still answering; what it finds is kept with the room after."""
     with fake_openrouter() as fake:
+        fake.open.clear()
         for _ in range(24):
             fake.answer("[]")
         with start_service(
@@ -174,9 +179,41 @@ def test_a_room_made_live_asks_qwen_for_its_exits(
             OPENROUTER_API_KEY="sk-or-test-key-never-shown",
             ESCAPE_ROOM_OPENROUTER_URL=fake.url,
         ) as url:
+            job = reconstructed(url)
+            with connect(f"{url.replace('http://', 'ws://')}/api/ws?role=vr_solver") as headset:
+                before = room(url)["room_version"]
+                response = activate(url, job)
+                assert response.status_code == 200, response.text
+                assert next_state(headset, before + 1)["room"]["exits"] == []
+            (built,) = (tmp_path / "rooms").iterdir()
+            assert not (built / EXITS_FILE).exists()
+            fake.open.set()
+            for _ in range(100):
+                if (built / EXITS_FILE).exists():
+                    break
+                time.sleep(0.1)
+        assert len(fake.received) > 0
+    assert json.loads((built / EXITS_FILE).read_text(encoding="utf-8"))["source"] == "qwen"
+
+
+def test_a_room_made_live_stays_live_without_exits_when_qwen_fails(
+    start_service: StartService, tmp_path: Path
+) -> None:
+    with fake_openrouter() as fake:
+        fake.fail(402, "Insufficient credits")
+        with start_service(
+            tmp_path,
+            **settings(),
+            OPENROUTER_API_KEY="sk-or-test-key-never-shown",
+            ESCAPE_ROOM_OPENROUTER_URL=fake.url,
+            ESCAPE_ROOM_OPENROUTER_MAX_REPAIRS="0",
+        ) as url:
             response = activate(url, reconstructed(url))
             assert response.status_code == 200, response.text
-            assert httpx.get(f"{url}/api/room", timeout=5).json()["exits"] == []
-        assert len(fake.received) > 0
-    (built,) = (tmp_path / "rooms").iterdir()
-    assert json.loads((built / EXITS_FILE).read_text(encoding="utf-8"))["source"] == "qwen"
+            for _ in range(50):
+                if fake.received:
+                    break
+                time.sleep(0.1)
+            time.sleep(0.5)
+            assert room(url)["exits"] == []
+            assert httpx.get(f"{url}/api/health", timeout=5).status_code == 200

@@ -79,7 +79,7 @@ Issue #276. Exits must come from AI, never by hand.
    What is left is kept in the room's `exits.json`, with what Qwen found and why anything was refused. The layout's exits always come first.
 
 **When it runs:**
-- **Making a room live** asks Qwen by itself when the room's layout gives no exits. It is about 24 questions, a cent or so, and adds a minute or two to Make live.
+- **Making a room live** asks Qwen by itself when the room's layout gives no exits. It is about 24 questions and a cent or so. The room is live at once; Qwen looks after, a minute or two, and the devices get the exits when it is done (#292).
   - It needs the server's OpenRouter key. `ESCAPE_ROOM_EXITS_FROM_QWEN=0` turns it off.
   - If Qwen or the rendering fails, the room is still made live, without exits, and the server's log says why.
 - **For a room built before, or to ask again:**
@@ -130,7 +130,7 @@ Issue #288. On the GPU desktop, with the iPhone and the Quest, run on 29–30 No
 
 1. **Update the GPU desktop** to the latest `main` with `scripts/gpu-server/update.sh`.
 2. **Film a room** with a real door on the phone ([room video](room-video.md)), then press **Reconstruct room** on `/photos.html`, and wait until it is awaiting review.
-3. **Make it live.** This takes a minute or two longer than before if Qwen is asked.
+3. **Make it live.** If Qwen is asked, the exits come a minute or two after the room.
 4. **See where its exits came from:** the room's folder, `data/rooms/<job>-v<version>/`, has a `layout.json` with openings (SpatialLM) or an `exits.json` (Qwen). If it has neither, or the door is missing, run `python -m backend.room_exits_check` on that folder and look at its drawn views.
 5. **On the Quest,** shrink the room. The real door should have an outline in the right place.
 6. **Run a drill:** prepare a fire on an object near the way out, start it, point at the door and pinch.
