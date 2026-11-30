@@ -26,7 +26,7 @@ test('the two tabs sit side by side at the top, Drill on the left, with Exit VR 
 });
 
 test('the Drill tab has the big fire button and Call off, Hold to speak and Mute, and Guiding only while guiding', () => {
-  const drill = wristMenu(HAND, 0, 'drill', { pieces: 3, objects: 2 });
+  const drill = wristMenu(HAND, 0, 'drill', { pieces: 3 });
   expect(drill.pieces).toEqual([]);
   close(drill.buttons.fire, { x: -0.06, y: 1.2, z: -0.4 });
   close(drill.buttons.cancel, { x: 0.08, y: 1.2, z: -0.4 });
@@ -38,32 +38,23 @@ test('the Drill tab has the big fire button and Call off, Hold to speak and Mute
   expect(Math.max(...Object.values(BUTTON_WIDTH))).toBe(BUTTON_WIDTH.fire);
   expect(BUTTON_WIDTH.speak).toBeGreaterThanOrEqual(0.1);
   close(wristMenu(HAND, 0, 'drill', { guiding: true }).buttons.guide, { x: 0, y: 1.13, z: -0.4 });
-  // The room's objects in a row below.
-  expect(drill.objects).toHaveLength(2);
-  close(drill.objects[0], { x: -0.05, y: 1.075, z: -0.4 });
 });
 
-test('the Room tab has the catalogue, Hold to speak, Make it and Floor, and Move and Resize for a chosen piece', () => {
-  const room = wristMenu(HAND, 0, 'room', { pieces: 3, objects: 2 });
-  expect(room.objects).toEqual([]);
+test('the Room tab has the catalogue, Hold to speak, Make it and Floor', () => {
+  const room = wristMenu(HAND, 0, 'room', { pieces: 3 });
   expect(room.pieces).toHaveLength(3);
   close(room.pieces[0], { x: -0.08, y: 1.2, z: -0.4 });
   close(room.buttons.speak, { x: -0.11, y: 1.13, z: -0.4 });
   close(room.buttons.make, { x: 0, y: 1.13, z: -0.4 });
   close(room.buttons.floor, { x: 0.11, y: 1.13, z: -0.4 });
   expect(room.buttons.fire).toBeUndefined();
-  expect(room.buttons.move).toBeUndefined();
-  const chosen = wristMenu(HAND, 0, 'room', { chosenPiece: true });
-  close(chosen.buttons.move, { x: -0.055, y: 1.075, z: -0.4 });
-  close(chosen.buttons.resize, { x: 0.055, y: 1.075, z: -0.4 });
 });
 
 test('a pinch anywhere on a button presses it, and off every button presses nothing', () => {
-  const drill = wristMenu(HAND, 0, 'drill', { objects: 2 });
+  const drill = wristMenu(HAND, 0, 'drill');
   // Near the fire button's left end, not its middle: it is 15 cm wide.
   expect(wristChoice(drill, { x: -0.125, y: 1.21, z: -0.4 })).toEqual({ kind: 'button', button: 'fire' });
   expect(wristChoice(drill, { x: 0.12, y: 1.2, z: -0.42 })).toEqual({ kind: 'button', button: 'cancel' });
-  expect(wristChoice(drill, { x: 0.04, y: 1.08, z: -0.4 })).toEqual({ kind: 'object', index: 1 });
   // Between the rows, and too far in front, is nothing.
   expect(wristChoice(drill, { x: -0.06, y: 1.161, z: -0.4 })).toBeNull();
   expect(wristChoice(drill, { x: -0.06, y: 1.2, z: -0.5 })).toBeNull();

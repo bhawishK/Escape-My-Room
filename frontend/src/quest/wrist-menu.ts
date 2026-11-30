@@ -16,11 +16,11 @@ export const WRIST_TABS = ['drill', 'room'] as const;
 export type WristTab = typeof WRIST_TABS[number];
 export const TAB_NAMES: Record<WristTab, string> = { drill: 'Drill', room: 'Room' };
 
-export type WristButton = 'fire' | 'cancel' | 'speak' | 'guide' | 'mute' | 'make' | 'floor' | 'move' | 'resize' | 'exit';
+export type WristButton = 'fire' | 'cancel' | 'speak' | 'guide' | 'mute' | 'make' | 'floor' | 'exit';
 
 /** Each button's width in metres; a button is a third as tall as it is wide. */
 export const BUTTON_WIDTH: Record<WristButton, number> = {
-  fire: 0.15, cancel: 0.1, speak: 0.1, guide: 0.1, mute: 0.1, make: 0.1, floor: 0.1, move: 0.1, resize: 0.1, exit: 0.07,
+  fire: 0.15, cancel: 0.1, speak: 0.1, guide: 0.1, mute: 0.1, make: 0.1, floor: 0.1, exit: 0.07,
 };
 export const TAB_WIDTH = 0.12;
 /** The line of text is this wide. */
@@ -31,11 +31,9 @@ const TAB_ABOVE = 0.315;
 const LINE_ABOVE = 0.26;
 const FIRST_ROW = 0.2;
 const SECOND_ROW = 0.13;
-const THIRD_ROW = 0.075;
-/** The catalogue's pieces this far apart; the Drill tab's objects this far apart. */
+/** The catalogue's pieces this far apart. */
 const SLOT_METRES = 0.08;
-const OBJECT_METRES = 0.1;
-/** A pinch this near a piece or an object chooses it. */
+/** A pinch this near a piece takes it. */
 const REACH = 0.04;
 /** A pinch this far past a button's edge, or in front of or behind it, is still on it. */
 const EDGE = 0.01;
@@ -52,8 +50,6 @@ export interface WristMenu {
   line: Position;
   /** The catalogue's pieces, on the Room tab; else none. */
   pieces: Position[];
-  /** The room's objects to set on fire, on the Drill tab; else none. */
-  objects: Position[];
   /** The tab's buttons by name. */
   buttons: Partial<Record<WristButton, Position>>;
 }
@@ -62,7 +58,6 @@ export interface WristMenu {
 export type WristChoice =
   | { kind: 'tab'; tab: WristTab }
   | { kind: 'piece'; index: number }
-  | { kind: 'object'; index: number }
   | { kind: 'button'; button: WristButton }
   | null;
 
@@ -70,12 +65,8 @@ export type WristChoice =
 export interface WristOptions {
   /** How many pieces the catalogue has. */
   pieces?: number;
-  /** How many room objects the Drill tab offers to set on fire. */
-  objects?: number;
   /** Whether the phone user is being guided: Guiding · Stop shows only then. */
   guiding?: boolean;
-  /** Whether a placed piece is chosen: Move and Resize show only then. */
-  chosenPiece?: boolean;
 }
 
 /** The menu above `hand`, on `tab`. */
@@ -92,7 +83,6 @@ export function wristMenu(hand: Position, headYaw: number, tab: WristTab, option
     if (options.guiding) buttons.guide = at(0, SECOND_ROW);
   } else {
     Object.assign(buttons, { speak: at(-0.11, SECOND_ROW), make: at(0, SECOND_ROW), floor: at(0.11, SECOND_ROW) });
-    if (options.chosenPiece) Object.assign(buttons, { move: at(-0.055, THIRD_ROW), resize: at(0.055, THIRD_ROW) });
   }
   const row = (count: number, apart: number, above: number) =>
     Array.from({ length: count }, (_, index) => at((index - (count - 1) / 2) * apart, above));
@@ -101,13 +91,15 @@ export function wristMenu(hand: Position, headYaw: number, tab: WristTab, option
     tabs: { drill: at(-TAB_WIDTH / 2 - 0.005, TAB_ABOVE), room: at(TAB_WIDTH / 2 + 0.005, TAB_ABOVE) },
     line: at(0, LINE_ABOVE),
     pieces: tab === 'room' ? row(options.pieces ?? 0, SLOT_METRES, FIRST_ROW) : [],
-    objects: tab === 'drill' ? row(options.objects ?? 0, OBJECT_METRES, THIRD_ROW) : [],
     buttons,
   };
 }
 
-/** Whether `point` is on a button `width` wide whose centre is `at`, on a menu running along `right`. */
-function onButton(right: { x: number; z: number }, at: Position, width: number, point: Position): number | null {
+/**
+ * How far `point` is from the middle of a button `width` wide (a third as tall) at `at`, on a menu
+ * running along `right`; null when it is off the button.
+ */
+export function onButton(right: { x: number; z: number }, at: Position, width: number, point: Position): number | null {
   const dx = point.x - at.x;
   const dz = point.z - at.z;
   const along = dx * right.x + dz * right.z;
@@ -128,9 +120,6 @@ export function wristChoice(menu: WristMenu, point: Position): WristChoice {
   menu.pieces.forEach((piece, index) => {
     const away = Math.hypot(piece.x - point.x, piece.y - point.y, piece.z - point.z);
     consider({ kind: 'piece', index }, away <= REACH ? away : null);
-  });
-  menu.objects.forEach((object, index) => {
-    consider({ kind: 'object', index }, onButton(menu.right, object, OBJECT_METRES - 0.005, point));
   });
   for (const [button, at] of Object.entries(menu.buttons) as [WristButton, Position][]) {
     consider({ kind: 'button', button }, onButton(menu.right, at, BUTTON_WIDTH[button], point));

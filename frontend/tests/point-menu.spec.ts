@@ -1,0 +1,39 @@
+import { expect, test } from '@playwright/test';
+import { POINT_ACTIONS, pointChoice, pointMenu } from '../src/quest/point-menu';
+
+// #297, part of #277: a tap opens a menu at what it points at.
+
+const HEAD = { x: 0, y: 1.6, z: 0 };
+
+test('a room object offers Set on fire; a placed piece Move, Resize and Remove', () => {
+  expect(POINT_ACTIONS.object).toEqual(['fire']);
+  expect(POINT_ACTIONS.furniture).toEqual(['move', 'resize', 'remove']);
+  expect(Object.keys(pointMenu('bed', 'object', HEAD, { x: 0, y: 0.5, z: -3 }).buttons)).toEqual(['fire']);
+});
+
+test('the menu stands in line with a far object, near enough to pinch, a little below the eyes', () => {
+  const menu = pointMenu('desk', 'furniture', HEAD, { x: 0, y: 0.8, z: -3 });
+  const resize = menu.buttons.resize!;
+  expect(resize.x).toBeCloseTo(0, 5);
+  expect(resize.z).toBeCloseTo(-0.45, 5);
+  // An object below the eyes puts the menu lower, but no lower than chest height.
+  expect(resize.y).toBeCloseTo(1.33, 5);
+  // Facing -z, the buttons run to the right along +x: Move, Resize, Remove.
+  expect(menu.buttons.move!.x).toBeCloseTo(-0.11, 5);
+  expect(menu.buttons.remove!.x).toBeCloseTo(0.11, 5);
+  expect(menu.title.y).toBeGreaterThan(resize.y);
+  // A near object, as in the dollhouse, keeps the menu just short of it.
+  const near = pointMenu('desk', 'furniture', HEAD, { x: 0.3, y: 1.4, z: 0 });
+  expect(near.buttons.resize!.x).toBeCloseTo(0.25, 5);
+  expect(near.buttons.resize!.y).toBeCloseTo(1.4, 5);
+  expect(near.right.x).toBeCloseTo(0, 5);
+  expect(near.right.z).toBeCloseTo(1, 5);
+});
+
+test('a pinch on a button of the menu chooses it, and off them nothing', () => {
+  const menu = pointMenu('desk', 'furniture', HEAD, { x: 0, y: 0.8, z: -3 });
+  expect(pointChoice(menu, { x: 0.13, y: 1.34, z: -0.46 })).toBe('remove');
+  expect(pointChoice(menu, { x: -0.1, y: 1.33, z: -0.45 })).toBe('move');
+  expect(pointChoice(menu, { x: 0, y: 1.45, z: -0.45 })).toBeNull();
+  expect(pointChoice(menu, { x: 0, y: 1.33, z: -0.6 })).toBeNull();
+});

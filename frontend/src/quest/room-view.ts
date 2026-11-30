@@ -12,6 +12,7 @@ import {
 import { HazardFrames, type HazardRoom } from '../hazard-frames';
 import { cutAway, wallBox, type WallSegment } from './walls';
 import type { FireStep } from './drill';
+import { POINT_BUTTON_METRES, POINT_NAMES, type PointAction, type PointMenu } from './point-menu';
 import { BUTTON_WIDTH, LINE_WIDTH, TAB_NAMES, TAB_WIDTH, WRIST_TABS, type WristButton, type WristMenu } from './wrist-menu';
 
 /** A ray drawn from a controller, a hand or a fingertip, in the `local` reference space. */
@@ -31,8 +32,6 @@ const CARD_ABOVE_HAND = 0.1;
 const PREVIEW_METRES = 0.065;
 const LABEL_WIDTH = 0.18;
 const LABEL_ABOVE = 0.03;
-/** The Drill tab's object buttons are this wide (#234). */
-const OBJECT_BUTTON_METRES = 0.095;
 /** The label of a piece being resized (#202): this wide, this far above its top. */
 const RESIZE_LABEL_WIDTH = 0.24;
 const RESIZE_LABEL_ABOVE = 0.06;
@@ -101,12 +100,10 @@ export class QuestRoom {
       busy: buttonSprite('Stop', '#c62f2f', 'wrist:make:busy', BUTTON_WIDTH.make),
     },
     cancel: { idle: buttonSprite('Call off', '#5b6472', 'wrist:cancel', BUTTON_WIDTH.cancel), busy: null },
-    move: { idle: buttonSprite('Move', '#2f6fc6', 'wrist:move', BUTTON_WIDTH.move), busy: null },
     floor: {
       idle: buttonSprite('Floor', '#5b6472', 'wrist:floor', BUTTON_WIDTH.floor),
       busy: buttonSprite('Touch floor…', '#c68a2f', 'wrist:floor:busy', BUTTON_WIDTH.floor),
     },
-    resize: { idle: buttonSprite('Resize', '#2f8f5f', 'wrist:resize', BUTTON_WIDTH.resize), busy: null },
     exit: { idle: buttonSprite('Exit VR', '#c62f2f', 'wrist:exit', BUTTON_WIDTH.exit), busy: null },
     // Shown only while guiding (#277): it stops guiding.
     guide: { idle: buttonSprite('Guiding · Stop', '#c68a2f', 'wrist:guide', BUTTON_WIDTH.guide), busy: null },
@@ -117,8 +114,16 @@ export class QuestRoom {
   };
   private readonly wristLine = textSprite('');
   private wristText = '';
-  /** The Drill page's object buttons, chosen and not, by object id (#234). */
-  private readonly objectButtons = new Map<string, { label: string; on: THREE.Sprite; off: THREE.Sprite }>();
+  /** The menu a tap opens at what it points at (#297): its buttons and the object's name. */
+  private readonly pointGroup = new THREE.Group();
+  private readonly pointButtons: Record<PointAction, THREE.Sprite> = {
+    fire: buttonSprite(POINT_NAMES.fire, '#c6532f', 'point:fire', POINT_BUTTON_METRES),
+    move: buttonSprite(POINT_NAMES.move, '#2f6fc6', 'point:move', POINT_BUTTON_METRES),
+    resize: buttonSprite(POINT_NAMES.resize, '#2f8f5f', 'point:resize', POINT_BUTTON_METRES),
+    remove: buttonSprite(POINT_NAMES.remove, '#5b6472', 'point:remove', POINT_BUTTON_METRES),
+  };
+  private readonly pointTitle = textSprite('');
+  private pointText = '';
   /** The piece being resized, drawn at its new scale until Python says so, and its size label. */
   private resizing: { id: string; scale: number } | null = null;
   private readonly resizeLabel = textSprite('');
@@ -190,6 +195,11 @@ export class QuestRoom {
     this.wristLine.scale.set(LINE_WIDTH, LINE_WIDTH / 6, 1);
     this.palette.add(this.wristLine);
     scene.add(this.palette);
+    this.pointGroup.name = 'point-menu';
+    this.pointGroup.visible = false;
+    this.pointTitle.scale.set(0.24, 0.04, 1);
+    this.pointGroup.add(this.pointTitle, ...Object.values(this.pointButtons));
+    scene.add(this.pointGroup);
     this.resizeLabel.name = 'resize-label';
     this.resizeLabel.visible = false;
     this.resizeLabel.scale.set(RESIZE_LABEL_WIDTH, RESIZE_LABEL_WIDTH / 6, 1);
@@ -364,9 +374,6 @@ export class QuestRoom {
     menu: WristMenu | null,
     line = '',
     busy: { speaking: boolean; making: boolean; fire?: FireStep; flooring?: boolean; muted?: boolean } = { speaking: false, making: false },
-    /** The Drill page's objects to choose from, and the one chosen (#234). */
-    objects: readonly { id: string; label: string }[] = [],
-    chosen: string | null = null,
   ): void {
     this.palette.visible = menu !== null;
     this.container.dataset.palette = menu ? menu.tab : '';
@@ -405,7 +412,6 @@ export class QuestRoom {
         other?.position.set(at.x, at.y, at.z);
       }
     }
-    this.showDrillObjects(menu, objects, chosen);
     const slots = menu.pieces;
     // A piece no longer in the catalogue leaves the palette.
     const listed = new Set(items.map(item => item.id));
@@ -438,37 +444,21 @@ export class QuestRoom {
     });
   }
 
-  /** The Drill page's objects as buttons, the chosen one blue and the others grey (#234). */
-  private showDrillObjects(menu: WristMenu, objects: readonly { id: string; label: string }[], chosen: string | null): void {
-    const wanted = new Set(objects.map(object => object.id));
-    for (const [id, faces] of this.objectButtons) {
-      if (wanted.has(id)) continue;
-      faces.on.removeFromParent();
-      faces.off.removeFromParent();
-      this.objectButtons.delete(id);
+  /** The menu a tap opened at an object (#297), with the object's name above it; null hides it. */
+  showPointMenu(menu: PointMenu | null, title = ''): void {
+    this.pointGroup.visible = menu !== null;
+    this.container.dataset.pointMenu = menu ? `${menu.id}:${Object.keys(menu.buttons).join(',')}` : '';
+    if (!menu) return;
+    if (title !== this.pointText) {
+      this.pointText = title;
+      drawText(this.pointTitle, title);
     }
-    objects.forEach((object, index) => {
-      let faces = this.objectButtons.get(object.id);
-      if (!faces || faces.label !== object.label) {
-        faces?.on.removeFromParent();
-        faces?.off.removeFromParent();
-        faces = {
-          label: object.label,
-          on: buttonSprite(object.label, '#2f6fc6', `wrist:object:${object.id}`, OBJECT_BUTTON_METRES),
-          off: buttonSprite(object.label, '#5b6472', `wrist:object:${object.id}:off`, OBJECT_BUTTON_METRES),
-        };
-        this.palette.add(faces.on, faces.off);
-        this.objectButtons.set(object.id, faces);
-      }
-      const at = menu.objects[index];
-      faces.on.visible = at !== undefined && object.id === chosen;
-      faces.off.visible = at !== undefined && object.id !== chosen;
-      if (at) {
-        faces.on.position.set(at.x, at.y, at.z);
-        faces.off.position.set(at.x, at.y, at.z);
-      }
-    });
-    this.container.dataset.drillChosen = menu.tab === 'drill' ? chosen ?? '' : '';
+    this.pointTitle.position.set(menu.title.x, menu.title.y, menu.title.z);
+    for (const [action, sprite] of Object.entries(this.pointButtons) as [PointAction, THREE.Sprite][]) {
+      const at = menu.buttons[action];
+      sprite.visible = at !== undefined;
+      if (at) sprite.position.set(at.x, at.y, at.z);
+    }
   }
 
   /**

@@ -31,6 +31,7 @@ import { Dwell, unmuteHint } from './gestures';
 import { readFrame, type FrameSample, type InputSample, type Pose, type Ray } from './hands';
 import { Hud } from './hud';
 import { PieceResize, TAP_MS, isTap, sizeLabel } from './piece-resize';
+import { pointChoice, pointMenu, type PointAction, type PointMenu } from './point-menu';
 import { QuestRoom, type DrawnRay } from './room-view';
 import { ThrowVelocity } from './throw';
 import { PalmToggle, wristChoice, wristMenu, type WristMenu, type WristTab } from './wrist-menu';
@@ -127,8 +128,10 @@ const scaling = new DollhouseScaling();
 /** One hand holding nothing carries a small room, to move and turn it (#182). */
 const carry = new DollhouseCarry();
 let carrier: XRInputSource | null = null;
-/** The placed piece chosen by a tap on it, for Move and Resize on the wrist menu (#204), until when. */
-let offer: { id: string; until: number } | null = null;
+/** The menu a tap opened at an object (#297), until when; it stays where it opened. */
+let pointed: { menu: PointMenu; until: number } | null = null;
+/** When each input's press began, to tell a tap however the press went on (#297). */
+const pressBegan = new WeakMap<XRInputSource, number>();
 /**
  * The wrist menu above the left hand (#204): open on an open palm, its tab (Drill first, #277),
  * and the input holding Hold to speak.
@@ -375,7 +378,10 @@ function currentDrill(): DrillState | null {
 }
 
 function drillText(): string {
-  return drillLine(currentDrill(), entities(), state?.room.hazards ?? [], drillChosen, drillJob?.state ?? null);
+  // In VR an object is chosen by tapping it (#297).
+  if (!currentDrill() && !drillChosen) return 'Tap an object and pinch Set on fire, or hold to speak';
+  return drillLine(currentDrill(), entities(), state?.room.hazards ?? [], drillChosen, drillJob?.state ?? null)
+    .replace('pinch Prepare', 'pinch Prepare fire').replace('pinch Start', 'pinch Start fire');
 }
 
 /** The room's fires already made (#235), shown on the Drill card and as ticks on the Drill menu. */
@@ -414,20 +420,6 @@ drillInAdvance.addEventListener('click', () => {
 // The library is read now and then: fires made in advance arrive one by one.
 void showLibrary();
 window.setInterval(() => { void showLibrary(); }, 5000);
-
-/** The Drill menu's objects, a tick on those with a fire ready. */
-function drillMenuObjects(): { id: string; label: string }[] {
-  return drillObjects(entities()).map(object => ({
-    id: object.id, label: readyFires.has(object.id) ? object.label + ' ✓' : object.label,
-  }));
-}
-
-/** The object the Drill menu has chosen: the one picked, else the drill's, else the first. */
-function chosenObject(): string | null {
-  const objects = drillObjects(entities());
-  if (drillChosen && objects.some(object => object.id === drillChosen)) return drillChosen;
-  return currentDrill()?.entity ?? objects[0]?.id ?? null;
-}
 
 /** Prepares a drill on a room object: the server finds or makes its fire. */
 function prepareDrill(entity: string): void {
@@ -982,33 +974,79 @@ function takeHold(input: InputSample, gazeTarget: string | null, chosen?: string
   return 'held';
 }
 
+/** The room object or placed piece a ray is on, for a tap (#297): not the floor or the walls. */
+function pointedAt(ray: Ray | null): string | null {
+  const alignment = aligned();
+  if (!ray || !alignment) return null;
+  const objects = drillObjects(entities())
+    .filter(entity => entity.furniture || entity.size.height > FLOOR_METRES)
+    // Every object counts, not only the ones that can be picked up.
+    .map(entity => ({ ...entity, kind: 'movable' as const, selectable: true }));
+  const hit = targetAlongRay(
+    inRoom(alignment, ray.origin), directionInRoom(alignment, ray.direction), objects, RAY_REACH_METERS / scaling.view.scale);
+  return phoneHolds(hit) ? null : hit;
+}
+
 /** What a tap with `input` is on: what its ray is on, else, for a hand in a small room, what the head looks at. */
 function tapped(input: InputSample, gazeTarget: string | null): string | null {
-  const { hit } = aimedAt(input.ray);
-  return hit ?? (input.kind === 'hand' && looksToTake(scaling.view.scale) ? movable(gazeTarget) : null);
+  return pointedAt(input.ray) ?? (input.kind === 'hand' && looksToTake(scaling.view.scale) ? movable(gazeTarget) : null);
 }
 
 /**
- * Chooses `id` for Move and Resize, if it is a placed piece of furniture, and turns the wrist
- * menu to its Room tab (#204, #277). A tap on anything else lets the chosen piece go.
+ * Opens the menu at what a tap was on (#297): Set on fire for a room object; Move, Resize and
+ * Remove for a placed piece. A tap on nothing, or on what the phone holds, closes it.
  */
-function offerPiece(id: string | null, time: number): void {
-  const piece = entities().find(entity => entity.id === id);
-  if (!piece?.furniture || phoneHolds(piece.id)) {
-    offer = null;
+function openPointMenu(id: string | null, time: number, ray: Ray | null = null): void {
+  const object = entities().find(entity => entity.id === id);
+  // Its drawn top, else, for an object a splat room draws no shape for, a point along the ray.
+  const along = ray ? Math.hypot(ray.direction.x, ray.direction.y, ray.direction.z) : 0;
+  const top = (object ? room?.pieceTop(object.id) : null) ?? (ray && along > 0 ? {
+    x: ray.origin.x + ray.direction.x / along * 2, y: ray.origin.y + ray.direction.y / along * 2, z: ray.origin.z + ray.direction.z / along * 2,
+  } : null);
+  if (!object || !top || !head || phoneHolds(object.id)) {
+    pointed = null;
     return;
   }
-  offer = { id: piece.id, until: time + CHOSEN_MS };
-  wristTab = 'room';
-  gesture(`${piece.label} chosen · open your left hand to move or resize it`, time);
+  pointed = { menu: pointMenu(object.id, object.furniture ? 'furniture' : 'object', head.position, top), until: time + CHOSEN_MS };
 }
 
-/** The chosen piece, with its name above it, or none once it has gone or its time is up. */
-function showChosen(time: number): void {
-  if (offer && (time > offer.until || !entities().some(entity => entity.id === offer?.id))) offer = null;
-  if (!offer || resize.piece) return;
-  const piece = entities().find(entity => entity.id === offer?.id);
-  if (piece) room?.showResize(piece.id, piece.scale ?? 1, `${piece.label} · chosen`);
+/** The menu's object's name, and whether its fire is ready (#235). */
+function pointTitle(menu: PointMenu): string {
+  const name = label(menu.id);
+  return menu.kind === 'object' && readyFires.has(menu.id) ? `${name} · fire ready` : name;
+}
+
+/** The menu at an object, and the chosen piece's name above it, until its time is up or the object goes. */
+function showPointed(time: number): void {
+  if (pointed && (time > pointed.until || !entities().some(entity => entity.id === pointed?.menu.id) || phoneHolds(pointed.menu.id))) {
+    pointed = null;
+  }
+  room?.showPointMenu(pointed?.menu ?? null, pointed ? pointTitle(pointed.menu) : '');
+}
+
+/** What a pinch on the menu at an object does (#297); the menu closes after. */
+function pointAction(input: InputSample, action: PointAction, time: number): void {
+  const id = pointed?.menu.id;
+  pointed = null;
+  const object = entities().find(entity => entity.id === id);
+  const version = state?.room.room_version;
+  if (!object || version === null || version === undefined) return;
+  if (action === 'fire') {
+    wristTab = 'drill';
+    prepareDrill(object.id);
+    gesture(`Preparing a fire on ${object.label} · the wrist menu's Drill tab shows how far along`, time);
+  } else if (action === 'remove') {
+    client.sendRemoveFurniture(version, object.id);
+  } else if (action === 'move') {
+    if (takeHold(input, null, object.id) === 'held') holdStart = null;
+  } else {
+    resize.begin(object.id, object.scale ?? 1);
+    resizeUntil = time + RESIZE_WAIT_MS;
+    // Both hands are the resize's now: a hand carrying the dollhouse lets go of it.
+    carry.end();
+    carrier = null;
+    gesture('Resize: pinch with both hands, then pull apart or together', time);
+  }
 }
 
 /** The wrist menu's line of text for its tab (#204, #277). */
@@ -1022,8 +1060,6 @@ function wristLine(): string {
   const said = makeInput.value.trim();
   if (speaking) return said ? `Listening: ${said}` : 'Listening… say what to make, then let go';
   if (making) return furnitureStatus.textContent ?? '';
-  const piece = entities().find(entity => entity.id === offer?.id);
-  if (piece) return `${piece.label} · Move, or Resize with two hands`;
   if (said) return `${said} · pinch Make it`;
   return catalogueItems.length ? 'Pinch a piece, carry it and let go where it goes' : 'No pieces yet: hold to speak and say one to make';
 }
@@ -1042,30 +1078,10 @@ function pressFire(time: number): void {
     runDrill();
     return;
   }
-  const chosen = chosenObject();
-  if (chosen) prepareDrill(chosen);
-  else gesture('Choose an object to set on fire first', time);
-}
-
-/** Move or Resize on the wrist menu, for the chosen piece (#204). */
-function editChosen(input: InputSample, button: 'move' | 'resize', time: number): void {
-  const piece = entities().find(entity => entity.id === offer?.id);
-  if (!piece) {
-    gesture('Tap a placed piece first, then choose Move or Resize', time);
-    return;
-  }
-  if (button === 'move') {
-    if (takeHold(input, null, piece.id) === 'held') holdStart = null;
-    offer = null;
-    return;
-  }
-  resize.begin(piece.id, piece.scale ?? 1);
-  resizeUntil = time + RESIZE_WAIT_MS;
-  offer = { id: piece.id, until: time + CHOSEN_MS };
-  // Both hands are the resize's now: a hand carrying the dollhouse lets go of it.
-  carry.end();
-  carrier = null;
-  gesture('Resize: pinch with both hands, then pull apart or together', time);
+  // Again on the object chosen, or the drill's; else it says how to choose one (#297).
+  const again = drillChosen ?? currentDrill()?.entity ?? null;
+  if (again) prepareDrill(again);
+  else gesture('Tap an object and pinch Set on fire, or hold to speak', time);
 }
 
 /**
@@ -1161,16 +1177,14 @@ function frame(xrFrame: XRFrame, time: number): void {
   // catalogue (#184), making a piece, Move and Resize, and Exit (#200). Not while that hand
   // pinches, or two hands scale the room or resize a piece.
   const paletteAt = leftHand?.grip?.position ?? leftHand?.pinchAt ?? null;
-  showChosen(time);
+  showPointed(time);
   const menu: WristMenu | null = wristOpen && !leftHand?.holding && !scaling.scaling && !resize.piece && head && paletteAt
-    ? wristMenu(paletteAt, yawOf(head.orientation), wristTab, {
-      pieces: catalogueItems.length, objects: drillObjects(entities()).length,
-      guiding: guidance() !== null, chosenPiece: offer !== null,
-    }) : null;
+    ? wristMenu(paletteAt, yawOf(head.orientation), wristTab, { pieces: catalogueItems.length, guiding: guidance() !== null })
+    : null;
   room?.showWristMenu(catalogueItems, menu, wristLine(), {
     speaking: speaking !== null, making: making !== null, fire: fireNow(),
     flooring: touchingFloor, muted: voice.on && voice.status.muted,
-  }, drillMenuObjects(), chosenObject());
+  });
 
   // Touching the floor (#218): a hand resting flat on the real floor sets the room's floor there.
   if (touchingFloor) {
@@ -1198,10 +1212,6 @@ function frame(xrFrame: XRFrame, time: number): void {
       if (choice) pressedAt.delete(input.source);
       if (choice?.kind === 'tab') {
         wristTab = choice.tab;
-        continue;
-      }
-      if (choice?.kind === 'object') {
-        drillChosen = drillObjects(entities())[choice.index]?.id ?? null;
         continue;
       }
       if (choice?.kind === 'piece') {
@@ -1233,9 +1243,16 @@ function frame(xrFrame: XRFrame, time: number): void {
         } else if (choice.button === 'floor') {
           touchingFloor = !touchingFloor;
           floorTouch.reset();
-        } else {
-          editChosen(input, choice.button, time);
         }
+        continue;
+      }
+    }
+    // A pinch on the menu at an object (#297) does what its button says.
+    if (input.holding && !before && !holder && !taking && pointed && input.pinchAt) {
+      const action = pointChoice(pointed.menu, input.pinchAt);
+      if (action) {
+        pressedAt.delete(input.source);
+        pointAction(input, action, time);
         continue;
       }
     }
@@ -1267,15 +1284,20 @@ function frame(xrFrame: XRFrame, time: number): void {
       pressedAt.delete(input.source);
       continue;
     }
-    // A quick pinch let go before it took hold is a tap: on placed furniture, it chooses it for
-    // Move and Resize (#202, #204); on nothing, it lets the chosen piece go.
-    const pressed = pressedAt.get(input.source);
-    if (!input.holding && before && !holder && pressed !== undefined && alignment &&
-      time - pressed < TAP_MS) {
-      offerPiece(tapped(input, looking), time);
+    // A quick pinch that took hold of nothing is a tap (#297): it opens the menu at what it is on,
+    // or closes the menu on nothing. One that took hold of a piece is told below, as it lets go.
+    if (!input.holding && before && holder !== input.source) {
+      const began = pressBegan.get(input.source);
+      pressBegan.delete(input.source);
+      if (began !== undefined && !holder && alignment && time - began < TAP_MS) openPointMenu(tapped(input, looking), time, input.ray);
     }
     // A press while something is held, or while scaling, takes hold of nothing.
-    if (input.holding && !before && !holder) pressedAt.set(input.source, time);
+    if (input.holding && !before && !holder) {
+      pressedAt.set(input.source, time);
+      pressBegan.set(input.source, time);
+    }
+    // A pinch of two hands scaling the room is no tap.
+    if (scaling.scaling) pressBegan.delete(input.source);
     if (!input.holding || holder || scaling.scaling) pressedAt.delete(input.source);
     // Lined up, a press waits a moment for the other hand, so two pinches can scale the room
     // instead of the first one taking hold. Before that, a pinch lines the room up at once.
@@ -1300,13 +1322,14 @@ function frame(xrFrame: XRFrame, time: number): void {
     // slow drift only puts it down (#184).
     if (!input.holding && before && holder === input.source) {
       // A quick pinch on placed furniture that hardly moved it is a tap: it is put down where
-      // it was, and chosen for Move and Resize (#202, #204).
+      // it was, and its menu opens (#202, #297).
       const start = holdStart;
       const here = gripOf(input)?.position;
       const tap = start !== null && here !== undefined && isTap(start.since, start.at, time, here);
       holdStart = null;
+      pressBegan.delete(input.source);
       release(!tap);
-      if (tap) offerPiece(start.id, time);
+      if (tap) openPointMenu(start.id, time);
     }
   }
   // A hand lost while it holds Hold to speak lets go of it (#204).
