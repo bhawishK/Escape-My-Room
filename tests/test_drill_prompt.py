@@ -131,3 +131,11 @@ def test_without_openrouter_the_plan_says_so(start_service: StartService, tmp_pa
     with start_service(tmp_path, OPENROUTER_API_KEY="") as url:
         response = plan(url, "the box catches fire")
         assert response.status_code == 503
+
+
+def test_a_rate_limited_qwen_says_so_through_cloudflare(service: str, fake: FakeOpenRouter):
+    """503 with the reason, not 502, which Cloudflare's tunnel replaces with its own page (#294)."""
+    fake.fail(429, "qwen/qwen3-vl-8b-instruct is temporarily rate-limited upstream")
+    response = plan(service, "a heater catches fire")
+    assert response.status_code == 503
+    assert "limiting requests" in response.json()["detail"]

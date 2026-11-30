@@ -823,7 +823,9 @@ def create_app(
         except NotUnderstood as exc:
             raise HTTPException(422, str(exc)) from exc
         except ProviderFailure as exc:
-            raise HTTPException(502, str(exc)) from exc
+            # 503, not 502: Cloudflare's tunnel shows its own page for a 502, and the reason,
+            # such as Qwen being rate limited, would be lost (#294).
+            raise HTTPException(503, str(exc)) from exc
         return found.model_dump()
 
     @app.post("/api/hazards/in-advance", status_code=202)
