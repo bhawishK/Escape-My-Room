@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test';
-import { looksToTake } from '../src/quest/dollhouse';
 import { BUTTON_WIDTH, PALM_HOLD_MS, PalmToggle, wristChoice, wristMenu } from '../src/quest/wrist-menu';
 import type { Position } from '../src/protocol';
 
@@ -84,9 +83,4 @@ test('a fist with the menu already closed is free to mute, and a hand out of sig
   palm.update('open-palm', 600);
   expect(palm.update('open-palm', 800)).toBe(true);
   expect(palm.update(null, 900)).toBe(false);
-});
-
-test('looking at a piece and pinching takes it only in the small dollhouse, not at life size', () => {
-  expect(looksToTake(1)).toBe(false);
-  expect(looksToTake(0.1)).toBe(true);
 });

@@ -20,7 +20,6 @@ import { SessionClient } from '../session';
 import { VoiceCall, voiceLine, voiceNote } from '../voice';
 import {
   DollhouseCarry, DollhouseScaling, GripSmoother, HAND_METRES, dollhousePlacement, fromDollhouse, handInDollhouse,
-  looksToTake,
   throwInRoom, yawOf, orientationFromDollhouse, scaleLabel, velocityFromDollhouse,
 } from './dollhouse';
 import { FloorTouch, refloored, saveFloor, savedFloor, withFloor } from './floor-touch';
@@ -31,6 +30,7 @@ import { Dwell, unmuteHint } from './gestures';
 import { readFrame, type FrameSample, type InputSample, type Pose, type Ray } from './hands';
 import { Hud } from './hud';
 import { PieceResize, TAP_MS, isTap, sizeLabel } from './piece-resize';
+import { CUE_TEXT, modeBanner, pinchCue } from './pinch-cue';
 import { pointChoice, pointMenu, type PointAction, type PointMenu } from './point-menu';
 import { QuestRoom, type DrawnRay } from './room-view';
 import { ThrowVelocity } from './throw';
@@ -944,7 +944,7 @@ function gripOf(input: InputSample): Pose | null {
 }
 
 /** Starts holding with `input`: before alignment it lines up; after, it takes what it aims at. */
-function takeHold(input: InputSample, gazeTarget: string | null, chosen?: string): 'held' | 'refused' | 'nothing' {
+function takeHold(input: InputSample, chosen?: string): 'held' | 'refused' | 'nothing' {
   const alignment = aligned();
   if (!alignment) {
     confirmAlignment();
@@ -957,9 +957,8 @@ function takeHold(input: InputSample, gazeTarget: string | null, chosen?: string
     gestureLine = { text: BLOCKED, until: performance.now() + SAID_MS };
     return 'refused';
   }
-  // Look and pinch: in a small room, a hand aimed at nothing takes what the head is looking at.
-  // At life size it takes only what its ray is on (#204).
-  const target = hit ?? (input.kind === 'hand' && looksToTake(scaling.view.scale) ? movable(gazeTarget) : null);
+  // Only what the ray is on: looking and pinching took what the head looked at, and is gone (#298).
+  const target = hit;
   const version = state?.room.room_version;
   const entity = entities().find(candidate => candidate.id === target);
   const grip = gripOf(input);
@@ -985,11 +984,6 @@ function pointedAt(ray: Ray | null): string | null {
   const hit = targetAlongRay(
     inRoom(alignment, ray.origin), directionInRoom(alignment, ray.direction), objects, RAY_REACH_METERS / scaling.view.scale);
   return phoneHolds(hit) ? null : hit;
-}
-
-/** What a tap with `input` is on: what its ray is on, else, for a hand in a small room, what the head looks at. */
-function tapped(input: InputSample, gazeTarget: string | null): string | null {
-  return pointedAt(input.ray) ?? (input.kind === 'hand' && looksToTake(scaling.view.scale) ? movable(gazeTarget) : null);
 }
 
 /**
@@ -1038,7 +1032,7 @@ function pointAction(input: InputSample, action: PointAction, time: number): voi
   } else if (action === 'remove') {
     client.sendRemoveFurniture(version, object.id);
   } else if (action === 'move') {
-    if (takeHold(input, null, object.id) === 'held') holdStart = null;
+    if (takeHold(input, object.id) === 'held') holdStart = null;
   } else {
     resize.begin(object.id, object.scale ?? 1);
     resizeUntil = time + RESIZE_WAIT_MS;
@@ -1119,12 +1113,6 @@ function resizePiece(pinches: readonly Position[], lined: boolean, time: number)
     client.sendResizeFurniture(version, id, step.scale, false);
     lastResize = time;
   }
-}
-
-/** The gaze target when it can be picked up, else null. */
-function movable(id: string | null): string | null {
-  const entity = entities().find(candidate => candidate.id === id);
-  return entity?.kind === 'movable' && entity.selectable && !phoneHolds(id) ? entity.id : null;
 }
 
 /** Moves the phone's held object on toward where Python last put it. */
@@ -1289,7 +1277,7 @@ function frame(xrFrame: XRFrame, time: number): void {
     if (!input.holding && before && holder !== input.source) {
       const began = pressBegan.get(input.source);
       pressBegan.delete(input.source);
-      if (began !== undefined && !holder && alignment && time - began < TAP_MS) openPointMenu(tapped(input, looking), time, input.ray);
+      if (began !== undefined && !holder && alignment && time - began < TAP_MS) openPointMenu(pointedAt(input.ray), time, input.ray);
     }
     // A press while something is held, or while scaling, takes hold of nothing.
     if (input.holding && !before && !holder) {
@@ -1307,7 +1295,7 @@ function frame(xrFrame: XRFrame, time: number): void {
       // A press on nothing in a small room takes hold of the dollhouse itself (#182).
       // Only a real grip turns the dollhouse: without one, the head's turn would.
       const grip = input.grip;
-      const took = takeHold(input, looking);
+      const took = takeHold(input);
       if (took === 'nothing' && grip && carry.begin(grip, scaling.view)) {
         carrier = input.source;
       }
@@ -1400,6 +1388,7 @@ function frame(xrFrame: XRFrame, time: number): void {
   room?.showRays(drawn);
   if (exitOffer && time - exitOffer.seen > OFFER_GRACE_MS) exitOffer = null;
   room?.showExits(state?.room.exits ?? [], exitOffer?.exit ?? null, guidance()?.exit ?? null);
+  showCue(sample.inputs, menu, leftHand?.source ?? null);
   room?.showRoute(guidance()?.route ?? null);
   // What a ray is on, else the object the gaze has rested on long enough to start a topic.
   const topic = rest.progress >= 1 ? rest.target : null;
@@ -1423,6 +1412,34 @@ function frame(xrFrame: XRFrame, time: number): void {
   publishPresence(time);
   showHud(time, drawn.some(ray => ray.look === 'blocked'));
   if (performance.now() - lastReport >= REPORT_MS) report();
+}
+
+/**
+ * At the fingertip of the hand that would pinch, what its pinch does now (#298): the right hand,
+ * else any but the one under the wrist menu. Nothing while a hand holds, takes or scales.
+ */
+function showCue(inputs: readonly InputSample[], menu: WristMenu | null, wristHand: XRInputSource | null): void {
+  const busy = holder || taking || carrier || scaling.scaling || resize.piece || speaking;
+  const hand = busy ? undefined
+    : inputs.find(input => input.source.handedness === 'right' && !input.holding)
+      ?? inputs.find(input => input.source !== wristHand && !input.holding);
+  const at = hand?.pinchAt ?? hand?.ray?.origin ?? null;
+  if (!hand || !at) {
+    room?.showCue(null);
+    return;
+  }
+  const aimed = aimedAt(hand.ray).hit ? 'movable' : pointedAt(hand.ray) ? 'object' : null;
+  const onMenu = menu && hand.pinchAt ? wristChoice(menu, hand.pinchAt) : null;
+  const onPointMenu = pointed && hand.pinchAt ? pointChoice(pointed.menu, hand.pinchAt) : null;
+  // On a button, the button says what it does.
+  const cue = onMenu?.kind === 'button' || onMenu?.kind === 'tab' || onPointMenu ? null : pinchCue({
+    aligned: aligned() !== null,
+    onPiece: onMenu?.kind === 'piece',
+    onExit: exitOffer !== null && (hand.fingerRay !== null || hand.kind !== 'hand'),
+    aimed,
+    small: scaling.view.scale < 1,
+  });
+  room?.showCue(cue ? CUE_TEXT[cue] : null, at);
 }
 
 /** Where each hand or controller pinches or grips, in the `local` space. */
@@ -1499,7 +1516,10 @@ function publishPresence(time: number): void {
 function showHud(time: number, blocked: boolean): void {
   const held = state?.manipulation ?? null;
   if (gestureLine && time > gestureLine.until) gestureLine = null;
+  const resizing = entities().find(entity => entity.id === resize.piece)?.label ?? null;
   const text = pauseNotice
+    // A mode says how to leave it (#298).
+    ?? modeBanner({ resizing, touchingFloor })
     ?? (scaling.scaling ? `Room at ${scaleLabel(scaling.view.scale)} · let go to keep this size` : null)
     ?? (carrier ? 'Carrying the room · let go to leave it here' : null)
     ?? (taking ? `${taking.item.name} · let go over the dollhouse to place it` : null)
@@ -1581,6 +1601,9 @@ async function start(): Promise<void> {
     pause('ended');
     room?.setPresenting(false);
     room?.showRays([]);
+    room?.showCue(null);
+    room?.showPointMenu(null);
+    pointed = null;
     hud.show(null);
     controls();
     report();

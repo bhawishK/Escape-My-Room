@@ -35,6 +35,9 @@ const LABEL_ABOVE = 0.03;
 /** The label of a piece being resized (#202): this wide, this far above its top. */
 const RESIZE_LABEL_WIDTH = 0.24;
 const RESIZE_LABEL_ABOVE = 0.06;
+/** The pinch cue (#298) is this wide, this far above the fingertip. */
+const CUE_METRES = 0.12;
+const CUE_ABOVE = 0.045;
 const ROOM_BACKGROUND = new THREE.Color('#f5f5f7');
 
 /**
@@ -124,6 +127,9 @@ export class QuestRoom {
   };
   private readonly pointTitle = textSprite('');
   private pointText = '';
+  /** What a pinch does now, at the fingertip (#298). */
+  private readonly cue = textSprite('');
+  private cueText = '';
   /** The piece being resized, drawn at its new scale until Python says so, and its size label. */
   private resizing: { id: string; scale: number } | null = null;
   private readonly resizeLabel = textSprite('');
@@ -200,6 +206,10 @@ export class QuestRoom {
     this.pointTitle.scale.set(0.24, 0.04, 1);
     this.pointGroup.add(this.pointTitle, ...Object.values(this.pointButtons));
     scene.add(this.pointGroup);
+    this.cue.name = 'pinch-cue';
+    this.cue.visible = false;
+    this.cue.scale.set(CUE_METRES, CUE_METRES / 6, 1);
+    scene.add(this.cue);
     this.resizeLabel.name = 'resize-label';
     this.resizeLabel.visible = false;
     this.resizeLabel.scale.set(RESIZE_LABEL_WIDTH, RESIZE_LABEL_WIDTH / 6, 1);
@@ -442,6 +452,18 @@ export class QuestRoom {
       preview.visible = slot !== undefined;
       if (slot) preview.position.set(slot.x, slot.y, slot.z);
     });
+  }
+
+  /** What a pinch does now, `text`, just above the fingertip `at` (#298); null hides it. */
+  showCue(text: string | null, at: Position | null = null): void {
+    this.cue.visible = text !== null && at !== null;
+    this.container.dataset.cue = this.cue.visible ? text ?? '' : '';
+    if (!text || !at) return;
+    if (text !== this.cueText) {
+      this.cueText = text;
+      drawText(this.cue, text);
+    }
+    this.cue.position.set(at.x, at.y + CUE_ABOVE, at.z);
   }
 
   /** The menu a tap opened at an object (#297), with the object's name above it; null hides it. */

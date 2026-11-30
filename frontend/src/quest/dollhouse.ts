@@ -314,15 +314,6 @@ export function slotAt(slots: readonly Position[], point: Position): number | nu
   return best;
 }
 
-/**
- * Whether a hand pinching at nothing takes what the head looks at (#204): only in the small
- * dollhouse, where pieces are hard to aim at. At life size a pinch anywhere would pick up
- * whatever is in view, so a pinch there takes only what its ray is on.
- */
-export function looksToTake(scale: number): boolean {
-  return scale < 1;
-}
-
 /** How high the room reaches above its floor, for whether a hand is in the dollhouse (#185). */
 const CEILING_METRES = 3;
 /** A designer's hand, wrist to fingertip, in metres: drawn this long times the dollhouse's size. */
