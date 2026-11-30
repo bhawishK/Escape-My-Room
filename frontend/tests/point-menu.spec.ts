@@ -1,14 +1,21 @@
 import { expect, test } from '@playwright/test';
-import { POINT_ACTIONS, pointChoice, pointMenu } from '../src/quest/point-menu';
+import { POINT_ROWS, READY_FIRES, pointChoice, pointMenu } from '../src/quest/point-menu';
 
 // #297, part of #277: a tap opens a menu at what it points at.
 
 const HEAD = { x: 0, y: 1.6, z: 0 };
 
-test('a room object offers Set on fire; a placed piece Move, Resize and Remove', () => {
-  expect(POINT_ACTIONS.object).toEqual(['fire']);
-  expect(POINT_ACTIONS.furniture).toEqual(['move', 'resize', 'remove']);
-  expect(Object.keys(pointMenu('bed', 'object', HEAD, { x: 0, y: 0.5, z: -3 }).buttons)).toEqual(['fire']);
+test('a room object offers Set on fire, and ready-made fires beside it; a placed piece Move, Resize and Remove', () => {
+  expect(POINT_ROWS.object).toEqual([['fire'], ['heater', 'candle', 'charger']]);
+  expect(POINT_ROWS.furniture).toEqual([['move', 'resize', 'remove']]);
+  expect(READY_FIRES.heater).toBe('a space heater');
+  // The ready-made fires are a row below Set on fire, so the menu stays narrow.
+  const box = pointMenu('box', 'object', HEAD, { x: 0, y: 0.3, z: -3 });
+  expect(Object.keys(box.buttons)).toEqual(['fire', 'heater', 'candle', 'charger']);
+  expect(box.buttons.fire!.x).toBeCloseTo(0, 5);
+  expect(box.buttons.candle!.x).toBeCloseTo(0, 5);
+  expect(box.buttons.candle!.y).toBeCloseTo(box.buttons.fire!.y - 0.05, 5);
+  expect(pointChoice(box, { x: 0.11, y: box.buttons.charger!.y, z: -0.45 })).toBe('charger');
 });
 
 test('the menu stands in line with a far object, near enough to pinch, a little below the eyes', () => {

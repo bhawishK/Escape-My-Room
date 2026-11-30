@@ -31,7 +31,7 @@ import { readFrame, type FrameSample, type InputSample, type Pose, type Ray } fr
 import { Hud } from './hud';
 import { PieceResize, TAP_MS, isTap, sizeLabel } from './piece-resize';
 import { CUE_TEXT, modeBanner, pinchCue } from './pinch-cue';
-import { pointChoice, pointMenu, type PointAction, type PointMenu } from './point-menu';
+import { READY_FIRES, isReadyFire, pointChoice, pointMenu, type PointAction, type PointMenu } from './point-menu';
 import { QuestRoom, type DrawnRay } from './room-view';
 import { ThrowVelocity } from './throw';
 import { PalmToggle, wristChoice, wristMenu, type WristMenu, type WristTab } from './wrist-menu';
@@ -1104,7 +1104,15 @@ function pointAction(input: InputSample, action: PointAction, time: number): voi
   const object = entities().find(entity => entity.id === id);
   const version = state?.room.room_version;
   if (!object || version === null || version === undefined) return;
-  if (action === 'fire') {
+  if (isReadyFire(action)) {
+    // A new object beside this one, set on fire (#233, #277): no speaking or typing needed.
+    const description = READY_FIRES[action];
+    wristTab = 'drill';
+    drillChosen = null;
+    drillJob = null;
+    client.sendPrepareDrill(version, { description, near: object.id });
+    gesture(`Making ${description} beside ${object.label}, on fire · a few minutes`, time);
+  } else if (action === 'fire') {
     wristTab = 'drill';
     prepareDrill(object.id);
     gesture(`Preparing a fire on ${object.label} · the wrist menu's Drill tab shows how far along`, time);

@@ -1,27 +1,37 @@
 /**
  * The menu a tap opens at what it points at (#297, part of #277). A quick pinch on a room object
- * offers Set on fire; on a placed piece, Move, Resize and Remove. The menu stands in line between
+ * offers Set on fire, and below it ready-made fires to stand beside it, for when speaking isn't
+ * heard; on a placed piece, Move, Resize and Remove. The menu stands in line between
  * the eyes and the object, near enough to pinch with a fingertip, and stays where it opened.
  * Positions are in the `local` space.
  */
 import type { Position } from '../protocol';
 import { onButton } from './wrist-menu';
 
-export type PointAction = 'fire' | 'move' | 'resize' | 'remove';
+export type ReadyFire = 'heater' | 'candle' | 'charger';
+export type PointAction = 'fire' | ReadyFire | 'move' | 'resize' | 'remove';
 export type PointKind = 'object' | 'furniture';
 
-/** What each kind of thing offers, left to right. */
-export const POINT_ACTIONS: Record<PointKind, readonly PointAction[]> = {
-  object: ['fire'],
-  furniture: ['move', 'resize', 'remove'],
+/** What each kind of thing offers, row by row from the top, left to right. */
+export const POINT_ROWS: Record<PointKind, readonly (readonly PointAction[])[]> = {
+  object: [['fire'], ['heater', 'candle', 'charger']],
+  furniture: [['move', 'resize', 'remove']],
 };
 export const POINT_NAMES: Record<PointAction, string> = {
-  fire: 'Set on fire', move: 'Move', resize: 'Resize', remove: 'Remove',
+  fire: 'Set on fire', heater: 'Fire: heater', candle: 'Fire: candle', charger: 'Fire: charger',
+  move: 'Move', resize: 'Resize', remove: 'Remove',
 };
+/** What each ready-made fire is, as the server is asked to make it beside the object (#277). */
+export const READY_FIRES: Record<ReadyFire, string> = {
+  heater: 'a space heater', candle: 'a lit candle', charger: 'a phone charger',
+};
+export const isReadyFire = (action: PointAction): action is ReadyFire => action in READY_FIRES;
 
 /** A button is this wide, a third as tall, and this far from the next. */
 export const POINT_BUTTON_METRES = 0.1;
 const APART_METRES = 0.11;
+/** Rows this far apart. */
+const ROW_METRES = 0.05;
 /** The menu stands at most this far from the eyes, so a fingertip reaches it, and a little below them. */
 const NEAR_METRES = 0.45;
 const BELOW_EYES = 0.12;
@@ -54,11 +64,12 @@ export function pointMenu(id: string, kind: PointKind, head: Position, target: P
     y: Math.min(head.y - BELOW_EYES, Math.max(target.y, head.y - BELOW_EYES - LOWER_METRES)),
     z: head.z + ahead.z * away,
   };
-  const actions = POINT_ACTIONS[kind];
   const buttons: PointMenu['buttons'] = {};
-  actions.forEach((action, index) => {
-    const along = (index - (actions.length - 1) / 2) * APART_METRES;
-    buttons[action] = { x: centre.x + right.x * along, y: centre.y, z: centre.z + right.z * along };
+  POINT_ROWS[kind].forEach((actions, row) => {
+    actions.forEach((action, index) => {
+      const along = (index - (actions.length - 1) / 2) * APART_METRES;
+      buttons[action] = { x: centre.x + right.x * along, y: centre.y - row * ROW_METRES, z: centre.z + right.z * along };
+    });
   });
   return { id, kind, right, title: { ...centre, y: centre.y + TITLE_ABOVE }, buttons };
 }

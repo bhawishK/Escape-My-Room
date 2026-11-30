@@ -124,6 +124,9 @@ export class QuestRoom {
     move: buttonSprite(POINT_NAMES.move, '#2f6fc6', 'point:move', POINT_BUTTON_METRES),
     resize: buttonSprite(POINT_NAMES.resize, '#2f8f5f', 'point:resize', POINT_BUTTON_METRES),
     remove: buttonSprite(POINT_NAMES.remove, '#5b6472', 'point:remove', POINT_BUTTON_METRES),
+    heater: buttonSprite(POINT_NAMES.heater, '#c6532f', 'point:heater', POINT_BUTTON_METRES),
+    candle: buttonSprite(POINT_NAMES.candle, '#c6532f', 'point:candle', POINT_BUTTON_METRES),
+    charger: buttonSprite(POINT_NAMES.charger, '#c6532f', 'point:charger', POINT_BUTTON_METRES),
   };
   private readonly pointTitle = textSprite('');
   private pointText = '';
