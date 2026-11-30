@@ -133,6 +133,14 @@ let pointed: { menu: PointMenu; until: number } | null = null;
 /** When each input's press began, to tell a tap however the press went on (#297). */
 const pressBegan = new WeakMap<XRInputSource, number>();
 /**
+ * What each hand's pointing finger was last on, and when; and what it was on as a press began
+ * (#277). Pinching ends pointing, and the system's own hand ray, from near the shoulder, misses a
+ * small piece in the dollhouse: so a pinch just after pointing takes, or taps, what was pointed at.
+ */
+interface Aim { movable: string | null; object: string | null }
+const fingerAim = new WeakMap<XRInputSource, Aim & { seen: number }>();
+const pressAim = new WeakMap<XRInputSource, Aim>();
+/**
  * The wrist menu above the left hand (#204): open on an open palm, its tab (Drill first, #277),
  * and the input holding Hold to speak.
  */
@@ -1021,7 +1029,8 @@ function takeHold(input: InputSample, chosen?: string): 'held' | 'refused' | 'no
     return 'refused';
   }
   pauseNotice = null;
-  const aimed = chosen ? { hit: chosen, blocked: phoneHolds(chosen) } : aimedAt(input.ray);
+  const pointedFirst = chosen ?? pressAim.get(input.source)?.movable ?? null;
+  const aimed = pointedFirst ? { hit: pointedFirst, blocked: phoneHolds(pointedFirst) } : aimedAt(input.ray);
   const { hit, blocked } = aimed;
   if (blocked) {
     gestureLine = { text: BLOCKED, until: performance.now() + SAID_MS };
@@ -1347,12 +1356,16 @@ function frame(xrFrame: XRFrame, time: number): void {
     if (!input.holding && before && holder !== input.source) {
       const began = pressBegan.get(input.source);
       pressBegan.delete(input.source);
-      if (began !== undefined && !holder && alignment && time - began < TAP_MS) openPointMenu(pointedAt(input.ray), time, input.ray);
+      if (began !== undefined && !holder && alignment && time - began < TAP_MS) {
+        openPointMenu(pressAim.get(input.source)?.object ?? pointedAt(input.ray), time, input.ray);
+      }
     }
     // A press while something is held, or while scaling, takes hold of nothing.
     if (input.holding && !before && !holder) {
       pressedAt.set(input.source, time);
       pressBegan.set(input.source, time);
+      const aim = fingerAim.get(input.source);
+      pressAim.set(input.source, aim && time - aim.seen <= OFFER_GRACE_MS ? aim : { movable: null, object: null });
     }
     // A pinch of two hands scaling the room is no tap.
     if (scaling.scaling) pressBegan.delete(input.source);
@@ -1450,6 +1463,7 @@ function frame(xrFrame: XRFrame, time: number): void {
     if (!ray || (input.kind === 'hand' && !pointing && !input.holding)) continue;
     const { hit, blocked } = aimedAt(ray);
     aimed ??= hit;
+    if (pointing) fingerAim.set(input.source, { movable: hit, object: pointedAt(ray), seen: time });
     // A pointing finger or a controller on an exit offers it (#282); not a hand already pinching.
     const onExit = (pointing || input.kind !== 'hand') && !holder ? exitAimedAt(ray) : null;
     if (onExit) exitOffer = { exit: onExit, seen: time };
@@ -1498,7 +1512,9 @@ function showCue(inputs: readonly InputSample[], menu: WristMenu | null, wristHa
     room?.showCue(null);
     return;
   }
-  const aimed = aimedAt(hand.ray).hit ? 'movable' : pointedAt(hand.ray) ? 'object' : null;
+  // A pointing finger aims, as its pinch will take what it points at.
+  const ray = hand.fingerRay ?? hand.ray;
+  const aimed = aimedAt(ray).hit ? 'movable' : pointedAt(ray) ? 'object' : null;
   const onMenu = menu && hand.pinchAt ? wristChoice(menu, hand.pinchAt) : null;
   const onPointMenu = pointed && hand.pinchAt ? pointChoice(pointed.menu, hand.pinchAt) : null;
   // On a button, the button says what it does.
