@@ -28,6 +28,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+
 from backend.room_map import make_map
 from backend.room_views import RenderFailure
 from backend.splat_file import read_splat, visible_splats
@@ -126,15 +128,87 @@ def floor_height(heights: list[float], camera: float) -> float:
     return near[len(near) // 2]
 
 
+def multiply(a: Quaternion, b: Quaternion) -> Quaternion:
+    """The turn b, then a."""
+    ax, ay, az, aw = a
+    bx, by, bz, bw = b
+    return (
+        aw * bx + ax * bw + ay * bz - az * by,
+        aw * by - ax * bz + ay * bw + az * bx,
+        aw * bz + ax * by - ay * bx + az * bw,
+        aw * bw - ax * bx - ay * by - az * bz,
+    )
+
+
+def wall_heading(points: list[Vector], cameras: list[Vector], floor: float, camera: float) -> float:
+    """The turn about +y (radians, within 45 degrees either way) that lines the room's walls up
+    with x and z, from levelled points; 0 when no heading stands out (#305).
+
+    Walls are the points between knee and head height near the walk. Turned to the right
+    heading, they pile up in a few narrow bands across x and z, so their histograms are most
+    peaked there. SpatialLM expects walls along the axes, and the room's outline is a rectangle.
+    """
+    up = camera - floor
+    if up <= 0.2 or not points or not cameras:
+        return 0.0
+    xyz = np.asarray(points, dtype=float)
+    walk = np.asarray(cameras, dtype=float)[:, [0, 2]]
+    reach = 2.0 * up
+    low, high = walk.min(axis=0) - reach, walk.max(axis=0) + reach
+    across = xyz[:, [0, 2]]
+    band = (
+        (xyz[:, 1] > floor + 0.3 * up)
+        & (xyz[:, 1] < camera + 0.5 * up)
+        & np.all((across >= low) & (across <= high), axis=1)
+    )
+    across = across[band][:: max(1, int(band.sum()) // 100_000)]
+    if len(across) < 500:
+        return 0.0
+    across = across - across.mean(axis=0)
+    width = 0.035 * up  # about 5 cm
+    edges = np.arange(
+        -np.abs(across).max() * 1.5 - width, np.abs(across).max() * 1.5 + width, width
+    )
+
+    def peakedness(angle: float) -> float:
+        cos, sin = math.cos(angle), math.sin(angle)
+        x = across[:, 0] * cos + across[:, 1] * sin
+        z = -across[:, 0] * sin + across[:, 1] * cos
+        return float(
+            (np.histogram(x, edges)[0] ** 2).sum() + (np.histogram(z, edges)[0] ** 2).sum()
+        )
+
+    coarse = [math.radians(d) for d in range(-45, 45)]
+    scores = [peakedness(a) for a in coarse]
+    best = coarse[int(np.argmax(scores))]
+    if max(scores) < 1.15 * float(np.median(scores)):
+        return 0.0
+    fine = [best + math.radians(d / 10) for d in range(-10, 11)]
+    best = max(fine, key=peakedness)
+    return (best + math.pi / 4) % (math.pi / 2) - math.pi / 4
+
+
 def placement(splat: Path, cameras: list[dict]) -> dict[str, Any]:
-    """Level by the walk, put the floor at y = 0, and scale so the phone was held 1.4 m up."""
+    """Level by the walk, turn the walls along x and z, put the floor at y = 0, and scale so the
+    phone was held 1.4 m up."""
     if not cameras:
         return {"rotation": IDENTITY, "scale": 1.0, "lift": 0.0, "tilt": 0.0, "source": None}
     turn, tilt = level_from_walk([tuple(c["position"]) for c in cameras])
-    camera = sum(rotate(turn, tuple(c["position"]))[1] for c in cameras) / len(cameras)
-    floor = floor_height([rotate(turn, p)[1] for p in visible_splats(splat)], camera)
+    walk = [rotate(turn, tuple(c["position"])) for c in cameras]
+    camera = sum(p[1] for p in walk) / len(walk)
+    points = [rotate(turn, p) for p in visible_splats(splat)]
+    floor = floor_height([p[1] for p in points], camera)
+    heading = wall_heading(points, walk, floor, camera)
+    turn = multiply((0.0, math.sin(heading / 2), 0.0, math.cos(heading / 2)), turn)
     if camera - floor <= 0.2:
-        return {"rotation": turn, "scale": 1.0, "lift": 0.0, "tilt": tilt, "source": None}
+        return {
+            "rotation": turn,
+            "scale": 1.0,
+            "lift": 0.0,
+            "tilt": tilt,
+            "heading": math.degrees(heading),
+            "source": None,
+        }
     scale = CAMERA_HEIGHT / (camera - floor)
     source = f"assumed: the phone was held {CAMERA_HEIGHT} m up"
     return {
@@ -142,6 +216,7 @@ def placement(splat: Path, cameras: list[dict]) -> dict[str, Any]:
         "scale": scale,
         "lift": -scale * floor,
         "tilt": tilt,
+        "heading": math.degrees(heading),
         "source": source,
     }
 
@@ -252,6 +327,7 @@ def write_room(out: Path, splat: Path, report: Path, room_version: int) -> None:
         print(f"no map: {exc}")
     print(
         f"wrote {out}: levelled {place['tilt']:.1f} deg by the camera path, "
+        f"turned {place.get('heading', 0.0):.1f} deg to the walls, "
         f"scale x{place['scale']:.2f}, floor {width:.1f} x {depth:.1f} m, "
         f"box at ({box_x:.2f}, {box_z:.2f})"
     )

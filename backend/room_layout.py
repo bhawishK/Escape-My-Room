@@ -8,7 +8,8 @@ Two steps:
 - **When a room is built from it** (`apply_layout`): solid furniture becomes static entities,
   their tops checked against the splat; the floor becomes the rectangle the walls enclose; the
   movable box goes to the freest floor; and `layout.json` keeps the walls and openings, which give
-  the dollhouse its walls (#269).
+  the dollhouse its walls (#269). Walls that fail the plausibility check are left out, but the
+  furniture standing on the filmed floor is still used (#305): the drill needs it.
 
 SpatialLM's frame is z up: a room point (x, y, z) with y up is (x, -z, y) there, and back.
 """
@@ -39,6 +40,8 @@ MARGIN = 0.5
 # too long for the 8 GB GPU). Kept: points within REACH of where the phone was, across the floor,
 # and from just under the floor to CEILING.
 REACH = 2.5
+# A run that fails (out of GPU memory in a large open space) is tried once more on this reach.
+RETRY_REACH = 1.5
 UNDER_FLOOR = 0.2
 CEILING = 3.0
 # A layout is used only if it is plausible (#270): SpatialLM reads a phone video's splat, floaters
@@ -50,6 +53,9 @@ CEILING = 3.0
 WALL_HEIGHTS = (2.2, 3.4)
 WALL_BASE = 0.15
 FLOOR_SLACK = 0.5
+# Without plausible walls, a piece of furniture is kept only if its bottom is this near the floor
+# (a layout read from a misplaced cloud stands everything under it) and it's on the filmed floor.
+STANDING = 0.3
 
 
 class LayoutUnavailable(Exception):
@@ -105,14 +111,15 @@ def write_points(path: Path, points: np.ndarray, colours: np.ndarray) -> int:
 
 
 def filmed_room(
-    points: np.ndarray, colours: np.ndarray, cameras: np.ndarray
+    points: np.ndarray, colours: np.ndarray, cameras: np.ndarray, reach: float = REACH
 ) -> tuple[np.ndarray, np.ndarray]:
-    """The points of the filmed room (room metres, y up): within REACH of the cameras' positions
-    across the floor, and between just under the floor and CEILING. Without cameras, all of them."""
+    """The points of the filmed room (room metres, y up): within `reach` of the cameras'
+    positions across the floor, and between just under the floor and CEILING. Without cameras,
+    all of them."""
     if len(cameras) == 0:
         return points, colours
-    low = cameras[:, [0, 2]].min(axis=0) - REACH
-    high = cameras[:, [0, 2]].max(axis=0) + REACH
+    low = cameras[:, [0, 2]].min(axis=0) - reach
+    high = cameras[:, [0, 2]].max(axis=0) + reach
     across = points[:, [0, 2]]
     kept = (
         np.all((across >= low) & (across <= high), axis=1)
@@ -280,6 +287,15 @@ def implausible(
     return None
 
 
+def standing(args: list[str], outline: tuple[float, float, float, float]) -> bool:
+    """Whether a Bbox's piece stands on the floor (its bottom within STANDING of it) with its
+    centre inside `outline` (x0, x1, z0, z1, room metres)."""
+    x, y, z, _, _, _, height = (float(v) for v in args[1:8])
+    cx, cy, cz = to_room(x, y, z)
+    x0, x1, z0, z1 = outline
+    return abs(cy - height / 2) <= STANDING and x0 <= cx <= x1 and z0 <= cz <= z1
+
+
 def apply_layout(
     room: Path,
     layout_text: str,
@@ -288,27 +304,38 @@ def apply_layout(
 ) -> dict[str, Any]:
     """The room in `room` laid out by SpatialLM's `layout_text`: its manifest, box models and
     `layout.json` rewritten in place. `points` are the splat's visible points in room metres;
-    `write_box(folder, name, size, colour)` writes a box model. Returns `layout.json`. A layout
-    that isn't plausible changes nothing and returns {"rejected": why}."""
+    `write_box(folder, name, size, colour)` writes a box model. Returns `layout.json`. Walls that
+    aren't plausible are left out, with why as "walls_rejected", and only furniture standing on
+    the filmed floor is kept; with no furniture either, nothing changes: {"rejected": why}."""
     items = parse(layout_text)
     walls = [[float(v) for v in args] for _, kind, args in items if kind == "Wall"]
-    if not walls:
-        return {"rejected": "SpatialLM found no walls"}
-    corners = [to_room(*wall[0:3]) for wall in walls] + [to_room(*wall[3:6]) for wall in walls]
-    xs, zs = [corner[0] for corner in corners], [corner[2] for corner in corners]
-    x0, x1, z0, z1 = min(xs), max(xs), min(zs), max(zs)
-    height = max(wall[6] for wall in walls)
-
     manifest = json.loads((room / "manifest.json").read_text(encoding="utf-8"))
     floor = next((e for e in manifest["entities"] if e["id"] == "floor"), None)
-    why = implausible((x0, x1, z0, z1), height, min(wall[2] for wall in walls), floor)
+    why: str | None = "SpatialLM found no walls"
+    x0 = x1 = z0 = z1 = height = 0.0
+    if walls:
+        corners = [to_room(*w[0:3]) for w in walls] + [to_room(*w[3:6]) for w in walls]
+        xs, zs = [corner[0] for corner in corners], [corner[2] for corner in corners]
+        x0, x1, z0, z1 = min(xs), max(xs), min(zs), max(zs)
+        height = max(wall[6] for wall in walls)
+        why = implausible((x0, x1, z0, z1), height, min(wall[2] for wall in walls), floor)
     if why is not None:
-        return {"rejected": why}
+        if floor is None:
+            return {"rejected": why}
+        # The filmed floor stands in for the walls' outline.
+        half_w, half_d = floor["size"]["width"] / 2, floor["size"]["depth"] / 2
+        x0, x1 = floor["position"]["x"] - half_w, floor["position"]["x"] + half_w
+        z0, z1 = floor["position"]["z"] - half_d, floor["position"]["z"] + half_d
+        if not any(
+            kind == "Bbox" and args[0] in SOLID and standing(args, (x0, x1, z0, z1))
+            for _, kind, args in items
+        ):
+            return {"rejected": why}
     entities: list[dict[str, Any]] = []
     for entity in manifest["entities"]:
         if entity["id"].startswith(("wall_", "layout_")):
             continue  # physics builds the walls round the floor; old layouts are replaced
-        if entity["id"] == "floor":
+        if entity["id"] == "floor" and why is None:
             entity["size"].update({"width": x1 - x0, "depth": z1 - z0})
             entity["position"].update({"x": (x0 + x1) / 2, "z": (z0 + z1) / 2})
             write_box(room, "floor", (x1 - x0, entity["size"]["height"], z1 - z0), "#8d9399")
@@ -319,7 +346,7 @@ def apply_layout(
     footprints: list[tuple[float, float, float, float]] = []
     kept: list[str] = []
     for name, kind, args in items:
-        if kind in ("Door", "Window"):
+        if kind in ("Door", "Window") and why is None:
             x, y, z = to_room(*(float(v) for v in args[1:4]))
             openings.append(
                 {
@@ -332,6 +359,8 @@ def apply_layout(
                 }
             )
         if kind != "Bbox" or args[0] not in SOLID:
+            continue
+        if why is not None and not standing(args, (x0, x1, z0, z1)):
             continue
         label = args[0]
         x, y, z, angle, sx, sy, sz = (float(v) for v in args[1:8])
@@ -368,12 +397,14 @@ def apply_layout(
             entity["position"].update({"x": x, "y": 0.0, "z": z})
     manifest["entities"] = entities
     (room / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-    layout = {
+    layout: dict[str, Any] = {
         "source": SPATIALLM_MODEL.split("/")[-1],
-        "walls": {"x": [x0, x1], "z": [z0, z1], "height": height},
+        "walls": {"x": [x0, x1], "z": [z0, z1], "height": height} if why is None else None,
         "openings": openings,
         "furniture": kept,
         "raw": layout_text.splitlines(),
     }
+    if why is not None:
+        layout["walls_rejected"] = why
     (room / "layout.json").write_text(json.dumps(layout, indent=2), encoding="utf-8")
     return layout

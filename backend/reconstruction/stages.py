@@ -135,6 +135,7 @@ def video_to_room(video: Path, out: Path) -> list[Stage]:
         from backend.live_room import build_room
         from backend.reconstruction.splat import read_ply
         from backend.room_layout import (
+            RETRY_REACH,
             LayoutUnavailable,
             filmed_room,
             placed_points,
@@ -146,20 +147,28 @@ def video_to_room(video: Path, out: Path) -> list[Stage]:
         report = json.loads((out / "report.json").read_text(encoding="utf-8"))
         place = build_room().placement(out / "room.ply", report.get("cameras", []))
         where = (place["rotation"], place["scale"], (0.0, place["lift"], 0.0))
-        points, colours = visible_points(read_ply(out / "room.ply"), *where)
+        visible, colours = visible_points(read_ply(out / "room.ply"), *where)
         cameras = np.array([c["position"] for c in report.get("cameras", [])], dtype=float)
-        points, colours = filmed_room(
-            points, colours, placed_points(cameras.reshape(-1, 3), *where)
-        )
+        walk = placed_points(cameras.reshape(-1, 3), *where)
         cloud = context.work / "layout-points.ply"
-        count = write_points(cloud, points, colours)
+        count = write_points(cloud, *filmed_room(visible, colours, walk))
+        retried: str | None = None
         try:
             run_spatiallm(cloud, out / "layout.txt")
         except LayoutUnavailable as exc:
-            return {"skipped": str(exc)}
+            if "isn't installed" in str(exc) or len(walk) == 0:
+                return {"skipped": str(exc)}
+            # Once more on less of the space round the walk (#305).
+            retried = str(exc)
+            count = write_points(cloud, *filmed_room(visible, colours, walk, RETRY_REACH))
+            try:
+                run_spatiallm(cloud, out / "layout.txt")
+            except LayoutUnavailable as again:
+                return {"skipped": str(again), "first_try": retried}
         lines = (out / "layout.txt").read_text(encoding="utf-8").splitlines()
         return {
             "layout": "layout.txt",
+            **({"first_try": retried} if retried else {}),
             "points": count,
             "walls": sum("=Wall(" in line for line in lines),
             "objects": sum("=Bbox(" in line for line in lines),
