@@ -123,7 +123,16 @@ def test_depth_comes_before_training_and_only_its_settings_rerun_it(tmp_path) ->
     from backend.reconstruction.stages import video_to_room
 
     stages = {stage.name: stage for stage in video_to_room(tmp_path / "video.mov", tmp_path)}
-    assert list(stages) == ["frames", "colmap", "level", "depth", "splat", "vps_map", "package"]
+    assert list(stages) == [
+        "frames",
+        "colmap",
+        "level",
+        "depth",
+        "splat",
+        "vps_map",
+        "package",
+        "layout",
+    ]
     # Turning depth guidance or the needle penalty on retrains the splat, not the frames or COLMAP.
     on = replace(Settings(), depth_weight=0.1, anisotropy_weight=0.1)
     changed = {

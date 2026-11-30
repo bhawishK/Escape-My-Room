@@ -34,11 +34,20 @@ SOLID = {
 LINE = re.compile(r"^(\w+)=(\w+)\((.*)\)$")
 MIN_OPACITY = 0.1
 MARGIN = 0.5
+# SpatialLM reads only the filmed room (#303): a phone video's splat also has floaters and
+# background tens of metres away, which SpatialLM reads as a huge room (and which make its input
+# too long for the 8 GB GPU). Kept: points within REACH of where the phone was, across the floor,
+# and from just under the floor to CEILING.
+REACH = 2.5
+UNDER_FLOOR = 0.2
+CEILING = 3.0
 # A layout is used only if it is plausible (#270): SpatialLM reads a phone video's splat, floaters
 # and all, and can see a room twice the size, or walls starting a metre under the floor (seen on
 # room 10's raw splat). Its walls must be this high, start this near the floor, and fit inside the
 # floor the room builder found, give or take this much.
-WALL_HEIGHTS = (2.2, 3.2)
+# Up to 3.4 m: room heights come from assuming the phone was held 1.4 m up, so a 2.9 m living
+# room can read as 3.3 m (#303: room v13, 3.28 m).
+WALL_HEIGHTS = (2.2, 3.4)
 WALL_BASE = 0.15
 FLOOR_SLACK = 0.5
 
@@ -95,6 +104,24 @@ def write_points(path: Path, points: np.ndarray, colours: np.ndarray) -> int:
     return len(rows)
 
 
+def filmed_room(
+    points: np.ndarray, colours: np.ndarray, cameras: np.ndarray
+) -> tuple[np.ndarray, np.ndarray]:
+    """The points of the filmed room (room metres, y up): within REACH of the cameras' positions
+    across the floor, and between just under the floor and CEILING. Without cameras, all of them."""
+    if len(cameras) == 0:
+        return points, colours
+    low = cameras[:, [0, 2]].min(axis=0) - REACH
+    high = cameras[:, [0, 2]].max(axis=0) + REACH
+    across = points[:, [0, 2]]
+    kept = (
+        np.all((across >= low) & (across <= high), axis=1)
+        & (points[:, 1] >= -UNDER_FLOOR)
+        & (points[:, 1] <= CEILING)
+    )
+    return points[kept], colours[kept]
+
+
 def run_spatiallm(points: Path, out: Path, folder: Path | None = None) -> None:
     """SpatialLM's layout of `points`, written to `out`. LayoutUnavailable when it can't run."""
     folder = folder or spatiallm_dir()
@@ -106,6 +133,8 @@ def run_spatiallm(points: Path, out: Path, folder: Path | None = None) -> None:
     environment = {key: value for key, value in os.environ.items() if key != "HF_TOKEN"}
     # The model is downloaded once at install; a saved login that expired breaks downloads.
     environment |= {"HF_HUB_OFFLINE": "1", "HF_HUB_DISABLE_IMPLICIT_TOKEN": "1"}
+    # Less fragmented GPU memory: on the 8 GB card a large room fell 30 MB short without it (#303).
+    environment["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
     command = [
         str(python), "inference.py", "--point_cloud", str(points.resolve()),
         "--output", str(out.resolve()), "--model_path", SPATIALLM_MODEL,
@@ -115,8 +144,16 @@ def run_spatiallm(points: Path, out: Path, folder: Path | None = None) -> None:
         command, cwd=folder, env=environment, capture_output=True, text=True, timeout=900
     )
     if done.returncode != 0 or not out.is_file():
-        tail = (done.stderr or done.stdout).strip().splitlines()[-3:]
-        raise LayoutUnavailable("SpatialLM failed: " + " | ".join(tail))
+        raise LayoutUnavailable("SpatialLM failed: " + failure(done.stderr or done.stdout))
+
+
+def failure(output: str) -> str:
+    """What went wrong, from a failed run's output: the first line naming an error (such as
+    CUDA running out of memory, which a later timeout in SpatialLM's reader would hide), else the
+    last lines."""
+    lines = [line.strip() for line in output.strip().splitlines() if line.strip()]
+    named = [line for line in lines if re.match(r"^[\w.]*(Error|Exception)\b", line)]
+    return named[0][:300] if named else " | ".join(lines[-3:])
 
 
 def placed_points(

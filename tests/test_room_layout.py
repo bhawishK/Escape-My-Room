@@ -171,3 +171,55 @@ def test_an_implausible_layout_says_why():
     assert "past the filmed floor" in implausible((-3.5, 4.14, -2.28, 2.22), 2.5, 0.0, floor)
     # Room 10 as it is: 3.95 x 2.83 m, 2.52 m high, inside its filmed floor.
     assert implausible((-1.39, 2.56, -1.17, 1.66), 2.52, 0.0, floor) is None
+
+
+def test_only_the_filmed_room_is_given_to_spatiallm():
+    """#303: a phone splat's floaters and background, tens of metres away or under the floor,
+    are left out; the room round where the phone was is kept."""
+    from backend.room_layout import filmed_room
+
+    cameras = np.array([[0.0, 1.4, 0.0], [1.0, 1.4, 1.0]])
+    points = np.array(
+        [
+            [0.5, 1.0, 0.5],  # in the room
+            [3.4, 0.0, -2.4],  # a wall 2.4 m beyond the furthest camera: kept
+            [30.0, 1.0, 0.0],  # background far away
+            [0.5, -3.0, 0.5],  # under the floor
+            [0.5, 4.5, 0.5],  # above the ceiling
+        ]
+    )
+    kept, colours = filmed_room(points, np.arange(15.0).reshape(5, 3), cameras)
+    assert kept.tolist() == points[:2].tolist()
+    assert colours.tolist() == [[0.0, 1.0, 2.0], [3.0, 4.0, 5.0]]
+    # Without cameras, nothing is cut.
+    assert len(filmed_room(points, np.zeros((5, 3)), np.zeros((0, 3)))[0]) == 5
+
+
+def test_a_failed_spatiallm_reports_its_real_error_not_the_later_timeout():
+    from backend.room_layout import failure
+
+    output = """Generating layout...
+  File "transformers/generation/utils.py", line 3219, in _sample
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 2.52 GiB.
+Traceback (most recent call last):
+  File "queue.py", line 179, in get
+    raise Empty
+_queue.Empty
+"""
+    assert failure(output).startswith("torch.OutOfMemoryError: CUDA out of memory")
+    assert failure("one\ntwo\nthree\nfour") == "two | three | four"
+
+
+def test_spatiallm_runs_with_less_fragmented_gpu_memory(tmp_path, monkeypatch):
+    folder = tmp_path / "spatiallm"
+    folder.mkdir()
+    (folder / "inference.py").write_text(
+        "import os, sys\n"
+        "args = sys.argv[1:]\n"
+        "assert os.environ['PYTORCH_CUDA_ALLOC_CONF'] == 'expandable_segments:True'\n"
+        "open(args[args.index('--output') + 1], 'w').write('ok')\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("ESCAPE_ROOM_SPATIALLM_PYTHON", sys.executable)
+    run_spatiallm(tmp_path / "cloud.ply", tmp_path / "layout.txt", folder=folder)
+    assert (tmp_path / "layout.txt").read_text(encoding="utf-8") == "ok"
