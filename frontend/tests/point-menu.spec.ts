@@ -5,9 +5,9 @@ import { POINT_ROWS, READY_FIRES, pointChoice, pointMenu } from '../src/quest/po
 
 const HEAD = { x: 0, y: 1.6, z: 0 };
 
-test('a room object offers Set on fire, and ready-made fires beside it; a placed piece Move, Resize and Remove', () => {
+test('a room object offers Set on fire, a placed piece Move, Resize and Remove, and both ready-made fires beside them', () => {
   expect(POINT_ROWS.object).toEqual([['fire'], ['heater', 'candle', 'charger']]);
-  expect(POINT_ROWS.furniture).toEqual([['move', 'resize', 'remove']]);
+  expect(POINT_ROWS.furniture).toEqual([['move', 'resize', 'remove'], ['heater', 'candle', 'charger']]);
   expect(READY_FIRES.heater).toBe('a space heater');
   // The ready-made fires are a row below Set on fire, so the menu stays narrow.
   const box = pointMenu('box', 'object', HEAD, { x: 0, y: 0.3, z: -3 });

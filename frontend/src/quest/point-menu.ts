@@ -1,7 +1,7 @@
 /**
  * The menu a tap opens at what it points at (#297, part of #277). A quick pinch on a room object
- * offers Set on fire, and below it ready-made fires to stand beside it, for when speaking isn't
- * heard; on a placed piece, Move, Resize and Remove. The menu stands in line between
+ * offers Set on fire; a placed piece, Move, Resize and Remove. Below, on both, ready-made fires to
+ * stand beside it, for when speaking isn't heard. The menu stands in line between
  * the eyes and the object, near enough to pinch with a fingertip, and stays where it opened.
  * Positions are in the `local` space.
  */
@@ -15,7 +15,7 @@ export type PointKind = 'object' | 'furniture';
 /** What each kind of thing offers, row by row from the top, left to right. */
 export const POINT_ROWS: Record<PointKind, readonly (readonly PointAction[])[]> = {
   object: [['fire'], ['heater', 'candle', 'charger']],
-  furniture: [['move', 'resize', 'remove']],
+  furniture: [['move', 'resize', 'remove'], ['heater', 'candle', 'charger']],
 };
 export const POINT_NAMES: Record<PointAction, string> = {
   fire: 'Set on fire', heater: 'Fire: heater', candle: 'Fire: candle', charger: 'Fire: charger',
