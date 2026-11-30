@@ -199,6 +199,12 @@ def lay_out(room: Path, layout_text: str) -> None:
     applied = apply_layout(room, layout_text, room_points(room), write_box)
     if "rejected" in applied:
         LOG.warning("SpatialLM's layout of %s wasn't used: %s", room.name, applied["rejected"])
+    elif "walls_rejected" in applied:
+        LOG.warning(
+            "SpatialLM's walls of %s weren't used, its furniture was: %s",
+            room.name,
+            applied["walls_rejected"],
+        )
 
 
 def build_room() -> ModuleType:

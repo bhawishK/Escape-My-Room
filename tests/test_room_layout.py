@@ -32,7 +32,7 @@ bbox_1=Bbox(curtain,-1.1,0.0,1.2,0.0,0.1,1.5,2.0)
 def reconstruction(tmp_path: Path, layout: str | None = LAYOUT) -> Path:
     """A reconstruction's output as the pipeline leaves it: the splat, its report, its layout."""
     folder = tmp_path / "reconstruction"
-    folder.mkdir()
+    folder.mkdir(parents=True)
     shutil.copy(SPLAT_ROOM / "room.ply", folder / "room.ply")
     (folder / "report.json").write_text(json.dumps({"cameras": []}), encoding="utf-8")
     if layout is not None:
@@ -154,9 +154,36 @@ def test_a_built_room_with_a_layout_still_loads_as_a_prepared_room(tmp_path):
         ),
     ],
 )
-def test_an_implausible_layout_is_not_used_and_the_room_is_built_as_before(tmp_path, change, why):
+def test_implausible_walls_are_left_out_but_the_furniture_on_the_floor_is_kept(
+    tmp_path, change, why
+):
+    """#305: the drill needs the furniture even when SpatialLM misreads the walls."""
     rooms = LiveRooms(tmp_path / "data", SPLAT_ROOM)
-    loaded, folder = rooms.build("job_gh", reconstruction(tmp_path, layout=change(LAYOUT)), 10)
+    before, _ = rooms.build("job_ij", reconstruction(tmp_path / "a", layout=None), 10)
+    loaded, folder = rooms.build("job_gh", reconstruction(tmp_path / "b", change(LAYOUT)), 11)
+    assert [e.id for e in loaded.entities if e.id.startswith("layout_")] == ["layout_bed_1"]
+    assert loaded.walls == []
+    # The floor is the filmed one, not resized to the walls.
+    floor = next(e for e in loaded.entities if e.id == "floor")
+    assert floor.size == next(e for e in before.entities if e.id == "floor").size
+    layout = json.loads((folder / "layout.json").read_text(encoding="utf-8"))
+    assert layout["walls"] is None and layout["openings"] == []
+    assert why in layout["walls_rejected"]
+
+
+@pytest.mark.parametrize(
+    "bed",
+    [
+        # Its bottom 0.9 m under the floor: a layout read from a misplaced cloud.
+        "bbox_0=Bbox(bed,0.0,0.45,-0.62,0.0,1.9,1.0,0.56)",
+        # Off the filmed floor.
+        "bbox_0=Bbox(bed,9.0,0.45,0.28,0.0,1.9,1.0,0.56)",
+    ],
+)
+def test_without_plausible_walls_furniture_off_the_floor_is_not_used(tmp_path, bed):
+    text = LAYOUT.replace(",2.4,0.0)", ",3.9,0.0)").replace(LAYOUT.splitlines()[5], bed)
+    rooms = LiveRooms(tmp_path / "data", SPLAT_ROOM)
+    loaded, folder = rooms.build("job_kl", reconstruction(tmp_path, layout=text), 12)
     assert not any(entity.id.startswith("layout_") for entity in loaded.entities)
     assert loaded.walls == [] and not (folder / "layout.json").exists()
 
@@ -223,3 +250,43 @@ def test_spatiallm_runs_with_less_fragmented_gpu_memory(tmp_path, monkeypatch):
     monkeypatch.setenv("ESCAPE_ROOM_SPATIALLM_PYTHON", sys.executable)
     run_spatiallm(tmp_path / "cloud.ply", tmp_path / "layout.txt", folder=folder)
     assert (tmp_path / "layout.txt").read_text(encoding="utf-8") == "ok"
+
+
+# A fake SpatialLM that fails the first time and writes the layout the second, logging the point
+# count of each cloud it is given.
+FLAKY = r"""import sys
+args = sys.argv[1:]
+cloud = open(args[args.index('--point_cloud') + 1], 'rb').read(400).decode('latin-1')
+count = cloud.split('element vertex ')[1].split()[0]
+open('runs.txt', 'a').write(count + '\n')
+if len(open('runs.txt').read().split()) == 1:
+    raise SystemExit('torch.OutOfMemoryError: CUDA out of memory')
+"""
+
+
+def test_a_failed_spatiallm_is_tried_once_more_on_less_of_the_room(tmp_path, monkeypatch):
+    """#305: in the pipeline's layout stage, a run that fails (out of GPU memory on a large
+    space) is retried on a tighter crop round the walk, with nobody restarting it."""
+    from types import SimpleNamespace
+
+    from backend.reconstruction.stages import video_to_room
+
+    out = tmp_path / "reconstruction"
+    out.mkdir()
+    shutil.copy(SPLAT_ROOM / "room.ply", out / "room.ply")
+    # Filmed from one corner of the 3 m test room, so the tighter crop leaves its far side out.
+    cameras = [{"position": [-1.4 + 0.1 * i, 0.0, -1.4]} for i in range(5)]
+    (out / "report.json").write_text(json.dumps({"cameras": cameras}), encoding="utf-8")
+    folder = tmp_path / "spatiallm"
+    folder.mkdir()
+    writes = "open(args[args.index('--output') + 1], 'w').write(" + repr(LAYOUT) + ")\n"
+    (folder / "inference.py").write_text(FLAKY + writes, encoding="utf-8")
+    monkeypatch.setenv("ESCAPE_ROOM_SPATIALLM_DIR", str(folder))
+    monkeypatch.setenv("ESCAPE_ROOM_SPATIALLM_PYTHON", sys.executable)
+    (stage,) = [s for s in video_to_room(tmp_path / "video.mp4", out) if s.name == "layout"]
+    work = tmp_path / "work"
+    work.mkdir()
+    report = stage.run(SimpleNamespace(work=work))  # pyright: ignore[reportArgumentType]
+    assert "out of memory" in report["first_try"] and report["objects"] == 2
+    first, second = (int(n) for n in (folder / "runs.txt").read_text().split())
+    assert second < first
