@@ -25,7 +25,7 @@ import {
 } from './dollhouse';
 import { FloorTouch, refloored, saveFloor, savedFloor, withFloor } from './floor-touch';
 import { Dictation } from './dictation';
-import { drillLine, drillObjects, drillPlaying, type DrillState } from './drill';
+import { drillLine, drillObjects, drillPlaying, fireStep, type DrillState } from './drill';
 import { OFFER_GRACE_MS, exitAlongRay, exitName, guidingLine } from './exits';
 import { Dwell, unmuteHint } from './gestures';
 import { readFrame, type FrameSample, type InputSample, type Pose, type Ray } from './hands';
@@ -33,7 +33,7 @@ import { Hud } from './hud';
 import { PieceResize, TAP_MS, isTap, sizeLabel } from './piece-resize';
 import { QuestRoom, type DrawnRay } from './room-view';
 import { ThrowVelocity } from './throw';
-import { PalmToggle, pageAt, wristChoice, wristMenu, type WristMenu, type WristPage } from './wrist-menu';
+import { PalmToggle, wristChoice, wristMenu, type WristMenu, type WristTab } from './wrist-menu';
 
 /** How often presence, a held object's grip and the report are sent or shown, in milliseconds. */
 const PRESENCE_MS = 50;
@@ -130,12 +130,11 @@ let carrier: XRInputSource | null = null;
 /** The placed piece chosen by a tap on it, for Move and Resize on the wrist menu (#204), until when. */
 let offer: { id: string; until: number } | null = null;
 /**
- * The wrist menu above the left hand (#204): open on an open palm, its page, and the inputs
- * sliding it or holding Hold to speak.
+ * The wrist menu above the left hand (#204): open on an open palm, its tab (Drill first, #277),
+ * and the input holding Hold to speak.
  */
 const palm = new PalmToggle();
-let wristPage: WristPage = 'objects';
-let sliding: XRInputSource | null = null;
+let wristTab: WristTab = 'drill';
 let speaking: XRInputSource | null = null;
 /** A piece in resize mode (#202), and when its scale was last sent. */
 const resize = new PieceResize();
@@ -991,7 +990,7 @@ function tapped(input: InputSample, gazeTarget: string | null): string | null {
 
 /**
  * Chooses `id` for Move and Resize, if it is a placed piece of furniture, and turns the wrist
- * menu to its Edit page (#204). A tap on anything else lets the chosen piece go.
+ * menu to its Room tab (#204, #277). A tap on anything else lets the chosen piece go.
  */
 function offerPiece(id: string | null, time: number): void {
   const piece = entities().find(entity => entity.id === id);
@@ -1000,7 +999,7 @@ function offerPiece(id: string | null, time: number): void {
     return;
   }
   offer = { id: piece.id, until: time + CHOSEN_MS };
-  wristPage = 'edit';
+  wristTab = 'room';
   gesture(`${piece.label} chosen · open your left hand to move or resize it`, time);
 }
 
@@ -1012,28 +1011,40 @@ function showChosen(time: number): void {
   if (piece) room?.showResize(piece.id, piece.scale ?? 1, `${piece.label} · chosen`);
 }
 
-/** The wrist menu's line of text for its page (#204). */
+/** The wrist menu's line of text for its tab (#204, #277). */
 function wristLine(): string {
-  if (wristPage === 'objects') {
-    return catalogueItems.length ? 'Pinch a piece, carry it and let go where it goes' : 'No pieces yet: make one on the Make page';
-  }
-  if (wristPage === 'make') {
-    const said = makeInput.value.trim();
-    if (speaking) return said ? `Listening: ${said}` : 'Listening… say what to make, then let go';
-    if (making) return furnitureStatus.textContent ?? '';
-    return said ? `${said} · pinch Make it` : 'Hold to speak, and say the piece to make';
-  }
-  if (wristPage === 'drill') {
+  if (touchingFloor) return 'Rest a hand flat on the floor for a second';
+  if (wristTab === 'drill') {
     if (speaking && dictatingFor === 'drill') return drillSay.value.trim() ? 'Listening: ' + drillSay.value.trim() : 'Listening… say what happens, then let go';
     if (planning) return 'Working out: ' + planning;
     return drillText();
   }
-  if (wristPage === 'edit' && touchingFloor) return 'Rest a hand flat on the floor for a second';
-  if (wristPage === 'edit') {
-    const piece = entities().find(entity => entity.id === offer?.id);
-    return piece ? `${piece.label} · Move, or Resize with two hands` : 'Tap a placed piece to choose it';
+  const said = makeInput.value.trim();
+  if (speaking) return said ? `Listening: ${said}` : 'Listening… say what to make, then let go';
+  if (making) return furnitureStatus.textContent ?? '';
+  const piece = entities().find(entity => entity.id === offer?.id);
+  if (piece) return `${piece.label} · Move, or Resize with two hands`;
+  if (said) return `${said} · pinch Make it`;
+  return catalogueItems.length ? 'Pinch a piece, carry it and let go where it goes' : 'No pieces yet: hold to speak and say one to make';
+}
+
+/** The fire button's step now (#277). */
+const fireNow = () => fireStep(currentDrill(), state?.room.hazards ?? [], drillChosen);
+
+/** The fire button (#277): prepares a fire on the chosen object, says to wait, or starts or stops it. */
+function pressFire(time: number): void {
+  const step = fireNow();
+  if (step === 'making') {
+    gesture('The fire is still being made · a few minutes', time);
+    return;
   }
-  return 'Leave VR';
+  if (step === 'start' || step === 'stop') {
+    runDrill();
+    return;
+  }
+  const chosen = chosenObject();
+  if (chosen) prepareDrill(chosen);
+  else gesture('Choose an object to set on fire first', time);
 }
 
 /** Move or Resize on the wrist menu, for the chosen piece (#204). */
@@ -1150,14 +1161,15 @@ function frame(xrFrame: XRFrame, time: number): void {
   // catalogue (#184), making a piece, Move and Resize, and Exit (#200). Not while that hand
   // pinches, or two hands scale the room or resize a piece.
   const paletteAt = leftHand?.grip?.position ?? leftHand?.pinchAt ?? null;
-  const menu: WristMenu | null = wristOpen && !leftHand?.holding && !scaling.scaling && !resize.piece && head && paletteAt
-    ? wristMenu(paletteAt, yawOf(head.orientation), wristPage, catalogueItems.length, drillObjects(entities()).length) : null;
   showChosen(time);
+  const menu: WristMenu | null = wristOpen && !leftHand?.holding && !scaling.scaling && !resize.piece && head && paletteAt
+    ? wristMenu(paletteAt, yawOf(head.orientation), wristTab, {
+      pieces: catalogueItems.length, objects: drillObjects(entities()).length,
+      guiding: guidance() !== null, chosenPiece: offer !== null,
+    }) : null;
   room?.showWristMenu(catalogueItems, menu, wristLine(), {
-    speaking: speaking !== null, making: making !== null,
-    running: drillPlaying(currentDrill(), state?.room.hazards ?? []),
-    flooring: touchingFloor,
-    guiding: guidance() !== null, muted: voice.on && voice.status.muted,
+    speaking: speaking !== null, making: making !== null, fire: fireNow(),
+    flooring: touchingFloor, muted: voice.on && voice.status.muted,
   }, drillMenuObjects(), chosenObject());
 
   // Touching the floor (#218): a hand resting flat on the real floor sets the room's floor there.
@@ -1178,15 +1190,14 @@ function frame(xrFrame: XRFrame, time: number): void {
     wasMuting.set(input.source, input.mute);
     const before = wasHolding.get(input.source) ?? false;
     wasHolding.set(input.source, input.holding);
-    // A pinch on the wrist menu (#204): on its slider, slides between its pages; on a piece, takes
-    // it into the hand at once (#184); on a button, does what it says.
+    // A pinch on the wrist menu (#204, #277): on a tab, turns to it; on a piece, takes it into the
+    // hand at once (#184); on a button, does what it says.
     if (input.holding && !before && !holder && !taking && menu && input.pinchAt &&
       input.source !== leftHand?.source) {
       const choice = wristChoice(menu, input.pinchAt);
       if (choice) pressedAt.delete(input.source);
-      if (choice?.kind === 'track') {
-        sliding = input.source;
-        wristPage = pageAt(menu, input.pinchAt);
+      if (choice?.kind === 'tab') {
+        wristTab = choice.tab;
         continue;
       }
       if (choice?.kind === 'object') {
@@ -1204,23 +1215,19 @@ function frame(xrFrame: XRFrame, time: number): void {
         }
         if (choice.button === 'speak') {
           // Held like the page's talk button: listening until the pinch lets go (#188). On the
-          // Drill page, what is said becomes the drill (#232).
+          // Drill tab, what is said becomes the drill (#232).
           speaking = input.source;
-          startDictation(wristPage === 'drill' ? 'drill' : 'make');
+          startDictation(wristTab === 'drill' ? 'drill' : 'make');
         } else if (choice.button === 'make') {
           if (making) cancelButton.click();
           else makeForm.requestSubmit();
-        } else if (choice.button === 'prepare') {
-          const chosen = chosenObject();
-          if (chosen) prepareDrill(chosen);
-        } else if (choice.button === 'run') {
-          runDrill();
+        } else if (choice.button === 'fire') {
+          pressFire(time);
         } else if (choice.button === 'cancel') {
           cancelDrill();
         } else if (choice.button === 'guide') {
-          // While guiding, it stops; else it says how to start (#282).
-          if (guidance()) chooseExit(null, time);
-          else gesture('Point at a door, then pinch to guide the phone user out', time);
+          // Shown only while guiding: it stops (#282, #277).
+          chooseExit(null, time);
         } else if (choice.button === 'mute') {
           toggleMute('menu', time);
         } else if (choice.button === 'floor') {
@@ -1241,13 +1248,7 @@ function frame(xrFrame: XRFrame, time: number): void {
       pressedAt.delete(input.source);
       continue;
     }
-    // A pinch sliding the menu follows the hand along it; one holding Hold to speak listens until
-    // it lets go.
-    if (sliding === input.source) {
-      if (!input.holding) sliding = null;
-      else if (menu && input.pinchAt) wristPage = pageAt(menu, input.pinchAt);
-      continue;
-    }
+    // A pinch holding Hold to speak listens until it lets go.
     if (speaking === input.source) {
       if (!input.holding) {
         speaking = null;
@@ -1308,8 +1309,7 @@ function frame(xrFrame: XRFrame, time: number): void {
       if (tap) offerPiece(start.id, time);
     }
   }
-  // A hand lost while it slides the wrist menu or holds Hold to speak lets go of it (#204).
-  if (sliding && !sample.inputs.some(input => input.source === sliding)) sliding = null;
+  // A hand lost while it holds Hold to speak lets go of it (#204).
   if (speaking && !sample.inputs.some(input => input.source === speaking)) {
     speaking = null;
     dictationHeld = false;

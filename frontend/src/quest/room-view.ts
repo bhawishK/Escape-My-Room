@@ -11,7 +11,8 @@ import {
 } from './dollhouse';
 import { HazardFrames, type HazardRoom } from '../hazard-frames';
 import { cutAway, wallBox, type WallSegment } from './walls';
-import { PAGE_NAMES, WRIST_PAGES, type WristButton, type WristMenu } from './wrist-menu';
+import type { FireStep } from './drill';
+import { BUTTON_WIDTH, LINE_WIDTH, TAB_NAMES, TAB_WIDTH, WRIST_TABS, type WristButton, type WristMenu } from './wrist-menu';
 
 /** A ray drawn from a controller, a hand or a fingertip, in the `local` reference space. */
 export interface DrawnRay {
@@ -27,13 +28,11 @@ const REACH_METRES = RAY_REACH_METERS;
 const CARD_METRES = 0.14;
 const CARD_ABOVE_HAND = 0.1;
 /** Palette previews fit a cube this size; the held piece's label is this wide, this far above it. */
-const PREVIEW_METRES = 0.05;
+const PREVIEW_METRES = 0.065;
 const LABEL_WIDTH = 0.18;
 const LABEL_ABOVE = 0.03;
-/** The wrist menu's slider stops and its buttons (#204): this wide, a third as tall; its line of text this wide. */
-const STOP_METRES = 0.06;
-const WRIST_BUTTON_METRES = 0.07;
-const WRIST_LINE_METRES = 0.22;
+/** The Drill tab's object buttons are this wide (#234). */
+const OBJECT_BUTTON_METRES = 0.095;
 /** The label of a piece being resized (#202): this wide, this far above its top. */
 const RESIZE_LABEL_WIDTH = 0.24;
 const RESIZE_LABEL_ABOVE = 0.06;
@@ -79,41 +78,41 @@ export class QuestRoom {
   /** The wrist menu above the left hand (#204), its catalogue previews, and the piece taken from it (#184). */
   private readonly palette = new THREE.Group();
   private readonly previews = new Map<string, THREE.Object3D>();
-  /** The slider's stops, each drawn chosen or not. */
-  private readonly stops = WRIST_PAGES.map(page => ({
-    on: buttonSprite(PAGE_NAMES[page], '#2f6fc6', `wrist:stop:${page}`, STOP_METRES),
-    off: buttonSprite(PAGE_NAMES[page], '#5b6472', `wrist:stop:${page}:off`, STOP_METRES),
+  /** The two tabs (#277), each drawn chosen or not. */
+  private readonly tabs = WRIST_TABS.map(tab => ({
+    on: buttonSprite(TAB_NAMES[tab], '#2f6fc6', `wrist:tab:${tab}`, TAB_WIDTH),
+    off: buttonSprite(TAB_NAMES[tab], '#5b6472', `wrist:tab:${tab}:off`, TAB_WIDTH),
   }));
-  /** Each button, and the other face some have: Listening while speaking, Stop while making. */
-  private readonly wristButtons: Record<WristButton, { idle: THREE.Sprite; busy: THREE.Sprite | null }> = {
+  /** The fire button's four faces (#277): Prepare, making, Start and Stop. */
+  private readonly fireFaces: Record<FireStep, THREE.Sprite> = {
+    prepare: buttonSprite('Prepare fire', '#2f6fc6', 'wrist:fire:prepare', BUTTON_WIDTH.fire),
+    making: buttonSprite('Making…', '#5b6472', 'wrist:fire:making', BUTTON_WIDTH.fire),
+    start: buttonSprite('Start fire', '#2f8f5f', 'wrist:fire:start', BUTTON_WIDTH.fire),
+    stop: buttonSprite('Stop fire', '#c62f2f', 'wrist:fire:stop', BUTTON_WIDTH.fire),
+  };
+  /** Each other button, and the other face some have: Listening while speaking, Stop while making. */
+  private readonly wristButtons: Record<Exclude<WristButton, 'fire'>, { idle: THREE.Sprite; busy: THREE.Sprite | null }> = {
     speak: {
-      idle: buttonSprite('Hold to speak', '#2f8f5f', 'wrist:speak', WRIST_BUTTON_METRES),
-      busy: buttonSprite('Listening…', '#c62f2f', 'wrist:speak:busy', WRIST_BUTTON_METRES),
+      idle: buttonSprite('Hold to speak', '#2f8f5f', 'wrist:speak', BUTTON_WIDTH.speak),
+      busy: buttonSprite('Listening…', '#c62f2f', 'wrist:speak:busy', BUTTON_WIDTH.speak),
     },
     make: {
-      idle: buttonSprite('Make it', '#2f6fc6', 'wrist:make', WRIST_BUTTON_METRES),
-      busy: buttonSprite('Stop', '#c62f2f', 'wrist:make:busy', WRIST_BUTTON_METRES),
+      idle: buttonSprite('Make it', '#2f6fc6', 'wrist:make', BUTTON_WIDTH.make),
+      busy: buttonSprite('Stop', '#c62f2f', 'wrist:make:busy', BUTTON_WIDTH.make),
     },
-    prepare: { idle: buttonSprite('Prepare', '#2f6fc6', 'wrist:prepare', WRIST_BUTTON_METRES), busy: null },
-    run: {
-      idle: buttonSprite('Start', '#2f8f5f', 'wrist:run', WRIST_BUTTON_METRES),
-      busy: buttonSprite('Stop', '#c62f2f', 'wrist:run:busy', WRIST_BUTTON_METRES),
-    },
-    cancel: { idle: buttonSprite('Call off', '#5b6472', 'wrist:cancel', WRIST_BUTTON_METRES), busy: null },
-    move: { idle: buttonSprite('Move', '#2f6fc6', 'wrist:move', WRIST_BUTTON_METRES), busy: null },
+    cancel: { idle: buttonSprite('Call off', '#5b6472', 'wrist:cancel', BUTTON_WIDTH.cancel), busy: null },
+    move: { idle: buttonSprite('Move', '#2f6fc6', 'wrist:move', BUTTON_WIDTH.move), busy: null },
     floor: {
-      idle: buttonSprite('Floor', '#5b6472', 'wrist:floor', WRIST_BUTTON_METRES),
-      busy: buttonSprite('Touch floor…', '#c68a2f', 'wrist:floor:busy', WRIST_BUTTON_METRES),
+      idle: buttonSprite('Floor', '#5b6472', 'wrist:floor', BUTTON_WIDTH.floor),
+      busy: buttonSprite('Touch floor…', '#c68a2f', 'wrist:floor:busy', BUTTON_WIDTH.floor),
     },
-    resize: { idle: buttonSprite('Resize', '#2f8f5f', 'wrist:resize', WRIST_BUTTON_METRES), busy: null },
-    exit: { idle: buttonSprite('Exit VR', '#c62f2f', 'wrist:exit', WRIST_BUTTON_METRES), busy: null },
-    guide: {
-      idle: buttonSprite('Guide', '#2f6fc6', 'wrist:guide', WRIST_BUTTON_METRES),
-      busy: buttonSprite('Guiding · off', '#c68a2f', 'wrist:guide:busy', WRIST_BUTTON_METRES),
-    },
+    resize: { idle: buttonSprite('Resize', '#2f8f5f', 'wrist:resize', BUTTON_WIDTH.resize), busy: null },
+    exit: { idle: buttonSprite('Exit VR', '#c62f2f', 'wrist:exit', BUTTON_WIDTH.exit), busy: null },
+    // Shown only while guiding (#277): it stops guiding.
+    guide: { idle: buttonSprite('Guiding · Stop', '#c68a2f', 'wrist:guide', BUTTON_WIDTH.guide), busy: null },
     mute: {
-      idle: buttonSprite('Mute', '#5b6472', 'wrist:mute', WRIST_BUTTON_METRES),
-      busy: buttonSprite('Unmute', '#c62f2f', 'wrist:mute:busy', WRIST_BUTTON_METRES),
+      idle: buttonSprite('Mute', '#5b6472', 'wrist:mute', BUTTON_WIDTH.mute),
+      busy: buttonSprite('Unmute', '#c62f2f', 'wrist:mute:busy', BUTTON_WIDTH.mute),
     },
   };
   private readonly wristLine = textSprite('');
@@ -184,10 +183,11 @@ export class QuestRoom {
     scene.add(this.card);
     this.palette.name = 'palette';
     this.palette.visible = false;
-    for (const stop of this.stops) this.palette.add(stop.on, stop.off);
+    for (const tab of this.tabs) this.palette.add(tab.on, tab.off);
+    this.palette.add(...Object.values(this.fireFaces));
     for (const { idle, busy } of Object.values(this.wristButtons)) this.palette.add(idle, ...(busy ? [busy] : []));
     this.wristLine.name = 'wrist:line';
-    this.wristLine.scale.set(WRIST_LINE_METRES, WRIST_LINE_METRES / 6, 1);
+    this.wristLine.scale.set(LINE_WIDTH, LINE_WIDTH / 6, 1);
     this.palette.add(this.wristLine);
     scene.add(this.palette);
     this.resizeLabel.name = 'resize-label';
@@ -355,30 +355,37 @@ export class QuestRoom {
   }
 
   /**
-   * The wrist menu (#204), or null to hide it: the slider's stops with its page chosen, the
-   * page's line of text, and its catalogue pieces (#184), each fitting a 5 cm cube, or its buttons.
-   * `busy` turns Hold to speak into Listening and Make it into Stop.
+   * The wrist menu (#204, #277), or null to hide it: its tabs with one chosen, the line of text,
+   * and the tab's catalogue pieces (#184), each fitting a 6.5 cm cube, or its buttons. `busy` turns
+   * Hold to speak into Listening and Make it into Stop; `fire` is the fire button's face.
    */
   showWristMenu(
     items: readonly CatalogueItem[],
     menu: WristMenu | null,
     line = '',
-    busy: { speaking: boolean; making: boolean; running?: boolean; flooring?: boolean; guiding?: boolean; muted?: boolean } = { speaking: false, making: false },
+    busy: { speaking: boolean; making: boolean; fire?: FireStep; flooring?: boolean; muted?: boolean } = { speaking: false, making: false },
     /** The Drill page's objects to choose from, and the one chosen (#234). */
     objects: readonly { id: string; label: string }[] = [],
     chosen: string | null = null,
   ): void {
     this.palette.visible = menu !== null;
-    this.container.dataset.palette = menu ? menu.page : '';
+    this.container.dataset.palette = menu ? menu.tab : '';
     if (!menu) return;
-    WRIST_PAGES.forEach((page, index) => {
-      const { on, off } = this.stops[index];
-      const at = menu.stops[index];
+    WRIST_TABS.forEach((tab, index) => {
+      const { on, off } = this.tabs[index];
+      const at = menu.tabs[tab];
       on.position.set(at.x, at.y, at.z);
       off.position.set(at.x, at.y, at.z);
-      on.visible = page === menu.page;
-      off.visible = page !== menu.page;
+      on.visible = tab === menu.tab;
+      off.visible = tab !== menu.tab;
     });
+    const fireAt = menu.buttons.fire;
+    const fire = busy.fire ?? 'prepare';
+    for (const [step, face] of Object.entries(this.fireFaces) as [FireStep, THREE.Sprite][]) {
+      face.visible = fireAt !== undefined && step === fire;
+      if (fireAt) face.position.set(fireAt.x, fireAt.y, fireAt.z);
+    }
+    this.container.dataset.fire = fireAt ? fire : '';
     if (line !== this.wristText) {
       this.wristText = line;
       drawText(this.wristLine, line);
@@ -388,8 +395,7 @@ export class QuestRoom {
     for (const [name, { idle, busy: other }] of Object.entries(this.wristButtons) as [WristButton, { idle: THREE.Sprite; busy: THREE.Sprite | null }][]) {
       const at = menu.buttons[name];
       const busyFor: Partial<Record<WristButton, boolean | undefined>> = {
-        speak: busy.speaking, make: busy.making, run: busy.running, floor: busy.flooring,
-        guide: busy.guiding, mute: busy.muted,
+        speak: busy.speaking, make: busy.making, floor: busy.flooring, mute: busy.muted,
       };
       const showBusy = other !== null && !!busyFor[name];
       idle.visible = at !== undefined && !showBusy;
@@ -448,8 +454,8 @@ export class QuestRoom {
         faces?.off.removeFromParent();
         faces = {
           label: object.label,
-          on: buttonSprite(object.label, '#2f6fc6', `wrist:object:${object.id}`, WRIST_BUTTON_METRES),
-          off: buttonSprite(object.label, '#5b6472', `wrist:object:${object.id}:off`, WRIST_BUTTON_METRES),
+          on: buttonSprite(object.label, '#2f6fc6', `wrist:object:${object.id}`, OBJECT_BUTTON_METRES),
+          off: buttonSprite(object.label, '#5b6472', `wrist:object:${object.id}:off`, OBJECT_BUTTON_METRES),
         };
         this.palette.add(faces.on, faces.off);
         this.objectButtons.set(object.id, faces);
@@ -462,7 +468,7 @@ export class QuestRoom {
         faces.off.position.set(at.x, at.y, at.z);
       }
     });
-    this.container.dataset.drillChosen = menu.page === 'drill' ? chosen ?? '' : '';
+    this.container.dataset.drillChosen = menu.tab === 'drill' ? chosen ?? '' : '';
   }
 
   /**
