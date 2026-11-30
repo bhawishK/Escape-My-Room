@@ -74,7 +74,7 @@ Each drill run is recorded for studies, as one JSON-lines file in `data/session-
 - **When:** a run starts when a drill's fire starts. It ends when the fire is stopped, removed or called off, the room changes, or the headset leaves.
 - **What:**
   - each person's position and facing, at most 5 times a second each;
-  - the exit the commander chose, each route to it, and when the occupant got out ([exit guidance](exit-guidance.md));
+  - the exit the commander chose, each route to it, and when the occupant got out ([exit guidance](exit-guidance.md)). An exit chosen before the fire started is recorded at the run's start, so `out_seconds` then counts from the start (#295);
   - the giant hand (#185);
   - the fire's events.
 

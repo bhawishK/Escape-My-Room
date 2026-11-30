@@ -363,11 +363,16 @@ def create_app(
         if action == "start_hazard":
             started = next((h for h in room.hazards if h.id == hazard_id), None)
             asset = started.asset if started is not None else None
+            new_run = not session_logs.running
             session_logs.begin(
                 room.room_version,
                 asset.target.entity if asset is not None else None,
                 asset.hazard if asset is not None else None,
             )
+            if new_run and room.guidance is not None:
+                # Guiding from before the run (#295): its exit and route, as if chosen now.
+                session_logs.record("guide", {"exit": room.guidance.exit.id})
+                session_logs.record("route", room.guidance.wire())
             session_logs.record("hazard", {"event": "started", "id": hazard_id})
         else:
             event = "stopped" if action == "stop_hazard" else "removed"
