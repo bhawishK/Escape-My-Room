@@ -136,6 +136,8 @@ def video_to_room(video: Path, out: Path) -> list[Stage]:
         from backend.reconstruction.splat import read_ply
         from backend.room_layout import (
             LayoutUnavailable,
+            filmed_room,
+            placed_points,
             run_spatiallm,
             visible_points,
             write_points,
@@ -143,8 +145,11 @@ def video_to_room(video: Path, out: Path) -> list[Stage]:
 
         report = json.loads((out / "report.json").read_text(encoding="utf-8"))
         place = build_room().placement(out / "room.ply", report.get("cameras", []))
-        points, colours = visible_points(
-            read_ply(out / "room.ply"), place["rotation"], place["scale"], (0.0, place["lift"], 0.0)
+        where = (place["rotation"], place["scale"], (0.0, place["lift"], 0.0))
+        points, colours = visible_points(read_ply(out / "room.ply"), *where)
+        cameras = np.array([c["position"] for c in report.get("cameras", [])], dtype=float)
+        points, colours = filmed_room(
+            points, colours, placed_points(cameras.reshape(-1, 3), *where)
         )
         cloud = context.work / "layout-points.ply"
         count = write_points(cloud, points, colours)
