@@ -585,6 +585,14 @@ export class DiagnosticScene {
     this.pointEdgeArrow(route);
   }
 
+  /**
+   * Puts the exit line in `host`, before `before`: in the room view's messages, so it stacks with
+   * them rather than covering them, and goes when the room view closes (#291).
+   */
+  placeExitLine(host: HTMLElement, before: Element | null): void {
+    host.insertBefore(this.routeLine, before);
+  }
+
   /** The arrow at the screen's edge, toward the way on, when that is out of sight (#283). */
   private pointEdgeArrow(route: readonly Point[]): void {
     const ahead = this.following && route.length > 1 ? pointAlong(route, LOOK_AHEAD_METRES) : null;

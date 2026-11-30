@@ -385,3 +385,15 @@ textarea::placeholder { color: var(--label-2); }
 .exit-arrow[hidden] {
   display: none;
 }
+/* In the room view, the exit line is first of its messages, above the tracking message (#291);
+   the arrow shows only there. */
+.hud-top .exit-line {
+  position: static;
+  transform: none;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+}
+#scene:not(.room-view) .exit-arrow {
+  display: none;
+}
