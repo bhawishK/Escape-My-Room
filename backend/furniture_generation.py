@@ -108,10 +108,13 @@ class HuggingFaceGenerator:
         token: str | None,
         client: Callable[[str], Any] | None = None,
         video_space: str = WAN_SPACE,
+        videos: Callable[[bytes, str, int], bytes] | None = None,
     ) -> None:
         self.token = token
         self.client = client or self._client
         self.video_space = video_space
+        # Another maker of hazard videos, such as OpenRouter's (#307), in place of the Space.
+        self.videos = videos
         # Seconds before trying a timed-out upload again, times the attempt.
         self.retry_seconds = 5.0
 
@@ -164,6 +167,8 @@ class HuggingFaceGenerator:
     def video(self, picture: bytes, prompt: str, seed: int = 7) -> bytes:
         """Wan 2.2 image-to-video, 3 s at 16 fps, with spike #220's settings. The Space's own
         negative prompt is kept: it is what made the spike's videos."""
+        if self.videos is not None:
+            return self.videos(picture, prompt, seed)
         from gradio_client import handle_file  # pyright: ignore
 
         with tempfile.TemporaryDirectory() as folder:
@@ -354,7 +359,15 @@ def generator_from_environment() -> Generator | None:
         except ImportError:
             # Not installed: install the `generation` extra. Until then, generation is off.
             return None
-        return HuggingFaceGenerator(os.environ.get("HF_TOKEN") or None)
+        videos = None
+        # Hazard videos from OpenRouter (#307) rather than the Space's daily GPU quota.
+        if os.environ.get("ESCAPE_ROOM_HAZARD_VIDEO") == "openrouter":
+            from backend.openrouter_video import OpenRouterVideo, VideoSettings
+
+            videos = OpenRouterVideo(
+                os.environ.get("OPENROUTER_API_KEY"), VideoSettings.from_environment()
+            ).video
+        return HuggingFaceGenerator(os.environ.get("HF_TOKEN") or None, videos=videos)
     if chosen == "fixture":
         seconds = float(os.environ.get("ESCAPE_ROOM_FIXTURE_GENERATOR_SECONDS") or 0.1)
         return FixtureGenerator(
