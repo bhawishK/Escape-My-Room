@@ -30,7 +30,7 @@ from backend.furniture_generation import (
     run_step,
     true_to_size,
 )
-from backend.hazard_placement import Box, Placement, place, true_size_box
+from backend.hazard_placement import Box, Placement, place_frames, true_size_box
 from backend.prepared_room import EntitySize
 from backend.splat_frames import check, prune, read_frame, to_spz
 from backend.video_gate import gate, read_frames
@@ -438,7 +438,7 @@ class HazardGeneration:
                 except (ValueError, StopIteration) as exc:
                     raise GenerationError("animate") from exc
                 scores = check(splats, read_frames(video))
-                placement = place(splats[0], box, facing, hide)
+                placement = place_frames(splats, box, facing, hide)
                 frames = [to_spz(prune(splat)) for splat in splats]
             except GenerationError as exc:
                 # A new object without its 3D animation still has its body (#233): it stands

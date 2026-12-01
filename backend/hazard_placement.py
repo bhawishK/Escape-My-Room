@@ -13,7 +13,9 @@ the real object is hidden (`hide`). A new object is placed the same way in a box
 from its description as furniture's is (#186), on the floor.
 
 The measures are taken on the first frame, before the hazard grows (flames, smoke), and on its
-splats' 2% to 98% spread, so a few stray splats don't count.
+splats' 2% to 98% spread, so a few stray splats don't count. A first frame too faint to measure
+(a blurry picture starts the video as a ghost) gives way to the first one that isn't, and a hazard
+is never taller than TALLEST (#309).
 """
 
 import math
@@ -28,6 +30,11 @@ from backend.furniture_generation import target_size
 LOW, HIGH = 0.02, 0.98
 # Only splats at least this opaque are measured: L4GM's faint haze spreads past the object.
 SOLID = 0.5
+# Fewer solid splats than this can't be measured by (#309); a good first frame has thousands.
+MIN_SOLID = 200
+# A hazard is never taller than this, from its box's base, at its tallest (#309): under the
+# ceilings our rooms have (2.2 m and up, #270) plus some.
+TALLEST = 2.4
 
 
 @dataclass(frozen=True)
@@ -105,7 +112,7 @@ def place(
     """The frames placed in `box`, their front turned to `facing` (the floor direction from the
     object towards where its picture was taken)."""
     turn = math.atan2(facing[0], facing[1])
-    turned = turned_about_y(solid(first_frame), turn)
+    turned = turned_about_y(measurable(first_frame), turn)
     shape = footprint(turned, box.long_axis)
     if box.by == "height" and box.height:
         scale = box.height / shape.height
@@ -128,6 +135,53 @@ def solid(splats: dict[str, np.ndarray]) -> np.ndarray:
     if "opacity" not in splats:
         return splats["xyz"]
     return splats["xyz"][1 / (1 + np.exp(-splats["opacity"])) >= SOLID]
+
+
+def measurable(splats: dict[str, np.ndarray]) -> np.ndarray:
+    """The splats to measure an object by: the solid ones, or all of them when too few are solid
+    to measure (#309: a first frame of 9 solid splats made a fire 231 times too large)."""
+    solid_ones = solid(splats)
+    return solid_ones if len(solid_ones) >= MIN_SOLID else splats["xyz"]
+
+
+def measured_frame(frames: list[dict[str, np.ndarray]]) -> dict[str, np.ndarray]:
+    """The frame to size a hazard by: the first, before the hazard grows, unless it is too faint;
+    then the first in the first half with enough solid splats, else the one with the most (#309).
+    A blurry picture starts the video, and L4GM's first frames, as a faint ghost."""
+    counts = [len(solid(frame)) for frame in frames]
+    for frame, count in zip(frames[: max(1, len(frames) // 2)], counts, strict=False):
+        if count >= MIN_SOLID:
+            return frame
+    return frames[int(np.argmax(counts))]
+
+
+def place_frames(
+    frames: list[dict[str, np.ndarray]],
+    box: Box,
+    facing: tuple[float, float],
+    hide: str | None = None,
+) -> Placement:
+    """`place` on the frame to size it by, kept below TALLEST above the box's base at its
+    tallest frame (#309), so a misjudged size can't fill the room."""
+    placement = place(measured_frame(frames), box, facing, hide)
+    heights = [np.quantile(measurable(f)[:, 1], [LOW, HIGH]) for f in frames]
+    base = min(float(low) for low, _ in heights)
+    top = max(float(high) for _, high in heights)
+    if top <= base or placement.scale * (top - base) <= TALLEST:
+        return placement
+    # Scaled down about the box's base centre, so it still stands on the box.
+    shrink = TALLEST / (placement.scale * (top - base))
+    x, y, z = placement.position
+    return Placement(
+        position=(
+            box.x + (x - box.x) * shrink,
+            box.y + (y - box.y) * shrink,
+            box.z + (z - box.z) * shrink,
+        ),
+        turn=placement.turn,
+        scale=placement.scale * shrink,
+        hide=hide,
+    )
 
 
 def turned_about_y(xyz: np.ndarray, turn: float) -> np.ndarray:

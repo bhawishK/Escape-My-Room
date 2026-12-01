@@ -77,3 +77,54 @@ def test_a_new_object_sized_by_its_height_stands_that_tall():
     placement = place(first_frame(), box, facing=(0.0, 1.0))
     shape = footprint(in_room(first_frame(), placement))
     assert shape.height == pytest.approx(0.9, rel=0.01)
+
+
+def ghost(frame: dict[str, np.ndarray], solid_kept: int = 9) -> dict[str, np.ndarray]:
+    """The frame as a faint ghost, as a blurry picture starts L4GM (#309): all but a few splats,
+    bunched in the middle, too faint to count as solid."""
+    faint = {key: value.copy() for key, value in frame.items()}
+    faint["opacity"][:] = -4.0
+    faint["opacity"][:solid_kept] = 4.0
+    faint["xyz"][:solid_kept] = faint["xyz"][:solid_kept] * 0.01
+    return faint
+
+
+SOFA = Box(x=-1.78, y=0.0, z=-0.67, yaw=0.0, width=5.19, depth=2.25)
+
+
+def test_a_ghost_first_frame_is_not_measured_by_its_few_solid_splats():
+    """#309: room v14's sofa fire came out scaled 231 times, 85 m up."""
+    from backend.hazard_placement import place_frames
+
+    good = first_frame()
+    frames = [ghost(good), ghost(good), good, good]
+    placement = place_frames(frames, BED_2, facing=(0.0, 1.0))
+    # As if the good frame had been first.
+    assert placement.scale == pytest.approx(place(good, BED_2, facing=(0.0, 1.0)).scale)
+
+
+def test_with_no_good_frame_all_splats_are_measured_and_it_stays_under_the_ceiling():
+    from backend.hazard_placement import TALLEST, place_frames
+
+    frames = [ghost(first_frame()) for _ in range(4)]
+    placement = place_frames(frames, SOFA, facing=(0.0, 1.0))
+    for frame in frames:
+        xyz = turned_about_y(frame["xyz"] * placement.scale, placement.turn)
+        xyz += np.array(placement.position)
+        low, high = np.quantile(xyz[:, 1], [0.02, 0.98])
+        assert -0.01 <= low and high <= TALLEST + 0.01
+    # Still over the sofa.
+    middle = np.quantile(xyz[:, [0, 2]], [0.02, 0.98], axis=0).mean(axis=0)
+    assert middle == pytest.approx([SOFA.x, SOFA.z], abs=0.3)
+
+
+def test_a_fire_taller_than_the_room_is_shrunk_onto_its_box():
+    from backend.hazard_placement import TALLEST, place_frames
+
+    # A 5 m box would make the bed 2.5 m tall; it's kept to TALLEST, still standing on the box.
+    box = Box(x=1.0, y=0.4, z=2.0, yaw=0.0, width=9.0, depth=4.0)
+    placement = place_frames([first_frame()], box, facing=(0.0, 1.0))
+    shape = footprint(in_room(first_frame(), placement))
+    assert shape.height <= TALLEST + 0.01
+    assert shape.base == pytest.approx(0.4, abs=0.01)
+    assert shape.centre == pytest.approx((1.0, 2.0), abs=0.05)
