@@ -50,12 +50,18 @@ new object (words) ─► Z-Image picture ────────────�
 2. The server's `.env` needs `ESCAPE_ROOM_FURNITURE_GENERATOR=huggingface` and `HF_TOKEN` (the video step uses the token's GPU allowance).
 3. Restart the server (`scripts/gpu-server/update.sh`).
 
+**Videos from OpenRouter (#307).** With `ESCAPE_ROOM_HAZARD_VIDEO=openrouter`, the videos are made on OpenRouter's video API with the server's `OPENROUTER_API_KEY`, not on the Space, so there is no daily GPU quota. Each video is 3 s at 480p, square, with the object's picture as its first frame; Wan 3.0 costs about $0.05 a second (about $0.30 a fire for two candidates). On 1 Dec 2026 one sofa video took 65 s and passed the gate. The candidates are made at the same time, so a fire waits for one video.
+
 | Setting | Default | What it does |
 |---|---|---|
 | `ESCAPE_ROOM_L4GM_DIR` | `~/l4gm` | Where L4GM is installed |
 | `ESCAPE_ROOM_L4GM_PYTHON` | `<dir>/.venv/bin/python` | L4GM's Python |
 | `ESCAPE_ROOM_HAZARD_VIDEO_SPACE` | `zerogpu-aoti/wan2-2-fp8da-aoti-faster` | The Wan 2.2 Space |
 | `ESCAPE_ROOM_HAZARD_VIDEO_CANDIDATES` | `2` | Videos per hazard (1–4); each uses quota |
+| `ESCAPE_ROOM_HAZARD_VIDEO` | (the Space) | `openrouter` makes the videos on OpenRouter |
+| `ESCAPE_ROOM_OPENROUTER_VIDEO_MODEL` | `alibaba/wan-3.0` | OpenRouter's image-to-video model |
+| `ESCAPE_ROOM_OPENROUTER_VIDEO_RESOLUTION` | `480p` | Its resolution |
+| `ESCAPE_ROOM_OPENROUTER_VIDEO_SECONDS` | `3` | Its length |
 | `ESCAPE_ROOM_FURNITURE_TIMEOUT_SECONDS` | `600` | The longest any one step may take |
 
 ## Licences
