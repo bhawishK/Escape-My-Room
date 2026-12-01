@@ -177,3 +177,35 @@ def test_a_server_without_a_generator_says_so(service_url):
     response = start(service_url, {"description": "a space heater"})
     assert response.status_code == 503
     assert "isn't set up" in response.json()["detail"]
+
+
+def test_the_candidate_videos_are_made_at_the_same_time(tmp_path):
+    """#307: a fire waits for one video, not for each candidate in turn. Each fake video waits
+    for the other to start, so made one after the other they would never finish."""
+    import threading
+
+    from backend.furniture_generation import FixtureGenerator
+    from backend.hazard_generation import HazardGeneration, HazardRequest, HazardTarget
+
+    both = threading.Barrier(2, timeout=5)
+
+    class Together(FixtureGenerator):
+        def video(self, picture: bytes, prompt: str, seed: int = 7) -> bytes:
+            both.wait()
+            return super().video(picture, prompt, seed)
+
+    hazards = HazardGeneration(tmp_path / "hazards", Together(0.0, None))
+    made = hazards.start(
+        HazardRequest(target=HazardTarget(description="a wooden chair"), hazard="catches fire")
+    )
+    for _ in range(200):
+        finished = hazards.get(made.id)
+        assert finished is not None
+        if finished.state in ("ready", "failed"):
+            break
+        threading.Event().wait(0.05)
+    assert not both.broken
+    assert sorted(p.name for p in (tmp_path / "hazards").rglob("video-*.mp4")) == [
+        "video-0.mp4",
+        "video-1.mp4",
+    ]

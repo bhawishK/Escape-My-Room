@@ -381,26 +381,37 @@ class HazardGeneration:
                     height=size.height,
                 )
             prompt = video_prompt(name, job.hazard)
-            videos: list[bytes] = []
-            first_failure: GenerationError | None = None
-            for number, seed in enumerate(VIDEO_SEEDS[: video_candidates()]):
+            # The candidates are made at once (#307): the wait is one video's, not each in turn.
+            seeds = VIDEO_SEEDS[: video_candidates()]
+            outcomes: list[bytes | GenerationError] = [GenerationError("video")] * len(seeds)
+
+            def film(number: int, seed: int) -> None:
                 try:
-                    made = run_step(
-                        lambda seed=seed: generator.video(picture, prompt, seed),
-                        "video",
-                        self.timeout,
+                    outcomes[number] = run_step(
+                        lambda: generator.video(picture, prompt, seed), "video", self.timeout
                     )
                 except GenerationError as exc:
-                    if exc.reason == "quota":
-                        raise
-                    first_failure = first_failure or exc
-                    continue
-                (folder / f"video-{number}.mp4").write_bytes(made)
-                videos.append(made)
-                if not self._still(job_id, "image_ready"):
-                    return
+                    outcomes[number] = exc
+
+            filming = [
+                threading.Thread(target=film, args=(number, seed), daemon=True)
+                for number, seed in enumerate(seeds)
+            ]
+            for thread in filming:
+                thread.start()
+            for thread in filming:
+                thread.join()
+            failures = [made for made in outcomes if isinstance(made, GenerationError)]
+            quota = next((failure for failure in failures if failure.reason == "quota"), None)
+            videos: list[bytes] = []
+            for number, made in enumerate(outcomes):
+                if isinstance(made, bytes):
+                    (folder / f"video-{number}.mp4").write_bytes(made)
+                    videos.append(made)
+            if not self._still(job_id, "image_ready"):
+                return
             if not videos:
-                raise first_failure or GenerationError("video")
+                raise quota or (failures[0] if failures else GenerationError("video"))
             # The quality gate (#225) keeps the best candidate, trimmed and on white.
             checked = run_step(
                 lambda: gate(videos, picture, job.hazard), "video_gate", self.timeout
