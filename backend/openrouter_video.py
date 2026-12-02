@@ -159,7 +159,9 @@ def _checked(status: int, raw: bytes) -> dict[str, Any]:
             "quota", "OpenRouter's credit for videos is used up: add credit, then try again."
         )
     if status == 401 or status == 403:
-        raise GenerationError("video_unset", "OpenRouter refused the server's key.")
+        raise GenerationError(
+            "video_unset", f"OpenRouter refused the video: {message or 'the key is not accepted'}."
+        )
     if status == 429:
         raise GenerationError("video", "OpenRouter is limiting requests right now. Try again.")
     raise GenerationError(
