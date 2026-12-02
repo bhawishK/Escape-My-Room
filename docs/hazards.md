@@ -59,6 +59,10 @@ new object (words) ─► Z-Image picture ────────────�
 | `ESCAPE_ROOM_HAZARD_VIDEO_SPACE` | `zerogpu-aoti/wan2-2-fp8da-aoti-faster` | The Wan 2.2 Space |
 | `ESCAPE_ROOM_HAZARD_VIDEO_CANDIDATES` | `2` | Videos per hazard (1–4); each uses quota |
 | `ESCAPE_ROOM_HAZARD_VIDEO` | (the Space) | `openrouter` makes the videos on OpenRouter |
+| `ESCAPE_ROOM_HAZARD_PICTURE` | (the splat) | `openrouter` pictures room objects from their filmed frames and lines fires up through the filming cameras (#313) |
+| `ESCAPE_ROOM_OPENROUTER_VISION_MODEL` | `qwen/qwen3.8-flash` | Finds the object in the frames |
+| `ESCAPE_ROOM_OPENROUTER_PICTURE_MODEL` | `qwen/qwen-image-3` | Isolates the object |
+| `ESCAPE_ROOM_OPENROUTER_BUDGET_USD` | (no limit) | Stops paid hazard calls before they pass this in all; counted in `data/openrouter-spend.json`. The key's own credit limit is the hard stop |
 | `ESCAPE_ROOM_OPENROUTER_VIDEO_MODEL` | `alibaba/wan-3.0` | OpenRouter's image-to-video model |
 | `ESCAPE_ROOM_OPENROUTER_VIDEO_RESOLUTION` | `480p` | Its resolution |
 | `ESCAPE_ROOM_OPENROUTER_VIDEO_SECONDS` | `3` | Its length |

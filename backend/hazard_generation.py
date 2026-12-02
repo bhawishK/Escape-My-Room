@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
+import numpy as np
 from pydantic import BaseModel, Field, model_serializer, model_validator
 
 from backend.furniture_generation import (
@@ -132,6 +133,12 @@ class RoomPicture:
     png: bytes
     box: Box
     facing: tuple[float, float]
+    # Lines the 3D frames up with the object as filmed, and checks it (#313); without it they
+    # are placed by the box.
+    align: (
+        Callable[[list[dict[str, np.ndarray]]], tuple[list[dict[str, np.ndarray]], Placement]]
+        | None
+    ) = None
 
 
 # What every hazard video is also asked for (#224): the 4D step needs a still camera, the same
@@ -345,12 +352,13 @@ class HazardGeneration:
         folder = self.root / "jobs" / job_id
         folder.mkdir(parents=True, exist_ok=True)
         target = job.target
+        align = None
         try:
             if target.entity is not None:
                 entity = target.entity
                 pictured = run_step(lambda: self.room_picture(entity), "room_picture", self.timeout)
                 picture, box, facing, hide = pictured.png, pictured.box, pictured.facing, entity
-                name = self.object_name(entity)
+                name, align = self.object_name(entity), pictured.align
             else:
                 description = target.description or ""
                 picture = run_step(lambda: generator.image(description), "image", self.timeout)
@@ -438,7 +446,11 @@ class HazardGeneration:
                 except (ValueError, StopIteration) as exc:
                     raise GenerationError("animate") from exc
                 scores = check(splats, read_frames(video))
-                placement = place_frames(splats, box, facing, hide)
+                if align is not None:
+                    lined_up = align
+                    splats, placement = run_step(lambda: lined_up(splats), "animate", self.timeout)
+                else:
+                    placement = place_frames(splats, box, facing, hide)
                 frames = [to_spz(prune(splat)) for splat in splats]
             except GenerationError as exc:
                 # A new object without its 3D animation still has its body (#233): it stands

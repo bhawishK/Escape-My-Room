@@ -38,6 +38,7 @@ from backend.delivery import Outbox
 from backend.drill_prompt import DrillPrompts, NotUnderstood
 from backend.env_file import load_env_file
 from backend.errors import Refusal
+from backend.filmed_object import aligner, film_object, filmed_cameras
 from backend.filming_check import CheckRequest, FilmingChecks
 from backend.furniture import Catalogue, CatalogueItem
 from backend.furniture_generation import (
@@ -58,6 +59,7 @@ from backend.hazard_generation import (
 from backend.hazard_placement import Box
 from backend.live_room import LiveRoomError, LiveRooms
 from backend.openrouter import ProviderFailure
+from backend.openrouter_picture import pictures_from_environment
 from backend.physics import PhysicsWorker
 from backend.preparation import (
     RECONSTRUCTION_FOLDER,
@@ -326,10 +328,33 @@ def create_app(
         entity = next((e for e in room.entities if e.id == entity_id), None)
         return (entity.label if entity else entity_id.replace("_", " ")).lower()
 
+    pictures = pictures_from_environment()
+
+    def filmed_picture(entity_id: str) -> RoomPicture | None:
+        """The object from the filmed frames, lined up through their cameras (#313); None where
+        that isn't set up or the live room keeps no filming."""
+        live = live_rooms.live
+        if pictures is None or live is None or live.job_id is None:
+            return None
+        source = data / "jobs" / live.job_id / "reconstruction"
+        placement = room.splat_placement
+        if placement is None or not (source / "work" / "colmap" / "undistorted").is_dir():
+            return None
+        entity = next(e for e in room.entities if e.id == entity_id)
+        name = object_name(entity_id)
+        filmed = film_object(filmed_cameras(source, placement), entity, name, pictures)
+        towards = filmed.camera.centre - np.array([filmed.box.x, filmed.box.y, filmed.box.z])
+        length = math.hypot(towards[0], towards[2]) or 1.0
+        facing = (float(towards[0] / length), float(towards[2] / length))
+        return RoomPicture(filmed.png, filmed.box, facing, aligner(filmed, name, entity_id))
+
     def room_picture(entity_id: str) -> RoomPicture:
         """An object in the live room, cut from its own splat (#223), or why it can't be; with
         its box and the side it was pictured from, to place its hazard (#228)."""
         try:
+            filmed = filmed_picture(entity_id)
+            if filmed is not None:
+                return filmed
             pictured = object_picture(live_rooms.directory, room.entities, entity_id)
             entity = next(e for e in room.entities if e.id == entity_id)
             eye, middle = pictured.view.position, pictured.view.look_at

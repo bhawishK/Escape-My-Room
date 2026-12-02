@@ -362,10 +362,13 @@ def generator_from_environment() -> Generator | None:
         videos = None
         # Hazard videos from OpenRouter (#307) rather than the Space's daily GPU quota.
         if os.environ.get("ESCAPE_ROOM_HAZARD_VIDEO") == "openrouter":
+            from backend.openrouter_spend import Spending
             from backend.openrouter_video import OpenRouterVideo, VideoSettings
 
             videos = OpenRouterVideo(
-                os.environ.get("OPENROUTER_API_KEY"), VideoSettings.from_environment()
+                os.environ.get("OPENROUTER_API_KEY"),
+                VideoSettings.from_environment(),
+                spending=Spending.from_environment(),
             ).video
         return HuggingFaceGenerator(os.environ.get("HF_TOKEN") or None, videos=videos)
     if chosen == "fixture":

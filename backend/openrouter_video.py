@@ -21,12 +21,18 @@ from dataclasses import dataclass
 from typing import Any, cast
 
 from backend.furniture_generation import GenerationError
+from backend.openrouter_spend import Spending
 
 DEFAULT_URL = "https://openrouter.ai/api/v1"
 DEFAULT_MODEL = "alibaba/wan-3.0"
 # A video that hasn't ended by then is given up on (the job's own step timeout may be shorter).
 MAX_WAIT_SECONDS = 540.0
 ENDED = ("completed", "failed", "cancelled", "expired")
+
+# Models that take no seed.
+SEEDLESS = ("x-ai/",)
+# What a video is counted as before its cost is known, in USD.
+VIDEO_ESTIMATE = 0.16
 
 # (method, url, JSON body or None) -> (HTTP status, response bytes).
 type Send = Callable[[str, str, dict[str, Any] | None], tuple[int, bytes]]
@@ -53,6 +59,24 @@ class VideoSettings:
         )
 
 
+def sender(api_key: str | None) -> Send:
+    """Sends a request to OpenRouter with the key; an error status is returned, not raised."""
+
+    def send(method: str, url: str, body: dict[str, Any] | None) -> tuple[int, bytes]:
+        data = None if body is None else json.dumps(body).encode()
+        request = urllib.request.Request(url, data=data, method=method)
+        request.add_header("Authorization", f"Bearer {api_key}")
+        if data is not None:
+            request.add_header("Content-Type", "application/json")
+        try:
+            with urllib.request.urlopen(request, timeout=180) as response:  # noqa: S310 - https host
+                return response.status, response.read()
+        except urllib.error.HTTPError as exc:
+            return exc.code, exc.read()
+
+    return send
+
+
 class OpenRouterVideo:
     """`video(picture, prompt, seed)` as the generators have it, made on OpenRouter."""
 
@@ -63,24 +87,14 @@ class OpenRouterVideo:
         send: Send | None = None,
         url: str = DEFAULT_URL,
         sleep: Callable[[float], None] = time.sleep,
+        spending: Spending | None = None,
     ) -> None:
         self.api_key = api_key
         self.settings = settings or VideoSettings()
-        self.send = send or self._send
+        self.send = send or sender(api_key)
         self.url = url.rstrip("/")
         self.sleep = sleep
-
-    def _send(self, method: str, url: str, body: dict[str, Any] | None) -> tuple[int, bytes]:
-        data = None if body is None else json.dumps(body).encode()
-        request = urllib.request.Request(url, data=data, method=method)
-        request.add_header("Authorization", f"Bearer {self.api_key}")
-        if data is not None:
-            request.add_header("Content-Type", "application/json")
-        try:
-            with urllib.request.urlopen(request, timeout=120) as response:  # noqa: S310 - fixed https host
-                return response.status, response.read()
-        except urllib.error.HTTPError as exc:
-            return exc.code, exc.read()
+        self.spending = spending or Spending()
 
     def video(self, picture: bytes, prompt: str, seed: int = 7) -> bytes:
         if not self.api_key:
@@ -94,14 +108,21 @@ class OpenRouterVideo:
             "duration": self.settings.duration,
             "resolution": self.settings.resolution,
             "aspect_ratio": self.settings.aspect_ratio,
-            "seed": seed,
             "generate_audio": False,
             "frame_images": [
                 {"type": "image_url", "image_url": {"url": first}, "frame_type": "first_frame"}
             ],
         }
+        if not self.settings.model.startswith(SEEDLESS):
+            body["seed"] = seed
+        number = self.spending.reserve(f"video {self.settings.model}", VIDEO_ESTIMATE)
         status, raw = self.send("POST", f"{self.url}/videos", body)
-        job = _checked(status, raw)
+        try:
+            job = _checked(status, raw)
+        except GenerationError:
+            # A refused request isn't billed.
+            self.spending.settle(number, 0.0)
+            raise
         job_id = str(job.get("id") or "")
         if not job_id:
             raise GenerationError("video")
@@ -112,6 +133,9 @@ class OpenRouterVideo:
             self.sleep(self.settings.poll_seconds)
             waited += self.settings.poll_seconds
             job = _checked(*self.send("GET", f"{self.url}/videos/{job_id}", None))
+        usage = job.get("usage")
+        cost = cast(dict[str, Any], usage).get("cost") if isinstance(usage, dict) else None
+        self.spending.settle(number, float(cost) if cost is not None else None)
         if job.get("status") != "completed":
             raise GenerationError("video", _failed_message(job))
         status, video = self.send("GET", f"{self.url}/videos/{job_id}/content?index=0", None)
