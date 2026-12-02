@@ -34,6 +34,7 @@ SOLID = {
 }  # fmt: skip
 LINE = re.compile(r"^(\w+)=(\w+)\((.*)\)$")
 MIN_OPACITY = 0.1
+PLACE_FILE = "layout-place.json"
 MARGIN = 0.5
 # SpatialLM reads only the filmed room (#303): a phone video's splat also has floaters and
 # background tens of metres away, which SpatialLM reads as a huge room (and which make its input
@@ -48,9 +49,8 @@ CEILING = 3.0
 # and all, and can see a room twice the size, or walls starting a metre under the floor (seen on
 # room 10's raw splat). Its walls must be this high, start this near the floor, and fit inside the
 # floor the room builder found, give or take this much.
-# Up to 3.4 m: room heights come from assuming the phone was held 1.4 m up, so a 2.9 m living
-# room can read as 3.3 m (#303: room v13, 3.28 m).
-WALL_HEIGHTS = (2.2, 3.4)
+# Room v13's 3.28 m (#303) was a wrong floor, not a tall room (#311).
+WALL_HEIGHTS = (2.2, 3.2)
 WALL_BASE = 0.15
 FLOOR_SLACK = 0.5
 # Without plausible walls, a piece of furniture is kept only if its bottom is this near the floor
@@ -142,16 +142,72 @@ def run_spatiallm(points: Path, out: Path, folder: Path | None = None) -> None:
     environment |= {"HF_HUB_OFFLINE": "1", "HF_HUB_DISABLE_IMPLICIT_TOKEN": "1"}
     # Less fragmented GPU memory: on the 8 GB card a large room fell 30 MB short without it (#303).
     environment["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
+    # Written beside the old layout and swapped in, so a failed run never passes for a new one.
+    made = out.with_name(out.name + ".new")
+    made.unlink(missing_ok=True)
     command = [
         str(python), "inference.py", "--point_cloud", str(points.resolve()),
-        "--output", str(out.resolve()), "--model_path", SPATIALLM_MODEL,
+        "--output", str(made.resolve()), "--model_path", SPATIALLM_MODEL,
         "--seed", str(SPATIALLM_SEED),
     ]  # fmt: skip
     done = subprocess.run(
         command, cwd=folder, env=environment, capture_output=True, text=True, timeout=900
     )
-    if done.returncode != 0 or not out.is_file():
+    if done.returncode != 0 or not made.is_file():
         raise LayoutUnavailable("SpatialLM failed: " + failure(done.stderr or done.stdout))
+    made.replace(out)
+
+
+def make_layout(reconstruction: Path, work: Path) -> dict[str, Any]:
+    """`layout.txt` for a reconstruction, with the placement it was measured in beside it, so a
+    later placement (another floor, #311) is seen to need a new one. LayoutUnavailable if
+    SpatialLM can't; a failed run is tried once more on less of the room (#305)."""
+    from backend.live_room import build_room
+    from backend.reconstruction.splat import read_ply
+
+    report = json.loads((reconstruction / "report.json").read_text(encoding="utf-8"))
+    place = build_room().placement(reconstruction / "room.ply", report.get("cameras", []))
+    where = (place["rotation"], place["scale"], (0.0, place["lift"], 0.0))
+    visible, colours = visible_points(read_ply(reconstruction / "room.ply"), *where)
+    cameras = np.array([c["position"] for c in report.get("cameras", [])], dtype=float)
+    walk = placed_points(cameras.reshape(-1, 3), *where)
+    cloud, out = work / "layout-points.ply", reconstruction / "layout.txt"
+    count = write_points(cloud, *filmed_room(visible, colours, walk))
+    first_try: str | None = None
+    try:
+        run_spatiallm(cloud, out)
+    except LayoutUnavailable as exc:
+        if "isn't installed" in str(exc) or len(walk) == 0:
+            raise
+        first_try = str(exc)
+        count = write_points(cloud, *filmed_room(visible, colours, walk, RETRY_REACH))
+        run_spatiallm(cloud, out)
+    (reconstruction / PLACE_FILE).write_text(json.dumps(placed_by(place)), encoding="utf-8")
+    lines = out.read_text(encoding="utf-8").splitlines()
+    return {
+        "layout": out.name,
+        **({"first_try": first_try} if first_try else {}),
+        "points": count,
+        "walls": sum("=Wall(" in line for line in lines),
+        "objects": sum("=Bbox(" in line for line in lines),
+    }
+
+
+def placed_by(place: dict[str, Any]) -> list[float]:
+    """A placement as numbers to compare."""
+    return [round(float(v), 4) for v in (*place["rotation"], place["scale"], place["lift"])]
+
+
+def layout_is_current(reconstruction: Path, place: dict[str, Any]) -> bool:
+    """Whether the reconstruction's layout was measured in this placement."""
+    try:
+        made_in = json.loads((reconstruction / PLACE_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    now = placed_by(place)
+    return (reconstruction / "layout.txt").is_file() and bool(
+        len(made_in) == len(now) and np.allclose(made_in, now, atol=1e-3)
+    )
 
 
 def failure(output: str) -> str:

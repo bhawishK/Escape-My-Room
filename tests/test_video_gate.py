@@ -139,3 +139,24 @@ def test_a_hazard_that_is_not_fire_is_not_looked_for_as_flames():
     result = gate([video("bed2-no-fire")], picture("bed2"), "is flooded")
     assert result.candidates[0]["passed"] is True
     assert result.candidates[0]["flames"] is None
+
+
+def test_a_faster_video_is_read_at_the_rate_it_is_played():
+    """#311: OpenRouter's videos are 30 fps; kept frame for frame they played in slow motion."""
+    frames = [np.full((64, 64, 3), 2 * number, np.uint8) for number in range(90)]
+    read = read_frames(write_video(frames, 30))
+    assert len(read) == 48
+    # Evenly through the video, and to its end.
+    assert read[24].mean() == pytest.approx(frames[45].mean(), abs=4)
+    assert read[-1].mean() > frames[85].mean()
+
+
+def test_a_smeared_candidate_is_not_chosen_over_a_sharp_one():
+    """#311: likeness to a smeared picture chose the smear."""
+    sharp = read_frames(video("strip-fire"))
+    smeared = [cv2.GaussianBlur(frame, (0, 0), 6) for frame in sharp]
+    blurred_picture = cv2.imencode(".png", smeared[0][..., ::-1])[1].tobytes()
+    result = gate([write_video(smeared), video("strip-fire")], blurred_picture)
+    assert all(candidate["passed"] for candidate in result.candidates)
+    assert result.candidates[0]["likeness"] > result.candidates[1]["likeness"]
+    assert result.chosen == 1

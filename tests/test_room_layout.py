@@ -290,3 +290,50 @@ def test_a_failed_spatiallm_is_tried_once_more_on_less_of_the_room(tmp_path, mon
     assert "out of memory" in report["first_try"] and report["objects"] == 2
     first, second = (int(n) for n in (folder / "runs.txt").read_text().split())
     assert second < first
+
+
+def test_a_layout_of_another_placement_is_made_again_when_the_room_is_built(tmp_path, monkeypatch):
+    """#311: a layout measured against a wrong floor must not outlive it."""
+    folder = tmp_path / "spatiallm"
+    folder.mkdir()
+    writes = "open(args[args.index('--output') + 1], 'w').write(" + repr(LAYOUT) + ")\n"
+    (folder / "inference.py").write_text(
+        "import sys\nargs = sys.argv[1:]\nopen('runs.txt', 'a').write('x')\n" + writes,
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("ESCAPE_ROOM_SPATIALLM_DIR", str(folder))
+    monkeypatch.setenv("ESCAPE_ROOM_SPATIALLM_PYTHON", sys.executable)
+    source = reconstruction(tmp_path, LAYOUT.replace("bed", "sofa"))
+    (source / "layout-place.json").write_text("[0, 0, 0, 1, 1.7, -1.0]", encoding="utf-8")
+    rooms = LiveRooms(tmp_path / "data", SPLAT_ROOM)
+    loaded, _ = rooms.build("job_mn", source, 13)
+    assert [e.id for e in loaded.entities if e.id.startswith("layout_")] == ["layout_bed_1"]
+    # Now it's of this placement, and isn't made again.
+    rooms.build("job_mn", source, 14)
+    assert (folder / "runs.txt").read_text() == "x"
+
+
+def test_a_layout_known_to_be_of_another_placement_is_never_used(tmp_path, monkeypatch):
+    monkeypatch.setenv("ESCAPE_ROOM_SPATIALLM_DIR", str(tmp_path / "none"))
+    source = reconstruction(tmp_path)
+    (source / "layout-place.json").write_text("[0, 0, 0, 1, 1.7, -1.0]", encoding="utf-8")
+    loaded, _ = LiveRooms(tmp_path / "data", SPLAT_ROOM).build("job_op", source, 15)
+    assert not any(e.id.startswith("layout_") for e in loaded.entities)
+
+
+def test_the_levelled_floor_is_taken_over_more_crowded_furniture():
+    """#311: room v13's most crowded height, 0.58, was furniture; its floor, at 0, had 60% as many
+    splats."""
+    from backend.live_room import build_room
+
+    module = build_room()
+    walk = [(x / 5, 1.4, 0.0) for x in range(11)]
+    floor = [(x / 100, 0.0, 0.5) for x in range(60)]
+    tops = [(x / 100, 0.58, 0.5) for x in range(100)]
+    assert module.right_floor(floor + tops, walk, 0.58) == 0.0
+    # A levelled floor hardly seen, or far from the walk, is no evidence.
+    assert module.right_floor(floor[:20] + tops, walk, 0.58) == 0.58
+    away = [(x + 20, y, z) for x, y, z in floor]
+    assert module.right_floor(away + tops, walk, 0.58) == 0.58
+    # A floor the builder found at or below the levelled one is kept (rooms v8 and v11).
+    assert module.right_floor(floor + tops, walk, -0.27) == -0.27
