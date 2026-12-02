@@ -81,8 +81,8 @@ def bounds(mask: np.ndarray) -> tuple[float, float, float, float]:
 class FakePictures:
     """Finds the dark sofa; keeps the crop as it is (the frame is already on white)."""
 
-    def __init__(self, moved: int = 0, blind: bool = False) -> None:
-        self.moved, self.blind, self.isolated = moved, blind, 0
+    def __init__(self, moved: int = 0, blind: bool = False, mirrors: int = 0) -> None:
+        self.moved, self.blind, self.mirrors, self.isolated = moved, blind, mirrors, 0
 
     def find(self, frame: bytes, name: str) -> list[tuple[float, float, float, float]]:
         assert name == "sofa"
@@ -95,6 +95,8 @@ class FakePictures:
         self.isolated += 1
         image = cv2.imdecode(np.frombuffer(crop, np.uint8), cv2.IMREAD_COLOR)
         image = np.roll(image, self.moved, axis=1)
+        if self.isolated <= self.mirrors:
+            image = image[:, ::-1]
         return cv2.imencode(".png", image)[1].tobytes()
 
 
@@ -159,7 +161,14 @@ def test_an_isolated_object_that_moved_is_tried_on_another_frame_then_refused(ca
     pictures = FakePictures(moved=CROP_SIDE // 2)
     with pytest.raises(GenerationError):
         film_object(cameras, SOFA, "sofa", pictures)
-    assert pictures.isolated == 2
+    assert pictures.isolated == 3
+
+
+def test_a_mirrored_object_is_noticed_and_another_frame_used(cameras):
+    """Seen live: the image model gave the sofa's mirror image, its outline in the same place."""
+    pictures = FakePictures(mirrors=1)
+    filmed = film_object(cameras, SOFA, "sofa", pictures)
+    assert pictures.isolated == 2 and len(filmed.others) == 2
 
 
 def test_the_frames_are_lined_up_with_the_object_tilt_and_all(cameras):

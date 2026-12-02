@@ -1,9 +1,10 @@
 """A spending limit for the paid OpenRouter calls a hazard makes (#313).
 
 Each call reserves its estimate before it is sent and is settled at the cost OpenRouter reports,
-in a file that outlasts a restart. With ESCAPE_ROOM_OPENROUTER_BUDGET_USD set, a call that would
-pass it is refused (the "quota" failure) instead of sent. It counts only these calls, and a call
-may cost more than its estimate: the key's own credit limit on OpenRouter is the hard stop.
+in a file that outlasts a restart. A call that would pass the limit
+(ESCAPE_ROOM_OPENROUTER_BUDGET_USD, $1 unless set, as on the server's key) is refused (the "quota"
+failure) instead of sent. It counts only these calls, and a call may cost more than its estimate:
+the key's own credit limit on OpenRouter is the hard stop.
 """
 
 import json
@@ -15,6 +16,7 @@ from typing import Any, cast
 
 from backend.furniture_generation import GenerationError
 
+DEFAULT_LIMIT = 1.0
 LOG = logging.getLogger(__name__)
 
 
@@ -33,7 +35,7 @@ class Spending:
         limit = os.environ.get("ESCAPE_ROOM_OPENROUTER_BUDGET_USD")
         repository = Path(__file__).resolve().parents[1]
         data = Path(os.environ.get("ESCAPE_ROOM_DATA_DIR") or repository / "data")
-        return cls(data / "openrouter-spend.json", float(limit) if limit else None)
+        return cls(data / "openrouter-spend.json", float(limit) if limit else DEFAULT_LIMIT)
 
     @property
     def spent(self) -> float:

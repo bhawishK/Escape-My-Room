@@ -29,9 +29,9 @@ FIND = (
 )
 ISOLATE = (
     "Keep only the main {name} in the middle of this photo, exactly as it is: the same shape, "
-    "colour, material, position, size and viewing angle. Remove everything else and complete any "
-    "part of the {name} hidden by something. Plain pure white background, no shadow, the whole "
-    "{name} visible, photo-realistic."
+    "colour, material, position, size and viewing angle. Do not mirror or turn it. Remove "
+    "everything else and complete any part of the {name} hidden by something. Plain pure white "
+    "background, no shadow, the whole {name} visible, photo-realistic."
 )
 
 # x1, y1, x2, y2 as shares of the image.

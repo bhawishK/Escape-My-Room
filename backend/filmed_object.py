@@ -39,6 +39,10 @@ CROP_FRAMING = 1.35
 CROP_SIDE = 1024
 # The isolated object must still be where it was in the crop.
 MIN_KEPT = 0.6
+# And look as it did there, edge for edge: the sofa kept as it was 0.83, mirrored 0.26.
+MIN_ALIKE = 0.55
+ALIKE_SIDE = 160
+ALIKE_SHIFT = 6
 WHITE = 238
 # The video's picture: the object this share of it, its foot this far down: room above for flames.
 PICTURE_SIDE = 768
@@ -233,7 +237,7 @@ def film_object(
         )
     # Whole in the frame before cut off by its edge.
     seen.sort(key=lambda view: _touches_edge(*view))
-    for number, (camera, box) in enumerate(seen[:2]):
+    for number, (camera, box) in enumerate(seen):
         image = cv2.imread(str(camera.path))
         if image is None:
             continue
@@ -260,6 +264,10 @@ def film_object(
                 "The isolated %s moved in %s (%.2f)", name, camera.name, overlap(shape, box)
             )
             continue
+        same = alike(drawn, crop, mask)
+        if same < MIN_ALIKE:
+            LOG.warning("The isolated %s isn't as filmed in %s (%.2f)", name, camera.name, same)
+            continue
         others = [view for n, view in enumerate(seen) if n != number]
         return FilmedObject(
             video_picture(drawn, mask), box_of(entity), camera, mask, square, others
@@ -270,7 +278,7 @@ def film_object(
 
 
 def _touches_edge(camera: FilmedCamera, box: Pixels) -> bool:
-    edge = 0.01 * camera.width
+    edge = 0.03 * camera.width
     return (
         box[0] < edge
         or box[1] < edge
@@ -294,6 +302,32 @@ def square_crop(image: np.ndarray, box: Pixels) -> tuple[np.ndarray, tuple[float
     x0, y0, x1, y1 = max(0, x), max(0, y), min(w, x + side), min(h, y + side)
     out[y0 - y : y1 - y, x0 - x : x1 - x] = image[y0:y1, x0:x1]
     return out, (float(x), float(y), float(side))
+
+
+def alike(drawn: np.ndarray, crop: np.ndarray, mask: np.ndarray) -> float:
+    """How well the isolated object's edges follow the filmed ones, in strength and direction,
+    give or take a small shift: 1 the same, near 0 unrelated (a mirrored or turned object)."""
+    side = (ALIKE_SIDE, ALIKE_SIDE)
+
+    def edges(image: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        grey = cv2.resize(
+            cv2.cvtColor(image, cv2.COLOR_BGR2GRAY), side, interpolation=cv2.INTER_AREA
+        )
+        soft = cv2.GaussianBlur(grey.astype(np.float32), (0, 0), 2)
+        return cv2.Sobel(soft, cv2.CV_32F, 1, 0), cv2.Sobel(soft, cv2.CV_32F, 0, 1)
+
+    inside = cv2.erode(cv2.resize(mask.astype(np.uint8), side), np.ones((7, 7), np.uint8))
+    ax, ay = edges(drawn)
+    bx, by = edges(crop)
+    best = 0.0
+    for dx in range(-ALIKE_SHIFT, ALIKE_SHIFT + 1, 2):
+        for dy in range(-ALIKE_SHIFT, ALIKE_SHIFT + 1, 2):
+            k = np.roll(inside, (dy, dx), axis=(0, 1)) > 0
+            sx, sy = np.roll(ax, (dy, dx), axis=(0, 1))[k], np.roll(ay, (dy, dx), axis=(0, 1))[k]
+            fx, fy = bx[k], by[k]
+            norm = math.sqrt(float((sx**2 + sy**2).sum() * (fx**2 + fy**2).sum()) + 1e-9)
+            best = max(best, float((sx * fx + sy * fy).sum()) / norm)
+    return best
 
 
 def object_mask(drawn: np.ndarray) -> np.ndarray | None:

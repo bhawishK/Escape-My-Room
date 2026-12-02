@@ -21,7 +21,8 @@ class FakeApi:
 
 
 def test_the_object_is_found_by_the_vision_model():
-    text = '```json\n[{"label": "sofa", "bbox_2d": [100, 200, 500, 800]}, {"bbox_2d": [9, 9, 1, 1]}]```'
+    items = '[{"label": "sofa", "bbox_2d": [100, 200, 500, 800]}, {"bbox_2d": [9, 9, 1, 1]}]'
+    text = "```json " + items + "```"
     answer = {"choices": [{"message": {"content": text}}], "usage": {"cost": 0.0003}}
     api, spending = FakeApi(answer), Spending()
     made = OpenRouterPictures("key", PictureSettings("v/model", "p/model"), spending, api)
