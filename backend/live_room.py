@@ -14,6 +14,8 @@ import importlib.util
 import json
 import logging
 import shutil
+import subprocess
+import tempfile
 from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
@@ -25,7 +27,14 @@ from backend.errors import Refusal
 from backend.prepared_room import LoadedRoom, PreparedRoomError, load_prepared_room
 from backend.protocol import WireModel
 from backend.records import now, write_json
-from backend.room_layout import apply_layout, room_points
+from backend.room_layout import (
+    PLACE_FILE,
+    LayoutUnavailable,
+    apply_layout,
+    layout_is_current,
+    make_layout,
+    room_points,
+)
 
 
 class LiveRoomError(Refusal):
@@ -110,10 +119,11 @@ class LiveRooms:
             if (reconstruction / "vps").is_dir():
                 # The positioning map (#133), in the splat's frame like the splat itself.
                 shutil.copytree(reconstruction / "vps", out / "vps")
-            if (reconstruction / "layout.txt").is_file():
-                # SpatialLM's layout (#270): furniture, the floor to the walls, and the walls
-                # and doors the dollhouse draws (#269).
-                lay_out(out, (reconstruction / "layout.txt").read_text(encoding="utf-8"))
+            # SpatialLM's layout (#270): furniture, the floor to the walls, and the walls
+            # and doors the dollhouse draws (#269).
+            layout = current_layout(reconstruction)
+            if layout is not None:
+                lay_out(out, layout)
             return load_prepared_room(out), out
         except (PreparedRoomError, SystemExit, OSError, ValueError) as exc:
             shutil.rmtree(out, ignore_errors=True)
@@ -186,6 +196,25 @@ def json_object(path: Path) -> dict[str, Any]:
 
 
 LOG = logging.getLogger(__name__)
+
+
+def current_layout(reconstruction: Path) -> str | None:
+    """The reconstruction's layout, made again if it was measured in another placement or its
+    stage failed (#311). Where SpatialLM isn't installed, a layout of unknown placement is used;
+    one known to be of another placement never is."""
+    path = reconstruction / "layout.txt"
+    cameras = json_object(reconstruction / "report.json").get("cameras", [])
+    place = build_room().placement(reconstruction / "room.ply", cameras)
+    if not layout_is_current(reconstruction, place):
+        try:
+            with tempfile.TemporaryDirectory(prefix="layout-") as work:
+                make_layout(reconstruction, Path(work))
+        except (LayoutUnavailable, subprocess.TimeoutExpired) as exc:
+            unknown = path.is_file() and not (reconstruction / PLACE_FILE).is_file()
+            if not (unknown and "isn't installed" in str(exc)):
+                LOG.warning("No layout for %s: %s", reconstruction.parent.name, exc)
+                return None
+    return path.read_text(encoding="utf-8")
 
 
 def lay_out(room: Path, layout_text: str) -> None:

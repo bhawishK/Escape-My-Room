@@ -126,13 +126,39 @@ def floor_height(heights: list[float], camera: float) -> float:
     return near[len(near) // 2]
 
 
+# The levelled floor (y = 0) is taken over a higher one the builder found (#311) when the builder's
+# is this far above it and the levelled one has this share of its splats, near the walk.
+FLOOR_ABOVE = 0.15
+FLOOR_SUPPORT = 0.4
+FLOOR_BAND = 0.08
+NEAR_WALK = 1.5
+
+
+def right_floor(points: list[Vector], walk: list[Vector], found: float) -> float:
+    """The floor the builder found, unless it is furniture: the reconstruction levels the splat
+    with its floor at y = 0, and where tops of furniture are more crowded than the floor, the most
+    crowded height is one of them (#311: room v13's 0.58, which scaled the room 1.7 times)."""
+    if found <= FLOOR_ABOVE:
+        return found
+    low_x, high_x = min(p[0] for p in walk) - NEAR_WALK, max(p[0] for p in walk) + NEAR_WALK
+    low_z, high_z = min(p[2] for p in walk) - NEAR_WALK, max(p[2] for p in walk) + NEAR_WALK
+    near = [p[1] for p in points if low_x <= p[0] <= high_x and low_z <= p[2] <= high_z]
+    at_found = sum(abs(y - found) < FLOOR_BAND for y in near)
+    levelled = [y for y in near if abs(y) < FLOOR_BAND]
+    if not levelled or len(levelled) < FLOOR_SUPPORT * at_found:
+        return found
+    return sorted(levelled)[len(levelled) // 2]
+
+
 def placement(splat: Path, cameras: list[dict]) -> dict[str, Any]:
     """Level by the walk, put the floor at y = 0, and scale so the phone was held 1.4 m up."""
     if not cameras:
         return {"rotation": IDENTITY, "scale": 1.0, "lift": 0.0, "tilt": 0.0, "source": None}
     turn, tilt = level_from_walk([tuple(c["position"]) for c in cameras])
-    camera = sum(rotate(turn, tuple(c["position"]))[1] for c in cameras) / len(cameras)
-    floor = floor_height([rotate(turn, p)[1] for p in visible_splats(splat)], camera)
+    walk = [rotate(turn, tuple(c["position"])) for c in cameras]
+    camera = sum(p[1] for p in walk) / len(walk)
+    points = [rotate(turn, p) for p in visible_splats(splat)]
+    floor = right_floor(points, walk, floor_height([p[1] for p in points], camera))
     if camera - floor <= 0.2:
         return {"rotation": turn, "scale": 1.0, "lift": 0.0, "tilt": tilt, "source": None}
     scale = CAMERA_HEIGHT / (camera - floor)

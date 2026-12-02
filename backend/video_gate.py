@@ -11,7 +11,8 @@ whitened by hand; this does it from measures set on real Wan videos:
 - Still camera: on a plain background, the object's footing (its bottom edge, and the middle of its
   lowest part) stays put while flames and smoke move above it. If it moves more than 12% of the
   frame after the trim, the camera moved: a 3 px a frame pan reaches 21%, the burning beds 9%.
-- Choice: of the candidates that pass, the one whose first kept frame looks most like the input
+- Choice: of the candidates that pass, those much blurrier than the sharpest are dropped (#311: a
+  smeared picture stays a smear), then the one whose first kept frame looks most like the input
   picture.
 - On white: the background is fitted as a smooth surface and anything standing out from it is the
   object (flames and smoke included); the rest becomes pure white, the object centred in a square.
@@ -51,6 +52,10 @@ FIRE_WORDS = re.compile(r"fire|flame|burn|blaz|ignit|alight", re.IGNORECASE)
 FLAME_HUE = (3, 30)
 FLAME_SATURATION = 70
 FLAME_VALUE = 200
+# A candidate less than this share as sharp as the sharpest is dropped (#311). Measured on the
+# sofa of room v14: a smear 23, a clean sofa 138 or more.
+MIN_SHARPNESS_SHARE = 0.5
+SHARPNESS_SIDE = 512
 
 
 @dataclass
@@ -61,11 +66,13 @@ class GateResult:
 
 
 def read_frames(data: bytes) -> list[np.ndarray]:
-    """An MP4's frames, as RGB arrays."""
+    """An MP4's frames, as RGB arrays, thinned to FRAMES_PER_SECOND if it has more a second: they
+    are written back, and played, at that rate (#311)."""
     with tempfile.TemporaryDirectory(prefix="gate-") as folder:
         path = Path(folder) / "in.mp4"
         path.write_bytes(data)
         capture = cv2.VideoCapture(str(path))
+        rate = float(capture.get(cv2.CAP_PROP_FPS))
         frames: list[np.ndarray] = []
         while True:
             ok, frame = capture.read()
@@ -73,7 +80,10 @@ def read_frames(data: bytes) -> list[np.ndarray]:
                 break
             frames.append(np.ascontiguousarray(frame[..., ::-1]))
         capture.release()
-    return frames
+    if rate <= FRAMES_PER_SECOND * 1.05:
+        return frames
+    count = max(1, round(len(frames) * FRAMES_PER_SECOND / rate))
+    return [frames[min(len(frames) - 1, int(n * rate / FRAMES_PER_SECOND))] for n in range(count)]
 
 
 def write_video(frames: list[np.ndarray], frames_per_second: int = FRAMES_PER_SECOND) -> bytes:
@@ -184,6 +194,20 @@ def likeness(frame: np.ndarray, picture: np.ndarray) -> float:
     return float(a @ b / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-9))
 
 
+def sharpness(frame: np.ndarray) -> float:
+    """How much fine detail the object has, inside its edges: the variance of its Laplacian."""
+    body = _object(frame)
+    if body is None:
+        return 0.0
+    inner = cv2.erode(body.astype(np.uint8), np.ones((5, 5), np.uint8))
+    side = (SHARPNESS_SIDE, SHARPNESS_SIDE)
+    inside = cv2.resize(inner, side, interpolation=cv2.INTER_NEAREST) > 0
+    if not inside.any():
+        return 0.0
+    grey = cv2.cvtColor(cv2.resize(frame, side), cv2.COLOR_RGB2GRAY)
+    return float(cv2.Laplacian(grey, cv2.CV_64F)[inside].var())
+
+
 def _whitened(frame: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """The frame with its background pure white, and how much of each pixel is the object."""
     height, width = frame.shape[:2]
@@ -289,6 +313,7 @@ def gate(candidates: list[bytes], picture: bytes, hazard: str = "") -> GateResul
                 "trimmed": start,
                 "drift": round(float(drift), 4),
                 "likeness": round(float(likeness(frames[start], source)), 4),
+                "sharpness": round(sharpness(frames[start]), 1),
                 "flames": flames,
                 "passed": reason is None,
                 "reason": reason,
@@ -305,6 +330,12 @@ def gate(candidates: list[bytes], picture: bytes, hazard: str = "") -> GateResul
             "video_gate",
             "The generated videos moved the camera too much to turn into 3D. Try again.",
         )
-    chosen = max(passing, key=lambda number: measured[number]["likeness"])
+    sharpest = max(measured[number]["sharpness"] for number in passing)
+    clear = [
+        number
+        for number in passing
+        if measured[number]["sharpness"] >= MIN_SHARPNESS_SHARE * sharpest
+    ]
+    chosen = max(clear, key=lambda number: measured[number]["likeness"])
     kept = clips[chosen][measured[chosen]["trimmed"] :]
     return GateResult(video=write_video(on_white(kept)), chosen=chosen, candidates=measured)
