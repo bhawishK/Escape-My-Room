@@ -353,7 +353,8 @@ def create_app(
         towards = filmed.camera.centre - np.array([filmed.box.x, filmed.box.y, filmed.box.z])
         length = math.hypot(towards[0], towards[2]) or 1.0
         facing = (float(towards[0] / length), float(towards[2] / length))
-        return RoomPicture(filmed.png, filmed.box, facing, aligner(filmed, name, entity_id))
+        align = aligner(filmed, name, entity_id)
+        return RoomPicture(filmed.png, filmed.box, facing, align, pictures.same_object)
 
     def room_picture(entity_id: str) -> RoomPicture:
         """An object in the live room, cut from its own splat (#223), or why it can't be; with

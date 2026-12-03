@@ -34,7 +34,7 @@ from backend.furniture_generation import (
 from backend.hazard_placement import Box, Placement, place_frames, true_size_box
 from backend.prepared_room import EntitySize
 from backend.splat_frames import check, prune, read_frame, to_spz
-from backend.video_gate import gate, read_frames
+from backend.video_gate import SameObject, gate, read_frames
 
 HazardState = Literal["queued", "image_ready", "video_ready", "ready", "failed", "cancelled"]
 # States a job can still be cancelled in.
@@ -139,6 +139,8 @@ class RoomPicture:
         Callable[[list[dict[str, np.ndarray]]], tuple[list[dict[str, np.ndarray]], Placement]]
         | None
     ) = None
+    # Whether a video still shows this object (#313), for the video gate; None not to ask.
+    same: SameObject | None = None
 
 
 # What every hazard video is also asked for (#224): the 4D step needs a still camera, the same
@@ -353,12 +355,13 @@ class HazardGeneration:
         folder.mkdir(parents=True, exist_ok=True)
         target = job.target
         align = None
+        same: SameObject | None = None
         try:
             if target.entity is not None:
                 entity = target.entity
                 pictured = run_step(lambda: self.room_picture(entity), "room_picture", self.timeout)
                 picture, box, facing, hide = pictured.png, pictured.box, pictured.facing, entity
-                name, align = self.object_name(entity), pictured.align
+                name, align, same = self.object_name(entity), pictured.align, pictured.same
             else:
                 description = target.description or ""
                 picture = run_step(lambda: generator.image(description), "image", self.timeout)
@@ -422,7 +425,7 @@ class HazardGeneration:
                 raise quota or (failures[0] if failures else GenerationError("video"))
             # The quality gate (#225) keeps the best candidate, trimmed and on white.
             checked = run_step(
-                lambda: gate(videos, picture, job.hazard), "video_gate", self.timeout
+                lambda: gate(videos, picture, job.hazard, same), "video_gate", self.timeout
             )
             video = checked.video
             (folder / "video.mp4").write_bytes(video)

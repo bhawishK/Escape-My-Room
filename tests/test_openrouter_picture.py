@@ -116,3 +116,22 @@ def test_the_object_is_cut_out_on_this_machine_by_default(monkeypatch):
     made = OpenRouterPictures("key", None, Spending(), api)
     assert made.isolate(b"crop", "sofa", (1, 2, 3, 4)) == b"png"
     assert calls == [(b"crop", (1, 2, 3, 4))] and api.calls == []
+
+
+@pytest.mark.parametrize(
+    ("answer", "verdict"),
+    [
+        ('{"same_object": true, "same_side": false, "reason": "back, then front"}', False),
+        ('{"same_object": false, "same_side": true}', False),
+        ('{"same_object": true, "same_side": true}', True),
+        ("", None),
+    ],
+)
+def test_the_vision_model_says_whether_the_video_kept_the_object(answer, verdict):
+    import numpy as np
+
+    api = FakeApi({"choices": [{"message": {"content": answer}}], "usage": {"cost": 0.0003}})
+    made = OpenRouterPictures("key", None, Spending(), api)
+    image = np.zeros((40, 60, 3), np.uint8)
+    assert made.same_object(image, image) is verdict
+    assert api.calls[0][1].endswith("/chat/completions")
