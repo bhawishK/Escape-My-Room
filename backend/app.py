@@ -335,7 +335,7 @@ def create_app(
         """The object from the filmed frames, lined up through their cameras (#313); None where
         that isn't set up or the live room keeps no filming."""
         live = live_rooms.live
-        # Only what SpatialLM found in the filmed room was filmed; the test box never was.
+        # Only the furniture found in the filmed frames was filmed; the test box never was.
         if pictures is None or live is None or live.job_id is None:
             return None
         if not entity_id.startswith("layout_"):

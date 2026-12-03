@@ -1,10 +1,10 @@
 """Walls from a room's layout (#269): drawn in the dollhouse, with a doorway.
 
-SpatialLM's layout (`layout.json`, made by the #206 tools or the pipeline's layout stage, #270)
-gives the room's wall outline, an axis-aligned rectangle with a height, and its openings. The
-four walls are made from the rectangle; a door's wall is split round it, leaving a gap as wide
-as the door at its centre. Windows are kept as wall. Physics has its own walls round the floor;
-these are for seeing.
+An older room's layout (`layout.json`, made by the #206 tools, #270) can give the room's wall
+outline, an axis-aligned rectangle with a height, and its openings; layouts found in the filmed
+frames (#317) give none. The four walls are made from the rectangle; a door's wall is split
+round it, leaving a gap as wide as the door at its centre. Windows are kept as wall. Physics has
+its own walls round the floor; these are for seeing.
 """
 
 import json

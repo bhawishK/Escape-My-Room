@@ -18,7 +18,6 @@ the desktop into `data/refine/<room>/` (git-ignored): `room.ply`, `room-phone.pl
 | `holes.py` | Where the room is see-through, as Spark draws it, from the filmed path, standing spots and the dollhouse's views |
 | `make_room.py` | A room from a retrained splat, with a calibrated room's placement (#209) |
 | `retrain_variants.sh` | On the desktop: retrain the live room four ways (as now, needle penalty, depth guidance, both) and build each into a room (#209) |
-| `export_points.py` | A room as a z-up point cloud in metres, for SpatialLM |
 
 ## After the desktop's reboot
 
@@ -30,8 +29,6 @@ the desktop into `data/refine/<room>/` (git-ignored): `room.ply`, `room-phone.pl
    ```
    About 10 minutes per variant. Each prints its held-out PSNR, splat and needle counts; rooms land in `data/refine-209/<A-D>/room`.
 2. **Compare:** copy the four rooms to the laptop and run `holes.py` on each, and `render.py` across them.
-3. **SpatialLM (#206 step 2):** install per its README (Python 3.11, CUDA 12.4 toolkit, `poe install-sonata`), export with `export_points.py`, then
-   `python inference.py --point_cloud room-zup.ply --output layout.txt --model_path manycore-research/SpatialLM1.1-Qwen-0.5B`,
-   and compare its walls with the hand-judged ones (`data/refine/walls-v8.json`: 4.0 × 2.87 m).
+3. **Layout (#206 step 2):** now done in the pipeline by Qwen in the filmed frames (#317, `backend/filmed_layout.py`). The hand-judged walls are in `data/refine/walls-v8.json` (4.0 × 2.87 m).
 
 Findings and the plan are on #206.

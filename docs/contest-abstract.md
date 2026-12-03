@@ -32,7 +32,7 @@ This is the contest's problem in a concrete form: different viewpoints, inputs a
 
 [Figure 1: left, the commander's dollhouse of a bedroom on the Quest, with the occupant's figure and view cone, and the bed burning; right, the phone at 1:1 over the real bed, with the giant hand and the amber path to the door.]
 
-1. **Capture.** A coach on the phone guides one video of the room. A server reconstructs it as a 3D Gaussian splat, lays out its objects as boxes (SpatialLM), and builds a positioning map.
+1. **Capture.** A coach on the phone guides one video of the room. A server reconstructs it as a 3D Gaussian splat, lays out its objects as boxes (a vision model finds them in the filmed frames; the reconstruction's cameras place them), and builds a positioning map.
 2. **Shared session.** Both devices join one session in the browser (WebXR on Quest 3; WebXR with tracking on the phone). The server keeps one room state, one physics simulation (Havok) and one clock.
 3. **Hazards.** For a chosen object, the server cuts its picture from the room's own splat, asks an image-to-video model (Wan 2.2) for the object catching fire, checks the video automatically, and lifts it to animated 3D Gaussians (L4GM). Each fire is placed in the object's box and cached for that room.
 

@@ -121,6 +121,25 @@ class OpenRouterPictures:
             return []
         return read_bounds(text)
 
+    def ask(self, frame: bytes, question: str, what: str) -> str:
+        """The vision model's answer to a question about a JPEG frame."""
+        content = [
+            {"type": "text", "text": question},
+            {"type": "image_url", "image_url": {"url": _data_url(frame, "jpeg")}},
+        ]
+        body: dict[str, Any] = {
+            "model": self.settings.vision_model,
+            "messages": [{"role": "user", "content": content}],
+            "max_tokens": 3000,
+            "reasoning": {"effort": "low"},
+            "usage": {"include": True},
+        }
+        answer = self._call("/chat/completions", body, VISION_ESTIMATE, what)
+        try:
+            return str(answer["choices"][0]["message"]["content"] or "")
+        except (KeyError, IndexError, TypeError):
+            return ""
+
     def same_object(self, picture: np.ndarray, frame: np.ndarray) -> bool | None:
         """Whether the video's frame (RGB) shows the picture's object (RGB), from the same side;
         None when the vision model can't say, or can't be asked."""

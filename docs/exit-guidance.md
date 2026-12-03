@@ -62,8 +62,8 @@ The phone sees nothing before the commander confirms an exit. The old pinch-a-sp
 
 Issue #276. Exits must come from AI, never by hand.
 
-1. **SpatialLM's layout** (#270, #280), when it is usable: its doors and windows, each with its centre, width and the wall it is on, from the room's `layout.json`. Room 10's layout gives its door and two windows.
-2. **Qwen, when it isn't** (#286, #287, `backend/room_openings.py`). Most newly filmed rooms' layouts are rejected, or give no doors. Then:
+1. **An older room's layout** (#270, #280): its doors and windows, each with its centre, width and the wall it is on, from the room's `layout.json`. Room 10's layout, made with the #206 tools, gives its door and two windows. Layouts found in the filmed frames (#317) give no openings.
+2. **Qwen, for every other room** (#286, #287, `backend/room_openings.py`):
    - **Views:** level views are rendered from inside the room's splat, 8 round each of up to 3 places it was filmed from, as room scale does (#33, #98).
    - **Qwen** is asked for a box round each door and window, in a fixed JSON format.
    - **Placed from the splat:**
@@ -131,13 +131,13 @@ Issue #288. On the GPU desktop, with the iPhone and the Quest, run on 29–30 No
 1. **Update the GPU desktop** to the latest `main` with `scripts/gpu-server/update.sh`.
 2. **Film a room** with a real door on the phone ([room video](room-video.md)), then press **Reconstruct room** on `/photos.html`, and wait until it is awaiting review.
 3. **Make it live.** If Qwen is asked, the exits come a minute or two after the room.
-4. **See where its exits came from:** the room's folder, `data/rooms/<job>-v<version>/`, has a `layout.json` with openings (SpatialLM) or an `exits.json` (Qwen). If it has neither, or the door is missing, run `python -m backend.room_exits_check` on that folder and look at its drawn views.
+4. **See where its exits came from:** the room's folder, `data/rooms/<job>-v<version>/`, has a `layout.json` with openings (older rooms) or an `exits.json` (Qwen). If it has neither, or the door is missing, run `python -m backend.room_exits_check` on that folder and look at its drawn views.
 5. **On the Quest,** shrink the room. The real door should have an outline in the right place.
 6. **Run a drill:** prepare a fire on an object near the way out, start it, point at the door and pinch.
 
 | Check | Result |
 | --- | --- |
-| The new room gets its exits from SpatialLM's layout or from Qwen; which one: | Qwen: SpatialLM gave no layout, Qwen found one door (`door_0`, 1.41 m wide) |
+| The new room gets its exits from its layout or from Qwen; which one: | Qwen: the layout gave no openings, Qwen found one door (`door_0`, 1.41 m wide) |
 | The real door's outline is where the door is | Works: on the glass door, drawn too tall (3.50 m; #293) |
 | The phone's chevrons lead out through the real door, and "You're out" comes there | Chevrons lead to it; "You're out" not walked in this room |
 | With the fire started, the route keeps clear of it (#275) | Works: a new object (a space heater beside the box) on fire, the route went round it |

@@ -1,7 +1,8 @@
 """The room's exits (#275, #280): its doors and windows, each with an anchor on the floor inside it.
 
-Exit guidance sends the occupant to an exit. The room's layout (`layout.json`, from SpatialLM,
-#270) gives the wall outline, an axis-aligned rectangle, and its openings. Each door and window
+Exit guidance sends the occupant to an exit. An older room's layout (`layout.json`, from the #206
+tools, #270) can give the wall outline, an axis-aligned rectangle, and its openings; layouts found
+in the filmed frames (#317) give none. Each door and window
 becomes an exit: the opening is put on the side of the rectangle its centre is nearest to, as the
 walls do (`backend/room_walls.py`), and its anchor is the floor point INSET inside it, towards the
 room's middle. The anchor is what a route leads to; the opening is what the headset points at.

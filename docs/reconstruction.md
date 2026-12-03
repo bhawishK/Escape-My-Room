@@ -14,7 +14,7 @@ python -m backend.reconstruction VIDEO OUT [--quick] [--max-frames N] [--exhaust
 | `report.json` | Settings, each stage's report and time, and where each frame was filmed from. `build_room.py` reads the cameras. |
 | `previews/` | Up to four held-out frames next to the splat's render of the same view |
 | `vps/` | The positioning map for #133 (below) |
-| `layout.txt` | SpatialLM's layout: walls, doors, windows and furniture boxes (#270; below), when SpatialLM is installed |
+| `layout.txt` | The furniture found in the filmed frames (#270, #317; below) |
 | `work/` | Frames, the COLMAP database and models, and one marker per finished stage |
 
 Then build the room as before: `python assets/splat-room/build_room.py OUT data/splat-room`.
@@ -27,7 +27,7 @@ Then build the room as before: `python assets/splat-room/build_room.py OUT data/
 4. **`splat`:** gsplat MCMC training, at most 400,000 splats at degree-1 colour, within a GPU memory budget (below).
 5. **`vps_map`:** the positioning map (below).
 6. **`package`:** writes `report.json`.
-7. **`layout`:** SpatialLM's layout of the room (#270): its walls, doors, windows and furniture, as `layout.txt` (below). Skipped, with the reason, when SpatialLM isn't installed.
+7. **`layout`:** the room's furniture, found by a vision model in the filmed frames (#270, #317), as `layout.txt` (below). Skipped, with the reason, when it can't be made (no OpenRouter key).
 
 Each stage prints progress as one JSON line per event, for example `{"stage": "splat", "state": "step", "step": 4001, "total": 20000, "message": "312,000 splats, loss 0.0410", "seconds": 812.4}`. The states are `started`, `step`, `done`, `skipped` and `failed`. The exit code is 0 when done, 3 when training ran out of GPU memory twice, and 1 for any other failure, with the traceback on stderr. With `--watch-stdin`, the run stops when its standard input closes; the web server starts it that way, so it never outlives the server.
 
@@ -71,29 +71,29 @@ A changed frame or matching setting reruns frames or COLMAP and everything after
 
 The phone's frames must be described with the same two models; `map.json` names them. Matching them (LightGlue) belongs to #133, so it isn't installed here.
 
-## The room's layout (#270)
+## The room's layout (#270, #317)
 
-The `layout` stage gives each new room its furniture and walls; before, the #206 experiment scripts did it by hand.
+The `layout` stage gives each new room its furniture, the objects a fire can be put on. A vision model finds it in the filmed frames, and the reconstruction places it (`backend/filmed_layout.py`). There's no model on OpenRouter that reads a 3D room, so the 3D comes from the reconstruction itself.
 
-1. **The points:** the splat's visible points (opacity over 0.1) are placed in metres exactly as `build_room.py` will place them. They're written as SpatialLM's point cloud: z up, walls along x and y, with strays outside the 1st–99th percentile (plus 0.5 m) cut off.
-2. **SpatialLM:** `SpatialLM1.1-Qwen-0.5B` runs in its own env (`~/spatiallm`, or `ESCAPE_ROOM_SPATIALLM_DIR`), offline, with a fixed seed. It writes `layout.txt`, one wall, door, window or box per line.
-3. **When the room is built** (made live), the layout is applied (`backend/room_layout.py`):
-   - solid furniture (beds, desks, chairs, sofas, …) becomes static entities, with each top lowered to the splat's densest flat layer when the box is clearly taller;
-   - the floor becomes the rectangle the walls enclose;
+1. **Asking:** 24 frames spread along the video go to the vision model (`ESCAPE_ROOM_OPENROUTER_VISION_MODEL`, default `qwen/qwen3.8-flash`), 8 at a time. Make live redoes an old room's layout within its request, so it has to fit under the tunnel's 100 s. The model lists the furniture standing on the floor in each frame, with a box, using only the room builder's labels.
+2. **The floor under each piece:** a phone video's floor isn't flat (v16's bows 35 cm). A smooth surface is fitted through the densest low layer of points in each 0.5 m cell, and heights are measured from it.
+3. **Lifting a box into the room:** the splat's points inside the box, through its frame's camera. Each other frame that sees those points and boxed the same piece there carves them down to the points inside its own box too; a wardrobe called a cabinet counts as the same piece. The largest connected part (8 cm cells) is the piece. It needs 2 frames and 120 points.
+4. **Its box:** turned along its footprint's main direction, with edges at the 3rd and 97th percentiles. A piece seen only from the front (a wardrobe) gets 0.45 m of depth, behind what was seen. Sides must be 0.3–3.2 m and height up to 2.6 m. Overlapping pieces are merged, keeping the one seen in the most frames.
+5. **`layout.txt`:** a `# source=<model>` line, then one piece per line, `bbox_N=Bbox(label,x,bottom,z,yaw,width,depth,height)`, in room metres (y up).
+6. **When the room is built** (made live, `backend/room_layout.py`):
+   - each solid piece on the filmed floor becomes a static entity, where the splat shows it (even under the room's floor) and with its measured height;
    - the movable box goes to the freest floor;
-   - `layout.json` keeps the walls and openings, which give the dollhouse its walls with a doorway (#269).
+   - `layout.json` records what was used.
 
-   Soft or flat things (carpets, curtains) are left out.
+   A layout gives no walls or openings: physics walls the floor, and exits come from Qwen's exit finding ([exit guidance](exit-guidance.md)).
 
-**A layout's walls are used only if they are plausible.** They must be 2.2–3.2 m high, start within 15 cm of the floor, and fit inside the floor the room builder found (give or take 0.5 m). Otherwise the walls and openings are left out and the floor stays as filmed, but the solid furniture is still used if it stands on the floor (its bottom within 0.3 m of it) and inside the filmed floor (#305): the drill needs it. `layout.json` then has `"walls": null` and the reason as `walls_rejected`. With no such furniture either, the room is built as before, and the reason is logged.
+On v16 it found the patterned bed (2.6 × 1.5 m), the desk, both wardrobes, the grey bed and a small table. That took about a minute and cost about 1.5 cents. The stage report lists them as `found`.
 
-**SpatialLM reads only the filmed room (#303).** A phone splat also has floaters and background tens of metres away. Only points within 2.5 m of where the phone was (across the floor), and from 0.2 m under the floor to 3 m up, are given to SpatialLM. Without this it read room v13 as a 31 m room under the floor, and ran out of GPU memory. It runs with `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`, and a failure records its real error. A failed run is tried once more on points within 1.5 m of the walk (#305), and the stage report keeps the first error as `first_try`.
+It needs the server's `OPENROUTER_API_KEY` and the reconstruction's `work/colmap/undistorted`. Without them there's no layout, and the stage report or Make live's log says why. Calls go through the shared spending limit.
 
-**The floor (#311).** The splat is levelled with its floor at 0. The builder looks for the most crowded height, which can be furniture; when that is more than 0.15 above 0 and the levelled floor has at least 40% as many splats near the walk, the levelled floor is used. Room v13 was scaled ×1.70 without this. The placement a layout was made in is kept as `layout-place.json`; Make live makes the layout again when the placement differs, or when there is no layout.
+**The floor (#311).** The splat is levelled with its floor at 0. The builder looks for the most crowded height, which can be furniture. When that is more than 0.15 above 0, and the levelled floor has at least 40% as many splats near the walk, the levelled floor is used; without this, room v13 was scaled ×1.70. The placement a layout was made in is kept as `layout-place.json`. Make live makes the layout again when the placement differs, or when there is no layout.
 
-This matters because SpatialLM reads a phone video's splat, floaters and all. On room 10's raw splat it saw a room 6.45 × 4.55 m with 3.46 m walls starting 0.9 m under the floor, plus sofas instead of beds; the room is 3.95 × 2.83 m with 2.52 m walls. Room 10's good layout came from a hand-cleaned splat (#206). So **expect most new rooms' layouts to be rejected** until SpatialLM gets cleaner points or the walls are set by hand.
-
-Settings: `ESCAPE_ROOM_SPATIALLM_DIR` (default `~/spatiallm`) and `ESCAPE_ROOM_SPATIALLM_PYTHON` (default `<dir>/.venv/bin/python`).
+**SpatialLM** (`SpatialLM1.1-Qwen-0.5B`) made the layouts before #317. It read room v16 (two beds, a desk, two wardrobes) as one 4.2 × 2.7 m "sofa", so the room had nothing real to set on fire, and it rejected most rooms' walls. It has been removed. A layout it made has no `# source=` line and is made again at Make live. Its env on the desktop (`~/spatiallm`) is no longer used.
 
 ## Installing on the GPU desktop
 

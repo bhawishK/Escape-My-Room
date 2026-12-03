@@ -45,7 +45,7 @@ new object (words) ─► Z-Image picture ────────────�
 ## Setting up the GPU desktop
 
 1. Install L4GM: `bash scripts/l4gm/install.sh` (into `~/l4gm`).
-   - It reuses the SpatialLM env's torch 2.4.1 when there is one, pins the versions that work, downloads the weights, and writes `infer_4d_ply.py`.
+   - It installs torch 2.4.1, pins the versions that work, downloads the weights, and writes `infer_4d_ply.py`.
    - ImageDream's weights (about 5 GB) download on the first hazard.
 2. The server's `.env` needs `ESCAPE_ROOM_FURNITURE_GENERATOR=huggingface` and `HF_TOKEN` (the video step uses the token's GPU allowance).
 3. Restart the server (`scripts/gpu-server/update.sh`).

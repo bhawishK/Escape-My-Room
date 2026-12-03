@@ -11,7 +11,7 @@ Built for the IEEE VR 2027 3DUI Contest. Everything runs in the browser on both 
 ## How it works
 
 1. **Film the room.** On the phone's **Room photos** page, **Film with coach** records the room in the browser. It gives one prompt at a time ("Slow down", "Step back", "Show the floor") and a ring of which ways have been filmed (#100).
-2. **The room is rebuilt.** On a GPU desktop, the video becomes a Gaussian-splat room in metres, with its floor levelled and a visual positioning map (#135). Optional steps: depth guidance and a needle penalty (#209), and Difix3D+ repair rounds (#215). SpatialLM finds walls, doors, windows and furniture (#206 experiments).
+2. **The room is rebuilt.** On a GPU desktop, the video becomes a Gaussian-splat room in metres, with its floor levelled and a visual positioning map (#135). Optional steps: depth guidance and a needle penalty (#209), and Difix3D+ repair rounds (#215). Qwen finds the furniture in the filmed frames, placed in 3D through the reconstruction's cameras (#317).
 3. **Both devices join one live room.**
    - **The phone** shows the room at 1:1 as the person walks. 8th Wall tracking in the browser is corrected by the server's visual positioning.
    - **The Quest** uses its hands: grab, throw, scale the whole room to a dollhouse and back, a wrist menu, and voice.
@@ -54,11 +54,10 @@ Each step checks its own result before the next runs: a level, front-facing view
 - **Server:** Python (FastAPI), with WebSocket state sync, WebRTC voice signalling and a Havok physics worker in Node.
 - **GPU desktop:** Linux with an RTX 3070 Ti (8 GB). It runs the website, the reconstruction pipeline (COLMAP, gsplat), visual positioning, and L4GM, behind a Cloudflare tunnel.
 - **AI models:**
-  - **Qwen3-VL**, through OpenRouter: room understanding, filming checks, prompts.
+  - **Qwen**, through OpenRouter: room understanding and furniture layout, filming checks, prompts.
   - **Z-Image-Turbo** and **Hunyuan3D-2.1**, on Hugging Face Spaces: furniture.
   - **Wan 2.2**, on a Hugging Face Space: hazard video.
   - **ImageDream and L4GM**, on the desktop: 4D.
-  - **SpatialLM**: room layout.
   - **Depth Anything V2**: depth priors.
   - **Difix3D+**: optional, research licence only.
 
