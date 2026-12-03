@@ -29,6 +29,7 @@ from backend.protocol import WireModel
 from backend.records import now, write_json
 from backend.room_layout import (
     PLACE_FILE,
+    LayoutMissing,
     LayoutUnavailable,
     apply_layout,
     layout_is_current,
@@ -211,7 +212,7 @@ def current_layout(reconstruction: Path) -> str | None:
                 make_layout(reconstruction, Path(work))
         except (LayoutUnavailable, subprocess.TimeoutExpired) as exc:
             unknown = path.is_file() and not (reconstruction / PLACE_FILE).is_file()
-            if not (unknown and "isn't installed" in str(exc)):
+            if not (unknown and isinstance(exc, LayoutMissing)):
                 LOG.warning("No layout for %s: %s", reconstruction.parent.name, exc)
                 return None
     return path.read_text(encoding="utf-8")

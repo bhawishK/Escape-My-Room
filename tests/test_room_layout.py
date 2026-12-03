@@ -281,6 +281,7 @@ def test_a_failed_spatiallm_is_tried_once_more_on_less_of_the_room(tmp_path, mon
     folder.mkdir()
     writes = "open(args[args.index('--output') + 1], 'w').write(" + repr(LAYOUT) + ")\n"
     (folder / "inference.py").write_text(FLAKY + writes, encoding="utf-8")
+    monkeypatch.setenv("ESCAPE_ROOM_LAYOUT", "spatiallm")
     monkeypatch.setenv("ESCAPE_ROOM_SPATIALLM_DIR", str(folder))
     monkeypatch.setenv("ESCAPE_ROOM_SPATIALLM_PYTHON", sys.executable)
     (stage,) = [s for s in video_to_room(tmp_path / "video.mp4", out) if s.name == "layout"]
@@ -301,6 +302,7 @@ def test_a_layout_of_another_placement_is_made_again_when_the_room_is_built(tmp_
         "import sys\nargs = sys.argv[1:]\nopen('runs.txt', 'a').write('x')\n" + writes,
         encoding="utf-8",
     )
+    monkeypatch.setenv("ESCAPE_ROOM_LAYOUT", "spatiallm")
     monkeypatch.setenv("ESCAPE_ROOM_SPATIALLM_DIR", str(folder))
     monkeypatch.setenv("ESCAPE_ROOM_SPATIALLM_PYTHON", sys.executable)
     source = reconstruction(tmp_path, LAYOUT.replace("bed", "sofa"))

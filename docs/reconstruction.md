@@ -73,7 +73,23 @@ The phone's frames must be described with the same two models; `map.json` names 
 
 ## The room's layout (#270)
 
-The `layout` stage gives each new room its furniture and walls; before, the #206 experiment scripts did it by hand.
+The `layout` stage gives each new room its furniture; before, the #206 experiment scripts did it by hand.
+
+### Furniture found in the filmed frames (#317, the default)
+
+SpatialLM read room v16 (a bed, a second bed, a desk, two wardrobes) as one 4.2 × 2.7 m "sofa", so the room had no real object to set on fire. OpenRouter has no model that reads a 3D room, so the 3D comes from the reconstruction (`backend/filmed_layout.py`):
+
+1. **Asking:** 24 frames spread along the video go to the vision model (`ESCAPE_ROOM_OPENROUTER_VISION_MODEL`, default `qwen/qwen3.8-flash`), 8 at a time (Make live redoes an old room's layout within its request, under the tunnel's 100 s). It lists the furniture standing on the floor in each, with a box, using only the room builder's labels.
+2. **The floor under each piece:** a phone video's floor isn't flat (v16's bows 35 cm), so a smooth surface is fitted through the densest low layer of points in each 0.5 m cell, and heights are measured from it.
+3. **Lifting a box into the room:** the splat's points inside it, through its frame's camera. Each other frame that sees those points and boxed the same piece there (a wardrobe called a cabinet counts too) carves them down to the points inside its box too. The largest connected part (8 cm cells) is the piece. It needs 2 frames and 120 points.
+4. **Its box:** turned along its footprint's main direction, edges at the 3rd and 97th percentiles. A piece seen only from the front (a wardrobe) gets 0.45 m of depth, behind what was seen. Sides must be 0.3–3.2 m and height up to 2.6 m. Overlapping pieces are merged, keeping the one seen in the most frames.
+5. **Written as SpatialLM's lines** in `layout.txt`, after a `# source=<model>` line, so making the room live, the stale check and fires on objects are unchanged. There are no walls; the filmed floor stands in for them (`walls_rejected`: "no walls were measured"). A piece stays where the splat shows it, even under the room's floor, and its measured height is kept. Exits come from Qwen's exit finding, as with no layout.
+
+On v16 it found the patterned bed (2.6 × 1.5 m), the desk, both wardrobes, the grey bed and a small table, in about a minute and for about 1.5 cents. The stage report lists them as `found`.
+
+It needs the server's `OPENROUTER_API_KEY` and the reconstruction's `work/colmap/undistorted`; without them there is no layout, and Make live says so in the log. Calls go through the shared spending limit.
+
+### SpatialLM (`ESCAPE_ROOM_LAYOUT=spatiallm`)
 
 1. **The points:** the splat's visible points (opacity over 0.1) are placed in metres exactly as `build_room.py` will place them. They're written as SpatialLM's point cloud: z up, walls along x and y, with strays outside the 1st–99th percentile (plus 0.5 m) cut off.
 2. **SpatialLM:** `SpatialLM1.1-Qwen-0.5B` runs in its own env (`~/spatiallm`, or `ESCAPE_ROOM_SPATIALLM_DIR`), offline, with a fixed seed. It writes `layout.txt`, one wall, door, window or box per line.
@@ -93,7 +109,7 @@ The `layout` stage gives each new room its furniture and walls; before, the #206
 
 This matters because SpatialLM reads a phone video's splat, floaters and all. On room 10's raw splat it saw a room 6.45 × 4.55 m with 3.46 m walls starting 0.9 m under the floor, plus sofas instead of beds; the room is 3.95 × 2.83 m with 2.52 m walls. Room 10's good layout came from a hand-cleaned splat (#206). So **expect most new rooms' layouts to be rejected** until SpatialLM gets cleaner points or the walls are set by hand.
 
-Settings: `ESCAPE_ROOM_SPATIALLM_DIR` (default `~/spatiallm`) and `ESCAPE_ROOM_SPATIALLM_PYTHON` (default `<dir>/.venv/bin/python`).
+Settings: `ESCAPE_ROOM_LAYOUT` (`openrouter`, the default, or `spatiallm`), `ESCAPE_ROOM_SPATIALLM_DIR` (default `~/spatiallm`) and `ESCAPE_ROOM_SPATIALLM_PYTHON` (default `<dir>/.venv/bin/python`).
 
 ## Installing on the GPU desktop
 

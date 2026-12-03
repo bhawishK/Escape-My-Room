@@ -1,6 +1,8 @@
-"""A room's layout from SpatialLM, as part of the pipeline (#270; from the #206 experiment).
+"""A room's layout, as part of the pipeline (#270; from the #206 experiment).
 
-Two steps:
+The furniture is found by a vision model on OpenRouter in the filmed frames (#317,
+`backend.filmed_layout`), written as SpatialLM's lines; SpatialLM itself is still there with
+ESCAPE_ROOM_LAYOUT=spatiallm. SpatialLM's two steps:
 - **On the GPU desktop, at the end of a reconstruction** (`layout` stage): the splat's visible
   points, placed in metres as the room builder will place them, are written as SpatialLM's point
   cloud (z up, walls along x and y), and SpatialLM (its own env, like L4GM's) writes `layout.txt`:
@@ -31,7 +33,10 @@ SPATIALLM_SEED = 0
 SOLID = {
     "bed", "desk", "chair", "table", "sofa", "cabinet", "wardrobe", "nightstand", "shelf",
     "bookshelf", "dresser", "stool", "bench", "tv_cabinet", "washing_cabinet", "bar",
+    "kitchen_counter", "refrigerator", "washing_machine",
 }  # fmt: skip
+# The first line of a layout not written by SpatialLM names what wrote it.
+SOURCE = re.compile(r"^# source=(\S+)")
 LINE = re.compile(r"^(\w+)=(\w+)\((.*)\)$")
 MIN_OPACITY = 0.1
 PLACE_FILE = "layout-place.json"
@@ -59,7 +64,16 @@ STANDING = 0.3
 
 
 class LayoutUnavailable(Exception):
-    """SpatialLM can't run here; the message says why. The room is built without a layout."""
+    """No layout could be made; the message says why. The room is built without a layout."""
+
+
+class LayoutMissing(LayoutUnavailable):
+    """What makes layouts isn't set up here (SpatialLM not installed, no OpenRouter key)."""
+
+
+def layout_maker() -> str:
+    """What makes layouts: "openrouter" (the default, #317) or "spatiallm"."""
+    return os.environ.get("ESCAPE_ROOM_LAYOUT") or "openrouter"
 
 
 def spatiallm_dir() -> Path:
@@ -136,7 +150,7 @@ def run_spatiallm(points: Path, out: Path, folder: Path | None = None) -> None:
     configured = os.environ.get("ESCAPE_ROOM_SPATIALLM_PYTHON")
     python = Path(configured) if configured else folder / ".venv" / "bin" / "python"
     if not (folder / "inference.py").is_file() or not python.is_file():
-        raise LayoutUnavailable(f"SpatialLM isn't installed in {folder}.")
+        raise LayoutMissing(f"SpatialLM isn't installed in {folder}.")
     environment = {key: value for key, value in os.environ.items() if key != "HF_TOKEN"}
     # The model is downloaded once at install; a saved login that expired breaks downloads.
     environment |= {"HF_HUB_OFFLINE": "1", "HF_HUB_DISABLE_IMPLICIT_TOKEN": "1"}
@@ -160,8 +174,8 @@ def run_spatiallm(points: Path, out: Path, folder: Path | None = None) -> None:
 
 def make_layout(reconstruction: Path, work: Path) -> dict[str, Any]:
     """`layout.txt` for a reconstruction, with the placement it was measured in beside it, so a
-    later placement (another floor, #311) is seen to need a new one. LayoutUnavailable if
-    SpatialLM can't; a failed run is tried once more on less of the room (#305)."""
+    later placement (another floor, #311) is seen to need a new one. LayoutUnavailable if it
+    can't be made. By SpatialLM, a failed run is tried once more on less of the room (#305)."""
     from backend.live_room import build_room
     from backend.reconstruction.splat import read_ply
 
@@ -169,6 +183,10 @@ def make_layout(reconstruction: Path, work: Path) -> dict[str, Any]:
     place = build_room().placement(reconstruction / "room.ply", report.get("cameras", []))
     where = (place["rotation"], place["scale"], (0.0, place["lift"], 0.0))
     visible, colours = visible_points(read_ply(reconstruction / "room.ply"), *where)
+    if layout_maker() != "spatiallm":
+        found = filmed_layout(reconstruction, place, visible)
+        (reconstruction / PLACE_FILE).write_text(json.dumps(placed_by(place)), encoding="utf-8")
+        return found
     cameras = np.array([c["position"] for c in report.get("cameras", [])], dtype=float)
     walk = placed_points(cameras.reshape(-1, 3), *where)
     cloud, out = work / "layout-points.ply", reconstruction / "layout.txt"
@@ -177,7 +195,7 @@ def make_layout(reconstruction: Path, work: Path) -> dict[str, Any]:
     try:
         run_spatiallm(cloud, out)
     except LayoutUnavailable as exc:
-        if "isn't installed" in str(exc) or len(walk) == 0:
+        if isinstance(exc, LayoutMissing) or len(walk) == 0:
             raise
         first_try = str(exc)
         count = write_points(cloud, *filmed_room(visible, colours, walk, RETRY_REACH))
@@ -193,21 +211,80 @@ def make_layout(reconstruction: Path, work: Path) -> dict[str, Any]:
     }
 
 
+def filmed_layout(
+    reconstruction: Path, place: dict[str, Any], visible: np.ndarray
+) -> dict[str, Any]:
+    """`layout.txt` from the furniture a vision model finds in the filmed frames (#317)."""
+    from backend.filmed_layout import LABELS, LIST, find_pieces, layout_text, read_pieces
+    from backend.filmed_object import filmed_cameras
+    from backend.furniture_generation import GenerationError
+    from backend.openrouter_picture import OpenRouterPictures, PictureSettings
+    from backend.openrouter_spend import Spending
+    from backend.prepared_room import SplatPlacement
+
+    key = os.environ.get("OPENROUTER_API_KEY")
+    if not key:
+        raise LayoutMissing("The server has no OpenRouter key to find the furniture with.")
+    if not (reconstruction / "work" / "colmap" / "undistorted").is_dir():
+        raise LayoutMissing("The reconstruction has no filmed frames to find the furniture in.")
+    x, y, z, w = place["rotation"]
+    placement = SplatPlacement.model_validate(
+        {
+            "position": {"x": 0.0, "y": place["lift"], "z": 0.0},
+            "rotation": {"x": x, "y": y, "z": z, "w": w},
+            "scale": place["scale"],
+        }
+    )
+    settings = PictureSettings.from_environment()
+    pictures = OpenRouterPictures(key, settings, Spending.from_environment())
+    question = LIST.format(labels=", ".join(LABELS))
+    asked: list[str] = []
+
+    def lister(frame: bytes) -> list[tuple[str, tuple[float, float, float, float]]]:
+        try:
+            answer = read_pieces(pictures.ask(frame, question, "list the furniture"))
+        except GenerationError as exc:
+            asked.append(exc.message)
+            return []
+        asked.append("")
+        return answer
+
+    pieces = find_pieces(filmed_cameras(reconstruction, placement), visible, lister)
+    failed = [why for why in asked if why]
+    if failed and len(failed) == len(asked):
+        raise LayoutUnavailable(f"The vision model couldn't be asked: {failed[0]}")
+    out = reconstruction / "layout.txt"
+    made = out.with_name(out.name + ".new")
+    made.write_text(layout_text(pieces, settings.vision_model), encoding="utf-8")
+    made.replace(out)
+    return {
+        "layout": out.name,
+        "source": settings.vision_model,
+        "frames": len(asked),
+        **({"frames_failed": len(failed)} if failed else {}),
+        "walls": 0,
+        "objects": len(pieces),
+        "found": [f"{p.label} {p.width:.2f} x {p.depth:.2f} x {p.height:.2f} m" for p in pieces],
+    }
+
+
 def placed_by(place: dict[str, Any]) -> list[float]:
     """A placement as numbers to compare."""
     return [round(float(v), 4) for v in (*place["rotation"], place["scale"], place["lift"])]
 
 
 def layout_is_current(reconstruction: Path, place: dict[str, Any]) -> bool:
-    """Whether the reconstruction's layout was measured in this placement."""
+    """Whether the reconstruction's layout was measured in this placement, by what makes layouts
+    now: a room laid out by SpatialLM is found again in its frames once that is the default."""
     try:
         made_in = json.loads((reconstruction / PLACE_FILE).read_text(encoding="utf-8"))
+        text = (reconstruction / "layout.txt").read_text(encoding="utf-8")
     except (OSError, ValueError):
         return False
+    if (SOURCE.match(text) is not None) != (layout_maker() != "spatiallm"):
+        return False
     now = placed_by(place)
-    return (reconstruction / "layout.txt").is_file() and bool(
-        len(made_in) == len(now) and np.allclose(made_in, now, atol=1e-3)
-    )
+    return bool(len(made_in) == len(now) and np.allclose(made_in, now, atol=1e-3))
 
 
 def failure(output: str) -> str:
@@ -343,13 +420,17 @@ def implausible(
     return None
 
 
-def standing(args: list[str], outline: tuple[float, float, float, float]) -> bool:
+def standing(
+    args: list[str], outline: tuple[float, float, float, float], measured: bool = False
+) -> bool:
     """Whether a Bbox's piece stands on the floor (its bottom within STANDING of it) with its
-    centre inside `outline` (x0, x1, z0, z1, room metres)."""
+    centre inside `outline` (x0, x1, z0, z1, room metres). One `measured` from the floor under it
+    (#317) is on the floor already."""
     x, y, z, _, _, _, height = (float(v) for v in args[1:8])
     cx, cy, cz = to_room(x, y, z)
     x0, x1, z0, z1 = outline
-    return abs(cy - height / 2) <= STANDING and x0 <= cx <= x1 and z0 <= cz <= z1
+    on_floor = measured or abs(cy - height / 2) <= STANDING
+    return on_floor and x0 <= cx <= x1 and z0 <= cz <= z1
 
 
 def apply_layout(
@@ -364,10 +445,13 @@ def apply_layout(
     aren't plausible are left out, with why as "walls_rejected", and only furniture standing on
     the filmed floor is kept; with no furniture either, nothing changes: {"rejected": why}."""
     items = parse(layout_text)
+    named = SOURCE.match(layout_text)
+    # A layout found in the filmed frames measured its pieces from the floor under them (#317).
+    filmed = named is not None
     walls = [[float(v) for v in args] for _, kind, args in items if kind == "Wall"]
     manifest = json.loads((room / "manifest.json").read_text(encoding="utf-8"))
     floor = next((e for e in manifest["entities"] if e["id"] == "floor"), None)
-    why: str | None = "SpatialLM found no walls"
+    why: str | None = "no walls were measured" if filmed else "SpatialLM found no walls"
     x0 = x1 = z0 = z1 = height = 0.0
     if walls:
         corners = [to_room(*w[0:3]) for w in walls] + [to_room(*w[3:6]) for w in walls]
@@ -383,7 +467,7 @@ def apply_layout(
         x0, x1 = floor["position"]["x"] - half_w, floor["position"]["x"] + half_w
         z0, z1 = floor["position"]["z"] - half_d, floor["position"]["z"] + half_d
         if not any(
-            kind == "Bbox" and args[0] in SOLID and standing(args, (x0, x1, z0, z1))
+            kind == "Bbox" and args[0] in SOLID and standing(args, (x0, x1, z0, z1), filmed)
             for _, kind, args in items
         ):
             return {"rejected": why}
@@ -416,18 +500,22 @@ def apply_layout(
             )
         if kind != "Bbox" or args[0] not in SOLID:
             continue
-        if why is not None and not standing(args, (x0, x1, z0, z1)):
+        if why is not None and not standing(args, (x0, x1, z0, z1), filmed):
             continue
         label = args[0]
         x, y, z, angle, sx, sy, sz = (float(v) for v in args[1:8])
         cx, cy, cz = to_room(x, y, z)
         counts[label] = counts.get(label, 0) + 1
         entity_id = f"layout_{label}_{counts[label]}"
-        bottom = max(0.0, cy - sz / 2)  # standing on the floor, never below it
         # Its footprint along the room's axes: turned a quarter, width and depth swap.
         quarter = abs(math.sin(angle)) > 0.7
         along_x, along_z = (sy, sx) if quarter else (sx, sy)
-        top = measured_top(points, (cx, cz), (along_x, along_z), cy + sz / 2)
+        if filmed:
+            # Where the splat shows it: a phone video's floor can sit under the room's (#317).
+            bottom, top = cy - sz / 2, cy + sz / 2
+        else:
+            bottom = max(0.0, cy - sz / 2)  # standing on the floor, never below it
+            top = measured_top(points, (cx, cz), (along_x, along_z), cy + sz / 2)
         entities.append(
             {
                 "id": entity_id,
@@ -454,7 +542,7 @@ def apply_layout(
     manifest["entities"] = entities
     (room / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     layout: dict[str, Any] = {
-        "source": SPATIALLM_MODEL.split("/")[-1],
+        "source": named.group(1) if named else SPATIALLM_MODEL.split("/")[-1],
         "walls": {"x": [x0, x1], "z": [z0, z1], "height": height} if why is None else None,
         "openings": openings,
         "furniture": kept,
