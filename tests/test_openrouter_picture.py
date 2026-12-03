@@ -41,8 +41,10 @@ def test_the_object_is_isolated_by_the_picture_model():
     picture = base64.b64encode(b"png").decode()
     api = FakeApi({"data": [{"b64_json": picture}], "usage": {"cost": 0.033}})
     spending = Spending()
-    made = OpenRouterPictures("key", PictureSettings("v/model", "p/model"), spending, api)
-    assert made.isolate(b"crop", "sofa") == b"png"
+    made = OpenRouterPictures(
+        "key", PictureSettings("v/model", "p/model"), spending, api, cutout="model"
+    )
+    assert made.isolate(b"crop", "sofa", (1, 1, 5, 5)) == b"png"
     _, url, body = api.calls[0]
     assert url.endswith("/images") and body["model"] == "p/model" and "sofa" in body["prompt"]
     assert spending.spent == pytest.approx(0.033)
@@ -52,10 +54,11 @@ def test_a_refused_call_costs_nothing_and_says_why():
     spending = Spending()
     api = FakeApi({"error": {"message": "no"}}, 503)
     with pytest.raises(GenerationError) as caught:
-        OpenRouterPictures("key", None, spending, api).isolate(b"crop", "sofa")
+        OpenRouterPictures("key", None, spending, api, cutout="model").isolate(b"crop", "sofa")
     assert caught.value.reason == "room_picture" and spending.spent == 0
     with pytest.raises(GenerationError) as caught:
-        OpenRouterPictures("key", None, spending, FakeApi({}, 402)).isolate(b"crop", "sofa")
+        refusing = FakeApi({}, 402)
+        OpenRouterPictures("key", None, spending, refusing, cutout="model").isolate(b"c", "sofa")
     assert caught.value.reason == "quota"
 
 
@@ -67,7 +70,7 @@ def test_a_call_that_would_pass_the_limit_is_not_sent(tmp_path):
     spending = Spending(path, 0.10)
     api = FakeApi({})
     with pytest.raises(GenerationError) as caught:
-        OpenRouterPictures("key", None, spending, api).isolate(b"crop", "sofa")
+        OpenRouterPictures("key", None, spending, api, cutout="model").isolate(b"crop", "sofa")
     assert caught.value.reason == "quota" and "limit" in caught.value.message
     video = OpenRouterVideo("key", VideoSettings(), send=api, spending=spending)
     with pytest.raises(GenerationError, match="quota"):
@@ -91,3 +94,25 @@ def test_a_video_is_settled_at_its_cost_and_grok_is_sent_no_seed():
     made = OpenRouterVideo("k", settings, send=api, sleep=lambda _: None, spending=spending)
     assert made.video(b"png", "fire") == b"mp4"
     assert "seed" not in sent[0] and spending.spent == pytest.approx(0.07)
+
+
+def test_pictures_and_videos_share_one_spending_record(tmp_path, monkeypatch):
+    """Seen live: two records of the same file wrote over each other's calls."""
+    monkeypatch.setenv("ESCAPE_ROOM_DATA_DIR", str(tmp_path))
+    first, second = Spending.from_environment(), Spending.from_environment()
+    assert first is second
+    first.reserve("picture", 0.03)
+    second.reserve("video", 0.07)
+    assert Spending(tmp_path / "openrouter-spend.json").spent == pytest.approx(0.10)
+
+
+def test_the_object_is_cut_out_on_this_machine_by_default(monkeypatch):
+    """Nothing is sent to OpenRouter to isolate it: segmentation keeps the filmed object."""
+    import backend.object_cutout as cutout
+
+    calls: list[tuple] = []
+    monkeypatch.setattr(cutout, "cut_out", lambda crop, box: calls.append((crop, box)) or b"png")
+    api = FakeApi({})
+    made = OpenRouterPictures("key", None, Spending(), api)
+    assert made.isolate(b"crop", "sofa", (1, 2, 3, 4)) == b"png"
+    assert calls == [(b"crop", (1, 2, 3, 4))] and api.calls == []

@@ -91,7 +91,10 @@ class FakePictures:
         h, w = image.shape[:2]
         return [] if self.blind else [(x0 / w, y0 / h, x1 / w, y1 / h)]
 
-    def isolate(self, crop: bytes, name: str) -> bytes:
+    def isolate(self, crop: bytes, name: str, box: tuple[float, float, float, float]) -> bytes:
+        # The box is where the found object lies in the crop: in it, and the crop's middle.
+        side = cv2.imdecode(np.frombuffer(crop, np.uint8), cv2.IMREAD_COLOR).shape[0]
+        assert 0 <= box[0] < box[2] <= side and abs((box[0] + box[2]) / 2 - side / 2) < 2
         self.isolated += 1
         image = cv2.imdecode(np.frombuffer(crop, np.uint8), cv2.IMREAD_COLOR)
         image = np.roll(image, self.moved, axis=1)
@@ -222,3 +225,10 @@ def test_a_crop_past_the_frame_is_white_there_and_the_picture_is_square():
     png = video_picture(np.full((1024, 1024, 3), 90, np.uint8), mask)
     assert cv2.imdecode(np.frombuffer(png, np.uint8), 1).shape == (768, 768, 3)
     assert box_of(SOFA).width == 1.6 and FilmedObject is not None
+
+
+def test_every_picture_tried_is_kept_with_its_scores(cameras, tmp_path):
+    film_object(cameras, SOFA, "sofa", FakePictures(mirrors=1), tmp_path / "tried")
+    kept = sorted(path.name for path in (tmp_path / "tried").iterdir())
+    assert len([name for name in kept if name.endswith("-picture.jpg")]) == 2
+    assert "alike" in (tmp_path / "tried" / kept[0].replace("-crop.jpg", ".txt")).read_text()

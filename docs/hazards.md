@@ -61,7 +61,8 @@ new object (words) ─► Z-Image picture ────────────�
 | `ESCAPE_ROOM_HAZARD_VIDEO` | (the Space) | `openrouter` makes the videos on OpenRouter |
 | `ESCAPE_ROOM_HAZARD_PICTURE` | (the splat) | `openrouter` pictures room objects from their filmed frames and lines fires up through the filming cameras (#313) |
 | `ESCAPE_ROOM_OPENROUTER_VISION_MODEL` | `qwen/qwen3.8-flash` | Finds the object in the frames |
-| `ESCAPE_ROOM_OPENROUTER_PICTURE_MODEL` | `qwen/qwen-image-3` | Isolates the object |
+| `ESCAPE_ROOM_OBJECT_CUTOUT` | `sam` | `sam` cuts the object out of the frame on the GPU (Segment Anything); `model` has the image model redraw it, which can mirror or redesign it |
+| `ESCAPE_ROOM_OPENROUTER_PICTURE_MODEL` | `qwen/qwen-image-3` | Redraws the object, with `ESCAPE_ROOM_OBJECT_CUTOUT=model` |
 | `ESCAPE_ROOM_OPENROUTER_BUDGET_USD` | `1` | Stops paid hazard calls before they pass this in all; counted in `data/openrouter-spend.json`. The key's own credit limit is the hard stop |
 | `ESCAPE_ROOM_OPENROUTER_VIDEO_MODEL` | `alibaba/wan-3.0` | OpenRouter's image-to-video model |
 | `ESCAPE_ROOM_OPENROUTER_VIDEO_RESOLUTION` | `480p` | Its resolution |

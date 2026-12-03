@@ -6,6 +6,7 @@ import logging
 import math
 import os
 import re
+import time
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
@@ -334,7 +335,10 @@ def create_app(
         """The object from the filmed frames, lined up through their cameras (#313); None where
         that isn't set up or the live room keeps no filming."""
         live = live_rooms.live
+        # Only what SpatialLM found in the filmed room was filmed; the test box never was.
         if pictures is None or live is None or live.job_id is None:
+            return None
+        if not entity_id.startswith("layout_"):
             return None
         source = data / "jobs" / live.job_id / "reconstruction"
         placement = room.splat_placement
@@ -342,7 +346,10 @@ def create_app(
             return None
         entity = next(e for e in room.entities if e.id == entity_id)
         name = object_name(entity_id)
-        filmed = film_object(filmed_cameras(source, placement), entity, name, pictures)
+        tried = (
+            data / "hazards" / "pictures-tried" / f"{time.strftime('%Y%m%d-%H%M%S')}-{entity_id}"
+        )
+        filmed = film_object(filmed_cameras(source, placement), entity, name, pictures, tried)
         towards = filmed.camera.centre - np.array([filmed.box.x, filmed.box.y, filmed.box.z])
         length = math.hypot(towards[0], towards[2]) or 1.0
         facing = (float(towards[0] / length), float(towards[2] / length))

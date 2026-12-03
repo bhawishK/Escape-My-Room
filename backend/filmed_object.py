@@ -1,10 +1,11 @@
 """A hazard on an object, pictured from its filmed frames and lined up through their cameras (#313).
 
 The reconstruction knows where the phone was for every frame, so an object's box shows which frames
-see it best and where. A vision model finds the object there; an image model isolates it from the
-best one, for the video (#224). L4GM's 3D is then fitted to the object: its turn, tilt, size and
-place on the floor are searched until, through the same cameras, it covers the isolated object's
-shape and the boxes found in the other frames. The overlap is also the final check.
+see it best and where. A vision model finds the object there, and it is cut out of the best one
+(segmentation on the GPU, or an image model), for the video (#224). L4GM's 3D is then fitted to the
+object: its turn, tilt, size and place on the floor are searched until, through the same cameras, it
+covers the isolated object's shape and the boxes found in the other frames. The overlap is also the
+final check.
 
 The tilt is put into the frames themselves: L4GM's object leans by how far from above its picture
 was taken, and the devices' placement only turns about the vertical.
@@ -63,7 +64,7 @@ type Pixels = tuple[float, float, float, float]
 class Pictures(Protocol):
     def find(self, frame: bytes, name: str) -> list[tuple[float, float, float, float]]: ...
 
-    def isolate(self, crop: bytes, name: str) -> bytes: ...
+    def isolate(self, crop: bytes, name: str, box: tuple[float, float, float, float]) -> bytes: ...
 
 
 @dataclass(frozen=True)
@@ -210,9 +211,14 @@ class FilmedObject:
 
 
 def film_object(
-    cameras: list[FilmedCamera], entity: SceneEntity, name: str, pictures: Pictures
+    cameras: list[FilmedCamera],
+    entity: SceneEntity,
+    name: str,
+    pictures: Pictures,
+    keep: Path | None = None,
 ) -> FilmedObject:
-    """The object found in its best frames and isolated from the best, or why it can't be."""
+    """The object found in its best frames and isolated from the best, or why it can't be.
+    With `keep`, every crop and picture tried is saved there with its scores, to see why."""
     seen: list[tuple[FilmedCamera, Pixels]] = []
     for camera, expected in views_of(cameras, entity):
         image = cv2.imread(str(camera.path))
@@ -242,7 +248,11 @@ def film_object(
         if image is None:
             continue
         crop, square = square_crop(image, box)
-        made = pictures.isolate(_jpeg(crop, CROP_SIDE), name)
+        x, y, side = square
+        # As the JPEG has it: shrunk to CROP_SIDE if larger.
+        k = min(1.0, CROP_SIDE / side)
+        inside = ((box[0] - x) * k, (box[1] - y) * k, (box[2] - x) * k, (box[3] - y) * k)
+        made = pictures.isolate(_jpeg(crop, CROP_SIDE), name, inside)
         drawn = cv2.imdecode(np.frombuffer(made, np.uint8), cv2.IMREAD_COLOR)
         if drawn is None:
             continue
@@ -259,12 +269,19 @@ def film_object(
             x + (xs.max() + 1) * k,
             y + (ys.max() + 1) * k,
         )
+        same = alike(drawn, crop, mask)
+        if keep is not None:
+            keep.mkdir(parents=True, exist_ok=True)
+            stem = f"{number}-{Path(camera.name).stem}"
+            cv2.imwrite(str(keep / f"{stem}-crop.jpg"), crop)
+            cv2.imwrite(str(keep / f"{stem}-picture.jpg"), drawn)
+            scores = f"kept in place {overlap(shape, box):.2f}, alike {same:.2f}\n"
+            (keep / f"{stem}.txt").write_text(scores, encoding="utf-8")
         if overlap(shape, box) < MIN_KEPT:
             LOG.warning(
                 "The isolated %s moved in %s (%.2f)", name, camera.name, overlap(shape, box)
             )
             continue
-        same = alike(drawn, crop, mask)
         if same < MIN_ALIKE:
             LOG.warning("The isolated %s isn't as filmed in %s (%.2f)", name, camera.name, same)
             continue

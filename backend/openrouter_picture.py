@@ -59,12 +59,14 @@ class OpenRouterPictures:
         spending: Spending | None = None,
         send: Send | None = None,
         url: str = DEFAULT_URL,
+        cutout: str = "sam",
     ) -> None:
         self.api_key = api_key
         self.settings = settings or PictureSettings()
         self.spending = spending or Spending()
         self.send = send or sender(api_key)
         self.url = url
+        self.cutout = cutout
 
     def _call(self, path: str, body: dict[str, Any], estimate: float, what: str) -> dict[str, Any]:
         if not self.api_key:
@@ -109,8 +111,16 @@ class OpenRouterPictures:
             return []
         return read_bounds(text)
 
-    def isolate(self, crop: bytes, name: str) -> bytes:
-        """The crop's main object alone on white, where it was in the crop, as an image."""
+    def isolate(
+        self, crop: bytes, name: str, box: tuple[float, float, float, float] | None = None
+    ) -> bytes:
+        """The crop's main object alone on white, where it was in the crop, as an image: cut
+        out on this machine's GPU (`ESCAPE_ROOM_OBJECT_CUTOUT=sam`, the default), else redrawn
+        by the image model, which can mirror or redesign it."""
+        if self.cutout == "sam" and box is not None:
+            from backend.object_cutout import cut_out
+
+            return cut_out(crop, box)
         body: dict[str, Any] = {
             "model": self.settings.picture_model,
             "prompt": ISOLATE.format(name=name),
@@ -155,4 +165,9 @@ def pictures_from_environment() -> OpenRouterPictures | None:
     if os.environ.get("ESCAPE_ROOM_HAZARD_PICTURE") != "openrouter":
         return None
     key = os.environ.get("OPENROUTER_API_KEY")
-    return OpenRouterPictures(key, PictureSettings.from_environment(), Spending.from_environment())
+    return OpenRouterPictures(
+        key,
+        PictureSettings.from_environment(),
+        Spending.from_environment(),
+        cutout=os.environ.get("ESCAPE_ROOM_OBJECT_CUTOUT") or "sam",
+    )
