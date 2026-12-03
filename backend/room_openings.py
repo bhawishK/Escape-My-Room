@@ -1,8 +1,8 @@
 """The room's doors and windows found by Qwen (#276, #286), for rooms whose layout gives none.
 
-SpatialLM's layout (#270) gives a room's doors and windows when its reading is plausible, and
-`backend/room_exits.py` makes them exits (#280). On most newly filmed rooms it isn't, and then the
-room has no exits for exit guidance (#275). Here, as room scale finds doors (#33), Qwen is shown
+An older room's layout (#270) can give its doors and windows, which `backend/room_exits.py` makes
+exits (#280). Layouts found in the filmed frames (#317) give none, and without this a room would
+have no exits for exit guidance (#275). Here, as room scale finds doors (#33), Qwen is shown
 level views rendered from inside the room's splat (render-and-ask, #98) and asked for a box round
 each door and window. The splat then places each one:
 

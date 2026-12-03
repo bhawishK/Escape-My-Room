@@ -1,5 +1,5 @@
-"""A room's furniture found in its filmed frames by a vision model on OpenRouter (#317), in place
-of SpatialLM, which read room v16's bed, desk and shelves as one 4 m "sofa".
+"""A room's furniture found in its filmed frames by a vision model on OpenRouter (#317). It
+replaced SpatialLM, which read room v16's two beds, desk and wardrobes as one 4 m "sofa".
 
 OpenRouter has no model that reads a 3D room, so the 3D comes from the reconstruction itself:
 - A spread of filmed frames goes to the vision model, which lists the furniture standing on the
@@ -8,9 +8,8 @@ OpenRouter has no model that reads a 3D room, so the 3D comes from the reconstru
   frames that see those points and found the same kind of piece there carve them down to the points
   inside all of their boxes (the wall behind a bed falls outside the bed's box from another side),
   and the largest connected part is the piece.
-- The pieces are written as SpatialLM's `layout.txt` lines, so the rest of the pipeline (making the
-  room live, the stale check, fires on objects) is unchanged. No walls are written: the filmed
-  floor stands in for them, as when SpatialLM's were rejected.
+- The pieces are written to `layout.txt` (`backend.room_layout`), one per line, which making the
+  room live turns into its objects for fires. No walls are measured: physics walls the floor.
 """
 
 import json
@@ -110,9 +109,8 @@ class Piece:
     bottom: float = 0.0
 
     def layout_line(self, name: str) -> str:
-        """As SpatialLM writes a box (z up: room (x, y, z) is (x, -z, y)), centre at half height."""
-        middle = self.bottom + self.height / 2
-        values = (self.x, -self.z, middle, self.yaw, self.width, self.depth, self.height)
+        """As `layout.txt` keeps a piece: Bbox(label, x, bottom, z, yaw, width, depth, height)."""
+        values = (self.x, self.bottom, self.z, self.yaw, self.width, self.depth, self.height)
         return f"{name}=Bbox({self.label}," + ",".join(f"{v:.4f}" for v in values) + ")"
 
 

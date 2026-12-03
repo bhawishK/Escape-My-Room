@@ -5,7 +5,7 @@
 #
 # L4GM (NVIDIA, NeurIPS 2024) and its weights are Apache 2.0; ImageDream, which it uses for the
 # first frame's views, is OpenRAIL. The fixes found by hand in spike #220 are built in:
-# - torch 2.4.1 with CUDA 12.4, hard-linked from the SpatialLM env when there is one (no download);
+# - torch 2.4.1 with CUDA 12.4;
 # - kiui 0.2.14, as newer versions fail to import;
 # - weights fetched without any saved Hugging Face login, as an expired one breaks the download;
 # - infer_4d_ply.py, L4GM's infer_4d.py that also saves each frame's splat.
@@ -28,15 +28,8 @@ PY=$(mise where python@3.11 2>/dev/null)/bin/python3.11 || true
 [ -d "$DIR/.venv" ] || "$PY" -m venv "$DIR/.venv"
 SITE="$DIR/.venv/lib/python3.11/site-packages"
 
-SPATIALLM="$HOME/spatiallm/.venv/lib/python3.11/site-packages"
-if [ -d "$SPATIALLM/torch-2.4.1+cu124.dist-info" ]; then
-  (cd "$SPATIALLM" && for d in torch torch-2.4.1* torchvision torchvision-0.19.1* torchvision.libs \
-      functorch torchgen triton triton-* nvidia nvidia_*; do
-    [ -e "$SITE/$d" ] || cp -al "$d" "$SITE/"
-  done)
-else
+[ -d "$SITE/torch-2.4.1+cu124.dist-info" ] ||
   "$DIR/.venv/bin/pip" install -q torch==2.4.1 torchvision==0.19.1 --index-url https://download.pytorch.org/whl/cu124
-fi
 
 PIP="$DIR/.venv/bin/pip"
 "$PIP" install -q --upgrade pip wheel setuptools ninja

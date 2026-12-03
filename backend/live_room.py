@@ -14,8 +14,6 @@ import importlib.util
 import json
 import logging
 import shutil
-import subprocess
-import tempfile
 from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
@@ -28,13 +26,10 @@ from backend.prepared_room import LoadedRoom, PreparedRoomError, load_prepared_r
 from backend.protocol import WireModel
 from backend.records import now, write_json
 from backend.room_layout import (
-    PLACE_FILE,
-    LayoutMissing,
     LayoutUnavailable,
     apply_layout,
     layout_is_current,
     make_layout,
-    room_points,
 )
 
 
@@ -120,8 +115,7 @@ class LiveRooms:
             if (reconstruction / "vps").is_dir():
                 # The positioning map (#133), in the splat's frame like the splat itself.
                 shutil.copytree(reconstruction / "vps", out / "vps")
-            # SpatialLM's layout (#270): furniture, the floor to the walls, and the walls
-            # and doors the dollhouse draws (#269).
+            # The furniture found in the filmed frames (#270, #317).
             layout = current_layout(reconstruction)
             if layout is not None:
                 lay_out(out, layout)
@@ -200,41 +194,30 @@ LOG = logging.getLogger(__name__)
 
 
 def current_layout(reconstruction: Path) -> str | None:
-    """The reconstruction's layout, made again if it was measured in another placement or its
-    stage failed (#311). Where SpatialLM isn't installed, a layout of unknown placement is used;
-    one known to be of another placement never is."""
-    path = reconstruction / "layout.txt"
+    """The reconstruction's layout, found again in its frames if it was measured in another
+    placement (#311), made by the model used before #317, or missing; None if it can't be."""
     cameras = json_object(reconstruction / "report.json").get("cameras", [])
     place = build_room().placement(reconstruction / "room.ply", cameras)
     if not layout_is_current(reconstruction, place):
         try:
-            with tempfile.TemporaryDirectory(prefix="layout-") as work:
-                make_layout(reconstruction, Path(work))
-        except (LayoutUnavailable, subprocess.TimeoutExpired) as exc:
-            unknown = path.is_file() and not (reconstruction / PLACE_FILE).is_file()
-            if not (unknown and isinstance(exc, LayoutMissing)):
-                LOG.warning("No layout for %s: %s", reconstruction.parent.name, exc)
-                return None
-    return path.read_text(encoding="utf-8")
+            make_layout(reconstruction)
+        except LayoutUnavailable as exc:
+            LOG.warning("No layout for %s: %s", reconstruction.parent.name, exc)
+            return None
+    return (reconstruction / "layout.txt").read_text(encoding="utf-8")
 
 
 def lay_out(room: Path, layout_text: str) -> None:
-    """The room in `room` laid out by SpatialLM's layout, its box models made as the builder's."""
+    """The room in `room` laid out by its layout, its box models made as the builder's."""
     module = build_room()
     boxes = module.multi_asset
 
     def write_box(folder: Path, name: str, size: tuple[float, float, float], colour: str) -> None:
         boxes.write_glb(folder / f"{name}.glb", name, [boxes.part(f"{name}_slab", size, colour)])
 
-    applied = apply_layout(room, layout_text, room_points(room), write_box)
+    applied = apply_layout(room, layout_text, write_box)
     if "rejected" in applied:
-        LOG.warning("SpatialLM's layout of %s wasn't used: %s", room.name, applied["rejected"])
-    elif "walls_rejected" in applied:
-        LOG.warning(
-            "SpatialLM's walls of %s weren't used, its furniture was: %s",
-            room.name,
-            applied["walls_rejected"],
-        )
+        LOG.warning("The layout of %s wasn't used: %s", room.name, applied["rejected"])
 
 
 def build_room() -> ModuleType:

@@ -14,7 +14,7 @@ from backend.hazard_placement import Box, footprint, place, solid, true_size_box
 from backend.splat_frames import read_frame
 
 FIXTURES = Path(__file__).parent / "fixtures" / "hazard"
-# Room 10's bed 2, from its SpatialLM layout: 1.92 m along the far wall (x), turned half round.
+# Room 10's bed 2, from its layout: 1.92 m along the far wall (x), turned half round.
 BED_2 = Box(x=0.1325, y=0.0, z=-0.7654, yaw=-math.pi, width=1.921875, depth=1.03125)
 
 

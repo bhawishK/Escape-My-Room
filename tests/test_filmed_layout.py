@@ -183,8 +183,8 @@ def test_frames_are_spread_along_the_video():
 
 
 def test_a_found_layout_builds_the_room_with_its_pieces_where_the_splat_shows_them(tmp_path):
-    """Written as SpatialLM's lines, the room builder takes it as it is: no walls, the filmed
-    floor in their place, and a bed whose floor is under the room's kept there."""
+    """The room builder takes the layout as it is: no walls, and a bed whose floor is under the
+    room's kept there."""
     bed = Piece("bed", -1.4, 0.0, 0.0, 1.0, 2.0, 0.5, views=6, points=900, bottom=-0.15)
     room = tmp_path / "room"
     room.mkdir()
@@ -204,34 +204,13 @@ def test_a_found_layout_builds_the_room_with_its_pieces_where_the_splat_shows_th
     layout = apply_layout(
         room,
         layout_text([bed], "qwen/qwen3.8-flash"),
-        ROOM,
         lambda folder, name, size, colour: written.append(name),
     )
     assert layout["source"] == "qwen/qwen3.8-flash"
-    assert layout["walls"] is None and layout["walls_rejected"] == "no walls were measured"
+    assert layout["walls"] is None and layout["openings"] == []
     manifest = json.loads((room / "manifest.json").read_text(encoding="utf-8"))
     (made,) = [e for e in manifest["entities"] if e["id"] == "layout_bed_1"]
     assert made["position"]["y"] == pytest.approx(-0.15)
     assert made["size"] == pytest.approx({"width": 1.0, "height": 0.5, "depth": 2.0})
     assert (made["position"]["x"], made["position"]["z"]) == pytest.approx((-1.4, 0.0), abs=1e-3)
     assert "layout_bed_1" in written
-
-
-def test_a_room_laid_out_by_spatiallm_is_laid_out_again_once_it_is_found_in_frames(
-    tmp_path, monkeypatch
-):
-    """Room v16 kept SpatialLM's one "sofa" though its floor hadn't changed: the layout of the
-    maker no longer used is stale."""
-    from backend.room_layout import PLACE_FILE, layout_is_current, placed_by
-
-    place = {"rotation": (0.0, 0.0, 0.0, 1.0), "scale": 1.0, "lift": 0.0}
-    (tmp_path / PLACE_FILE).write_text(json.dumps(placed_by(place)), encoding="utf-8")
-    (tmp_path / "layout.txt").write_text("bbox_0=Bbox(sofa,0,0,0.3,0,2,1,0.6)\n", encoding="utf-8")
-    monkeypatch.delenv("ESCAPE_ROOM_LAYOUT", raising=False)
-    assert not layout_is_current(tmp_path, place)
-    monkeypatch.setenv("ESCAPE_ROOM_LAYOUT", "spatiallm")
-    assert layout_is_current(tmp_path, place)
-    (tmp_path / "layout.txt").write_text(layout_text([], "qwen"), encoding="utf-8")
-    assert not layout_is_current(tmp_path, place)
-    monkeypatch.delenv("ESCAPE_ROOM_LAYOUT")
-    assert layout_is_current(tmp_path, place)

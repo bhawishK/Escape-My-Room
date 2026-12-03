@@ -130,12 +130,12 @@ def video_to_room(video: Path, out: Path) -> list[Stage]:
         return {"report": "report.json", "ply_mb": report["ply_mb"]}
 
     def layout(context: StageContext) -> Report:
-        """The room's layout from SpatialLM (#270): walls, doors, windows and furniture boxes,
-        in metres as the room builder will place the splat. Skipped where it isn't installed."""
+        """The room's furniture, found by a vision model in the filmed frames (#270, #317), in
+        metres as the room builder will place the splat. Skipped, with why, when it can't be."""
         from backend.room_layout import LayoutUnavailable, make_layout
 
         try:
-            return make_layout(out, context.work)
+            return make_layout(out)
         except LayoutUnavailable as exc:
             return {"skipped": str(exc)}
 
