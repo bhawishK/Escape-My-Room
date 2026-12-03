@@ -1,4 +1,5 @@
 """A hazard on an object, pictured from its filmed frames and lined up through their cameras (#313).
+
 The reconstruction knows where the phone was for every frame, so an object's box shows which frames
 see it best and where. A vision model finds the object there, and it is cut out of the best one
 (segmentation on the GPU, or an image model), for the video (#224). L4GM's 3D is then fitted to the
