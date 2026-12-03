@@ -210,9 +210,14 @@ class FilmedObject:
 
 
 def film_object(
-    cameras: list[FilmedCamera], entity: SceneEntity, name: str, pictures: Pictures
+    cameras: list[FilmedCamera],
+    entity: SceneEntity,
+    name: str,
+    pictures: Pictures,
+    keep: Path | None = None,
 ) -> FilmedObject:
-    """The object found in its best frames and isolated from the best, or why it can't be."""
+    """The object found in its best frames and isolated from the best, or why it can't be.
+    With `keep`, every crop and picture tried is saved there with its scores, to see why."""
     seen: list[tuple[FilmedCamera, Pixels]] = []
     for camera, expected in views_of(cameras, entity):
         image = cv2.imread(str(camera.path))
@@ -259,12 +264,19 @@ def film_object(
             x + (xs.max() + 1) * k,
             y + (ys.max() + 1) * k,
         )
+        same = alike(drawn, crop, mask)
+        if keep is not None:
+            keep.mkdir(parents=True, exist_ok=True)
+            stem = f"{number}-{Path(camera.name).stem}"
+            cv2.imwrite(str(keep / f"{stem}-crop.jpg"), crop)
+            cv2.imwrite(str(keep / f"{stem}-picture.jpg"), drawn)
+            scores = f"kept in place {overlap(shape, box):.2f}, alike {same:.2f}\n"
+            (keep / f"{stem}.txt").write_text(scores, encoding="utf-8")
         if overlap(shape, box) < MIN_KEPT:
             LOG.warning(
                 "The isolated %s moved in %s (%.2f)", name, camera.name, overlap(shape, box)
             )
             continue
-        same = alike(drawn, crop, mask)
         if same < MIN_ALIKE:
             LOG.warning("The isolated %s isn't as filmed in %s (%.2f)", name, camera.name, same)
             continue

@@ -18,6 +18,8 @@ from backend.furniture_generation import GenerationError
 
 DEFAULT_LIMIT = 1.0
 LOG = logging.getLogger(__name__)
+_SHARED: dict[Path, "Spending"] = {}
+_SHARED_LOCK = threading.Lock()
 
 
 class Spending:
@@ -32,10 +34,16 @@ class Spending:
 
     @classmethod
     def from_environment(cls) -> "Spending":
+        """The server's one record: pictures and videos share it, or each would write over the
+        other's calls (seen live: the sofa's video went missing)."""
         limit = os.environ.get("ESCAPE_ROOM_OPENROUTER_BUDGET_USD")
         repository = Path(__file__).resolve().parents[1]
         data = Path(os.environ.get("ESCAPE_ROOM_DATA_DIR") or repository / "data")
-        return cls(data / "openrouter-spend.json", float(limit) if limit else DEFAULT_LIMIT)
+        path = (data / "openrouter-spend.json").resolve()
+        with _SHARED_LOCK:
+            if path not in _SHARED:
+                _SHARED[path] = cls(path, float(limit) if limit else DEFAULT_LIMIT)
+            return _SHARED[path]
 
     @property
     def spent(self) -> float:

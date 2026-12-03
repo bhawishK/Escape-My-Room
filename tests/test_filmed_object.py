@@ -222,3 +222,10 @@ def test_a_crop_past_the_frame_is_white_there_and_the_picture_is_square():
     png = video_picture(np.full((1024, 1024, 3), 90, np.uint8), mask)
     assert cv2.imdecode(np.frombuffer(png, np.uint8), 1).shape == (768, 768, 3)
     assert box_of(SOFA).width == 1.6 and FilmedObject is not None
+
+
+def test_every_picture_tried_is_kept_with_its_scores(cameras, tmp_path):
+    film_object(cameras, SOFA, "sofa", FakePictures(mirrors=1), tmp_path / "tried")
+    kept = sorted(path.name for path in (tmp_path / "tried").iterdir())
+    assert len([name for name in kept if name.endswith("-picture.jpg")]) == 2
+    assert "alike" in (tmp_path / "tried" / kept[0].replace("-crop.jpg", ".txt")).read_text()

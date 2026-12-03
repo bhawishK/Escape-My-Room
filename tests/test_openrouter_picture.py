@@ -91,3 +91,13 @@ def test_a_video_is_settled_at_its_cost_and_grok_is_sent_no_seed():
     made = OpenRouterVideo("k", settings, send=api, sleep=lambda _: None, spending=spending)
     assert made.video(b"png", "fire") == b"mp4"
     assert "seed" not in sent[0] and spending.spent == pytest.approx(0.07)
+
+
+def test_pictures_and_videos_share_one_spending_record(tmp_path, monkeypatch):
+    """Seen live: two records of the same file wrote over each other's calls."""
+    monkeypatch.setenv("ESCAPE_ROOM_DATA_DIR", str(tmp_path))
+    first, second = Spending.from_environment(), Spending.from_environment()
+    assert first is second
+    first.reserve("picture", 0.03)
+    second.reserve("video", 0.07)
+    assert Spending(tmp_path / "openrouter-spend.json").spent == pytest.approx(0.10)
