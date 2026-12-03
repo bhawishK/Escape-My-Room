@@ -8,7 +8,7 @@
   <strong>Bhawish Kumar, Ayman Jashim</strong>
 </p>
 <p>
-  Department of Computer Science, Hong Kong Baptist University
+   Hong Kong Baptist University
 </p>
 
 <p>
