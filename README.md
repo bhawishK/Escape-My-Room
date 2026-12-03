@@ -5,7 +5,7 @@
 <hr>
 
 <p>
-  <strong>Bhawish Kumar</strong>
+  <strong>Bhawish Kumar, Ayman Jashim</strong>
 </p>
 <p>
   Department of Computer Science, Hong Kong Baptist University
