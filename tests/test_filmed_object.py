@@ -91,7 +91,10 @@ class FakePictures:
         h, w = image.shape[:2]
         return [] if self.blind else [(x0 / w, y0 / h, x1 / w, y1 / h)]
 
-    def isolate(self, crop: bytes, name: str) -> bytes:
+    def isolate(self, crop: bytes, name: str, box: tuple[float, float, float, float]) -> bytes:
+        # The box is where the found object lies in the crop: in it, and the crop's middle.
+        side = cv2.imdecode(np.frombuffer(crop, np.uint8), cv2.IMREAD_COLOR).shape[0]
+        assert 0 <= box[0] < box[2] <= side and abs((box[0] + box[2]) / 2 - side / 2) < 2
         self.isolated += 1
         image = cv2.imdecode(np.frombuffer(crop, np.uint8), cv2.IMREAD_COLOR)
         image = np.roll(image, self.moved, axis=1)
