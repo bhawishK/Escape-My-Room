@@ -160,3 +160,29 @@ def test_a_smeared_candidate_is_not_chosen_over_a_sharp_one():
     assert all(candidate["passed"] for candidate in result.candidates)
     assert result.candidates[0]["likeness"] > result.candidates[1]["likeness"]
     assert result.chosen == 1
+
+
+def test_a_video_whose_object_changed_is_refused():
+    """Seen live: a sofa's back became another sofa's front. The bed's video is the same bed,
+    tidied (likeness 0.61): asked, a "no" refuses it, "yes" or no answer keeps it."""
+    asked: list[tuple] = []
+
+    def no(picture, frame):
+        asked.append((picture.shape, frame.shape))
+        return False
+
+    with pytest.raises(GenerationError) as caught:
+        gate([video("bed-fire")], picture("bed"), "catches fire", same=no)
+    assert "different one" in caught.value.message and len(asked) == 1
+    for answer in (True, None):
+        result = gate(
+            [video("bed-fire")], picture("bed"), "catches fire", lambda a, b, said=answer: said
+        )
+        assert result.candidates[0]["passed"]
+
+
+def test_a_video_clearly_like_its_picture_is_not_asked_about():
+    def never(picture, frame):
+        raise AssertionError("not asked")
+
+    assert gate([video("strip-fire")], picture("strip"), same=never).candidates[0]["passed"]

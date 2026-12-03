@@ -12,6 +12,9 @@ import re
 from dataclasses import dataclass
 from typing import Any, cast
 
+import cv2
+import numpy as np
+
 from backend.furniture_generation import GenerationError
 from backend.openrouter_spend import Spending
 from backend.openrouter_video import DEFAULT_URL, Send, sender
@@ -32,6 +35,13 @@ ISOLATE = (
     "colour, material, position, size and viewing angle. Do not mirror or turn it. Remove "
     "everything else and complete any part of the {name} hidden by something. Plain pure white "
     "background, no shadow, the whole {name} visible, photo-realistic."
+)
+
+SAME = (
+    "Left: a photo of an object. Right: the first frame of a video made from it. Is the right one "
+    "the SAME individual object (same design, same number of seats or parts, same proportions), "
+    "seen from the SAME side (front, back or end), not a different or redesigned one? Output ONLY "
+    'JSON {"same_object": true|false, "same_side": true|false, "reason": "short"}'
 )
 
 # x1, y1, x2, y2 as shares of the image.
@@ -110,6 +120,44 @@ class OpenRouterPictures:
         except (KeyError, IndexError, TypeError):
             return []
         return read_bounds(text)
+
+    def same_object(self, picture: np.ndarray, frame: np.ndarray) -> bool | None:
+        """Whether the video's frame (RGB) shows the picture's object (RGB), from the same side;
+        None when the vision model can't say, or can't be asked."""
+        side = 384
+        both = np.hstack(
+            [
+                cv2.resize(picture, (side, side)),
+                np.zeros((side, 16, 3), np.uint8),
+                cv2.resize(frame, (side, side)),
+            ]
+        )
+        jpeg = cv2.imencode(".jpg", np.ascontiguousarray(both[..., ::-1]))[1].tobytes()
+        content = [
+            {"type": "text", "text": SAME},
+            {"type": "image_url", "image_url": {"url": _data_url(jpeg, "jpeg")}},
+        ]
+        body: dict[str, Any] = {
+            "model": self.settings.vision_model,
+            "messages": [{"role": "user", "content": content}],
+            "max_tokens": 1500,
+            "reasoning": {"effort": "low"},
+            "usage": {"include": True},
+        }
+        try:
+            answer = self._call("/chat/completions", body, VISION_ESTIMATE, "compare the object")
+            text = str(answer["choices"][0]["message"]["content"] or "")
+            found = json.loads(re.search(r"\{.*\}", text, re.DOTALL).group(0))  # type: ignore[union-attr]
+        except (GenerationError, KeyError, IndexError, TypeError, ValueError, AttributeError):
+            return None
+        if not isinstance(found, dict):
+            return None
+        verdict = cast(dict[str, object], found)
+        if verdict.get("same_object") is False or verdict.get("same_side") is False:
+            return False
+        if verdict.get("same_object") is True and verdict.get("same_side") is True:
+            return True
+        return None
 
     def isolate(
         self, crop: bytes, name: str, box: tuple[float, float, float, float] | None = None

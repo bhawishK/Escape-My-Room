@@ -11,6 +11,11 @@ whitened by hand; this does it from measures set on real Wan videos:
 - Still camera: on a plain background, the object's footing (its bottom edge, and the middle of its
   lowest part) stays put while flames and smoke move above it. If it moves more than 12% of the
   frame after the trim, the camera moved: a 3 px a frame pan reaches 21%, the burning beds 9%.
+- Same object: a video model can swap the object for one of its own (seen live: a soft picture of a
+  sofa's back became a new three-seater facing the camera, likeness 0.53). Where the first kept
+  frame isn't clearly like the picture (likeness under LIKENESS_SURE), `same` is asked, and a
+  video it says shows another object, or another side of it, is refused. Likeness alone can't
+  tell: Wan's tidied bed, the same bed, scores 0.61.
 - Choice: of the candidates that pass, those much blurrier than the sharpest are dropped (#311: a
   smeared picture stays a smear), then the one whose first kept frame looks most like the input
   picture.
@@ -20,6 +25,7 @@ whitened by hand; this does it from measures set on real Wan videos:
 
 import re
 import tempfile
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -55,6 +61,10 @@ FLAME_VALUE = 200
 # A candidate less than this share as sharp as the sharpest is dropped (#311). Measured on the
 # sofa of room v14: a smear 23, a clean sofa 138 or more.
 MIN_SHARPNESS_SHARE = 0.5
+LIKENESS_SURE = 0.9
+# Asked whether a video's frame (RGB) shows the picture's (RGB) object from the same side: True,
+# False, or None when it can't say.
+type SameObject = Callable[[np.ndarray, np.ndarray], bool | None]
 SHARPNESS_SIDE = 512
 
 
@@ -283,7 +293,9 @@ def flames_seen(frames: list[np.ndarray], start: int, picture: np.ndarray) -> fl
     return float(np.mean([flame_share(frame) for frame in late])) - flame_share(picture)
 
 
-def gate(candidates: list[bytes], picture: bytes, hazard: str = "") -> GateResult:
+def gate(
+    candidates: list[bytes], picture: bytes, hazard: str = "", same: SameObject | None = None
+) -> GateResult:
     """The best candidate, trimmed and on white, with each candidate's measures; GenerationError
     `video_gate` with the reason when none will do. A fire must be seen in it (#251)."""
     fire = bool(FIRE_WORDS.search(hazard))
@@ -307,12 +319,16 @@ def gate(candidates: list[bytes], picture: bytes, hazard: str = "") -> GateResul
             reason = "the camera moved"
         elif flames is not None and flames < MIN_FLAMES:
             reason = "no fire was seen"
+        alike = float(likeness(frames[start], source))
+        if reason is None and same is not None and alike < LIKENESS_SURE:
+            if same(source, frames[start]) is False:
+                reason = "the object changed"
         measured.append(
             {
                 "frames": len(frames),
                 "trimmed": start,
                 "drift": round(float(drift), 4),
-                "likeness": round(float(likeness(frames[start], source)), 4),
+                "likeness": round(alike, 4),
                 "sharpness": round(sharpness(frames[start]), 1),
                 "flames": flames,
                 "passed": reason is None,
@@ -321,6 +337,11 @@ def gate(candidates: list[bytes], picture: bytes, hazard: str = "") -> GateResul
         )
     passing = [number for number, found in enumerate(measured) if found["passed"]]
     if not passing:
+        if any(found.get("reason") == "the object changed" for found in measured):
+            raise GenerationError(
+                "video_gate",
+                "The generated video turned the object into a different one. Try again.",
+            )
         if any(found.get("reason") == "no fire was seen" for found in measured):
             raise GenerationError(
                 "video_gate",
