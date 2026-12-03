@@ -8,6 +8,10 @@ Built for the IEEE VR 2027 3DUI Contest. Everything runs in the browser on both 
 
 *Spike #220: room 10's bed is cut from the room's Gaussian splat, set on fire by an image-to-video model (Wan 2.2), turned into an animated 3D splat (L4GM), and put back in its place. The concept, with mock-ups: [docs/emergency-drill-concept.pdf](docs/emergency-drill-concept.pdf).*
 
+![A newly filmed office lounge's own sofa, found by Qwen and set on fire live in a drill, burning in place](docs/images/emergency-drill/sofa-fire.jpg)
+
+*The live pipeline, end to end: room v17, an office lounge filmed on a phone. Qwen found its sofa in the filmed frames (#317), and starting a drill set it on fire in real time, the real sofa hidden while its burning copy plays in its place. Rendered with Spark, the devices' own splat renderer, from a filmed viewpoint.*
+
 ## How it works
 
 1. **Film the room.** On the phone's **Room photos** page, **Film with coach** records the room in the browser. It gives one prompt at a time ("Slow down", "Step back", "Show the floor") and a ring of which ways have been filmed (#100).
