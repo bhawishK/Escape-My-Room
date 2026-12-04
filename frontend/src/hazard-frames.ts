@@ -7,10 +7,12 @@
  * too, small, on the same frame as at life size. A low-end phone loads every other frame and
  * shows the nearest one loaded. The real object is hidden with Spark's splat editing: a box
  * of the room splat's splats made invisible, edited live, with no room rewritten. A room without a
- * splat hides the object's model instead.
+ * splat hides the object's model instead. While a fire plays, its sound comes from where it
+ * burns (#329).
  */
 import type { SplatMesh } from '@sparkjsdev/spark';
 import * as THREE from 'three';
+import type { FireSound } from './fire-sound';
 import {
   FRAME_TIMEOUT_MS, FRAME_TRIES, FRAMES_AT_ONCE, fillGaps, frameAt, frameUrl, hazardsLabel, hideBox, inBatches, withRetries,
   type SessionHazard,
@@ -57,6 +59,8 @@ export class HazardFrames {
      * the drill will be. The headset shows a hazard as soon as it's in the room.
      */
     private readonly onlyWhilePlaying = false,
+    /** The fires' sound (#329), heard from this page's camera; none, silent. */
+    private readonly sound: FireSound | null = null,
   ) {}
 
   /** The hazards in the session now: new ones start loading, gone ones are taken away. */
@@ -84,6 +88,7 @@ export class HazardFrames {
     for (const drawn of this.drawn.values()) {
       if (!drawn.ready) continue;
       if (this.onlyWhilePlaying && this.reveal(drawn, drawn.hazard.playing)) changed = true;
+      this.hear(drawn);
       // The loaded frame at or before this moment's: with a stride of 2, frame 7 shows frame 6.
       const frame = Math.min(Math.floor(frameAt(drawn.hazard, serverMs) / this.stride), drawn.meshes.length - 1);
       if (frame === drawn.frame) continue;
@@ -186,6 +191,19 @@ export class HazardFrames {
     return { edit, box: sdf };
   }
 
+  /** A fire is heard while it plays and shows, from its object's middle, else its frames' place. */
+  private hear(drawn: Drawn): void {
+    if (!this.sound || !this.room) return;
+    const id = drawn.hazard.id;
+    if (!drawn.hazard.playing || !drawn.group.visible) {
+      this.sound.stop(id);
+      return;
+    }
+    const box = hideBox(this.room.entities, drawn.hazard.hide);
+    const at = box ? new THREE.Vector3(box.centre.x, box.centre.y, box.centre.z) : drawn.group.position.clone();
+    this.sound.play(id, this.room.group, at);
+  }
+
   /** Shows or hides a hazard and its hiding of the real object; true if that changed. */
   private reveal(drawn: Drawn, shown: boolean): boolean {
     if (drawn.group.visible === shown) return false;
@@ -198,6 +216,7 @@ export class HazardFrames {
 
   private remove(id: string, drawn: Drawn): void {
     drawn.gone = true;
+    this.sound?.stop(id);
     drawn.group.removeFromParent();
     // A frame that couldn't load shares its neighbour's mesh, so each is disposed once.
     for (const mesh of new Set(drawn.meshes)) mesh.dispose();
@@ -214,9 +233,12 @@ export class HazardFrames {
   private showLabel(): void {
     const label = hazardsLabel([...this.drawn.values()].map(drawn => ({ id: drawn.hazard.id, ready: drawn.ready, frame: drawn.frame })));
     const hidden = [...this.drawn.values()].filter(drawn => drawn.hiding && drawn.group.visible).map(drawn => drawn.hazard.hide).join(',');
-    if (label === this.label && hidden === (this.container.dataset.hazardHidden ?? '')) return;
+    const heard = this.sound ? this.sound.ids.join(',') : '';
+    const { hazardHidden = '', hazardSound = '' } = this.container.dataset;
+    if (label === this.label && hidden === hazardHidden && heard === hazardSound) return;
     this.label = label;
     this.container.dataset.hazards = label;
     this.container.dataset.hazardHidden = hidden;
+    this.container.dataset.hazardSound = heard;
   }
 }

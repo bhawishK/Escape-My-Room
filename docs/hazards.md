@@ -95,3 +95,13 @@ Each drill run is recorded for studies, as one JSON-lines file in `data/session-
   - `GET /api/session-logs` lists the runs, newest first. Each comes with its length, object and hazard, how it ended, how far the occupant walked, how much of the run they were being guided, which exit, and how many seconds after it was chosen they got out (`out_seconds`).
   - `GET /api/session-logs/{id}` downloads one.
 - **Turning it off:** set `ESCAPE_ROOM_SESSION_LOGS=0`.
+
+## Fire sound (#329)
+
+While a fire plays, both devices hear it: `frontend/public/sounds/fire.mp3`, a 12 s loop of furniture burning (roaring flames, crackling, pops), made with Magnific's sound effects (ElevenLabs) on 4 December 2026. Of two takes, it is the one with even loudness (−22 to −25 dB each second), no clipping and a smooth loop join.
+
+- `FireSound` (`frontend/src/fire-sound.ts`) plays it as a 3D sound from the burning object's middle in the room. It is at full loudness within 1.5 m, quieter further away, and heard from the phone's view or the headset's head.
+- It fades in over 1.5 s as the fire starts and out over 0.4 s when the fire is stopped or taken away. Each fire has its own sound, started at a random point so that two fires don't crackle in step.
+- Browsers play sound only after a tap or click on the page. The first one (Connect phone, Connect headset) allows it.
+- An iPhone with its ring/silent switch on silent may play no web page sound.
+- The pages report the fires they are sounding in `data-hazard-sound`.

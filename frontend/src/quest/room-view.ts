@@ -9,6 +9,7 @@ import { LateEntities, ModelCopies, applyPlacement, placeEntities, roomOwn } fro
 import {
   FIGURE_METRES, LIFE_SIZE, residentFigure, scaleLabel, type DollhouseView,
 } from './dollhouse';
+import { FireSound } from '../fire-sound';
 import { HazardFrames, type HazardRoom } from '../hazard-frames';
 import { cutAway, wallBox, type WallSegment } from './walls';
 import type { FireStep } from './drill';
@@ -167,8 +168,10 @@ export class QuestRoom {
     private readonly scene: THREE.Scene,
     private readonly renderer: THREE.WebGLRenderer,
     private readonly container: HTMLElement,
+    /** The head, which hears the fires (#329). */
+    head: THREE.Object3D,
   ) {
-    this.hazards = new HazardFrames(() => this.loadSpark(), container);
+    this.hazards = new HazardFrames(() => this.loadSpark(), container, 1, false, new FireSound(head));
     this.anchor.name = 'room-anchor';
     this.wallGroup.name = 'walls';
     this.wallGroup.visible = false;
