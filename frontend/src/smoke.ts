@@ -32,11 +32,73 @@ export const SMOKE_SPLATS = { headset: 20_000, phone: 12_000, lowEnd: 5_000 };
 /** The smoke is worked out again at most this often. */
 export const SMOKE_UPDATE_MS = 66;
 
+/** The fire's own smoke fades out over this height above its flames, as the room's fades in. */
+export const FIRE_FADE_METRES = 0.4;
+
+/** A splat of a fire's frames, in room metres, with its colour (0 to 1) and opacity. */
+export interface FirePoint {
+  x: number;
+  y: number;
+  z: number;
+  r: number;
+  g: number;
+  b: number;
+  opacity: number;
+}
+
+/** Where a generated fire's own smoke hands over to the room's, measured from its frames. */
+export interface FireSmoke {
+  /** How high its flames reach, in room metres: its own smoke fades out from here. */
+  flameTop: number;
+  /** The middle (x, z) of its smoke just above the flames. */
+  centre: [number, number];
+  /** How wide that smoke is (radius, metres). */
+  width: number;
+  /** Its grey, 0 black to 1 white. */
+  grey: number;
+}
+
+// Bright, and orange to yellow: a tan or wooden object is neither.
+const isFlame = (p: FirePoint) => p.r > 0.7 && p.r >= p.g && p.r - p.b > 0.35;
+const isSmoke = (p: FirePoint) => Math.max(p.r, p.g, p.b) - Math.min(p.r, p.g, p.b) < 0.08;
+
+/**
+ * A generated fire's flames and own smoke, from its splats: the flames' top (all but their
+ * highest 3%), then the smoke in the half metre above it, its middle, width and grey. Null when
+ * it has no flames to speak of.
+ */
+export function measureFire(points: readonly FirePoint[]): FireSmoke | null {
+  const seen = points.filter(p => p.opacity >= 0.05);
+  const flames = seen.filter(isFlame).map(p => p.y).sort((a, b) => a - b);
+  if (flames.length < 20) return null;
+  const flameTop = flames[Math.floor(0.97 * (flames.length - 1))];
+  const smoke = seen.filter(p => !isFlame(p) && isSmoke(p) && p.y >= flameTop && p.y <= flameTop + 0.5);
+  const around = smoke.length >= 20 ? smoke : seen.filter(isFlame);
+  const cx = around.reduce((sum, p) => sum + p.x, 0) / around.length;
+  const cz = around.reduce((sum, p) => sum + p.z, 0) / around.length;
+  if (smoke.length < 20) return { flameTop, centre: [cx, cz], width: 0.15, grey: 0.4 };
+  const spread = Math.sqrt(smoke.reduce((sum, p) => sum + (p.x - cx) ** 2 + (p.z - cz) ** 2, 0) / smoke.length);
+  const grey = smoke.reduce((sum, p) => sum + (p.r + p.g + p.b) / 3, 0) / smoke.length;
+  return {
+    flameTop,
+    centre: [cx, cz],
+    width: Math.max(0.1, Math.min(0.6, spread)),
+    grey: Math.max(0.3, Math.min(0.8, grey)),
+  };
+}
+
 /** A burning fire the smoke comes from. */
 export interface SmokeSource {
   id: string;
-  /** The top of the burning object, in room metres. */
+  /**
+   * Where the room's smoke takes over from the fire's own (its generated smoke fades out here),
+   * in room metres.
+   */
   at: [number, number, number];
+  /** How wide the fire's own smoke is there (radius, metres), so the plume carries on from it. */
+  width?: number;
+  /** The fire's own smoke's grey (0 black to 1 white), which the plume starts at. */
+  grey?: number;
   /** Since the fire started. */
   seconds: number;
 }
@@ -175,19 +237,25 @@ export function smokeSplat(source: SmokeSource, room: SmokeRoom, puffs: number, 
   const gx = (v(1) + v(2) + v(3) - 1.5) / 0.75;
   const gy = (v(4) + v(5) + v(6) - 1.5) / 0.75;
   const gz = (v(7) + v(8) + v(9) - 1.5) / 0.75;
-  let x: number, y: number, z: number, puff: number, size: number, opacity: number;
+  let x: number, y: number, z: number, puff: number, size: number, opacity: number, shade: number;
+  // Lightest where it leaves the fire, darker as it rises and gathers under the ceiling.
+  const base = source.grey ?? 0.4;
   if (age < riseTime) {
     const h = sy + RISE_METRES_PER_SECOND * age;
     const climb = h - sy;
-    const r = (0.05 + 0.18 * climb * strength) * Math.sqrt(u(1));
-    const a = 2 * Math.PI * u(2);
+    // One column, not a string of balls: a puff's splats fill the column's width and 30 cm of
+    // its height, and it widens as it rises.
+    const r = ((source.width ?? 0.05) + 0.18 * climb * strength) * Math.sqrt(v(13));
+    const a = 2 * Math.PI * v(14);
     // The plume sways, more the higher it is.
     x = sx + r * Math.cos(a) + 0.25 * climb * noise(seed, 3, tau * 0.4);
     z = sz + r * Math.sin(a) + 0.25 * climb * noise(seed, 4, tau * 0.4);
-    y = h;
-    puff = 0.06 + 0.12 * climb;
-    size = 0.05 + 0.06 * climb;
-    opacity = 0.22 * v(10) * strength;
+    y = h + 0.3 * (v(15) - 0.5);
+    puff = 0.03 + 0.06 * climb;
+    size = 0.07 + 0.06 * climb;
+    // Fading in as the fire's own smoke fades out, over the plume's first 40 cm.
+    opacity = 0.12 * v(10) * strength * Math.min(1, 0.15 + climb / 0.4);
+    shade = base * (1 - 0.3 * Math.min(1, climb / Math.max(0.3, H - sy)));
   } else {
     const along = age - riseTime;
     // Each fire's smoke goes further one way than the others.
@@ -205,6 +273,7 @@ export function smokeSplat(source: SmokeSource, room: SmokeRoom, puffs: number, 
     puff = Math.min(0.55, 0.25 + 0.04 * along);
     size = 0.07 + 0.08 * v(11);
     opacity = (0.06 + 0.12 * v(10)) * thickness(tau) * (0.7 + 0.3 * strength);
+    shade = base * 0.7;
   }
   x += gx * puff;
   y = Math.min(H - 0.05, y + gy * puff * 0.5);
@@ -217,7 +286,7 @@ export function smokeSplat(source: SmokeSource, room: SmokeRoom, puffs: number, 
   out.z = z;
   out.size = size;
   out.opacity = Math.max(0, Math.min(1, opacity));
-  out.grey = Math.max(0.12, 0.2 + 0.18 * u(10) + 0.14 * edge - 0.08 * (strength - 1));
+  out.grey = Math.max(0.12, shade * (0.75 + 0.4 * u(10)) + 0.1 * edge - 0.08 * (strength - 1));
   return out;
 }
 

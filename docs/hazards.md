@@ -127,3 +127,25 @@ A generated fire smokes only inside its own 4D splat, a small box round its obje
 - **Splats:** 20,000 on the headset, 12,000 on a phone, 5,000 on a low-end phone, shared between the fires. They are worked out again at most 15 times a second. The pages report the fires smoking in `data-hazard-smoke`.
 - **Not yet measured:** the frame rate on the iPhone and the Quest. In headless software rendering, the phone page drew 6 to 10 frames a second with the smoke; that says nothing about a real phone.
 
+### One smoke, not two (#333)
+
+A generated fire's own smoke used to end in a flat edge at the top of its 4D splat's box, lighter than the darker room smoke above it, so they looked like two separate things. Now the room smoke carries on from the fire's own:
+
+1. **Measured when a fire loads.** The devices look at every fourth of its frames, which both a phone and the headset load, so both get the same numbers. From those frames they find:
+   - how high its flames reach: bright orange to yellow splats, the highest 3% ignored, so a tan or wooden object doesn't count;
+   - the middle, width and grey of its smoke in the half metre above the flames.
+2. **The fire's own smoke fades out** above its flames over 0.4 m: a Spark plane edit on the fire's frames only.
+3. **The room smoke starts there:** above the flames, as wide as the fire's smoke and as grey. It fades in as the other fades out, and darkens a little as it rises and collects under the ceiling (to 0.7 of the fire's grey). A fire with no flames to measure falls back to the top of its object and a mid grey.
+
+The rising column is one column, not a string of puffs: a puff's splats fill the column's width and 30 cm of its height.
+
+Measured on room v17:
+
+| Fire | Flames reach | Smoke width | Smoke grey |
+|---|---|---|---|
+| Sofa | 1.05 m | 0.34 m | 0.69 |
+| Chair 3 | 0.76 m | 0.18 m | 0.69 |
+| Chair 4 | 0.85 m | 0.15 m | 0.52 |
+
+Measuring takes under 10 ms per fire.
+
