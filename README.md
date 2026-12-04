@@ -1,6 +1,6 @@
 <div align="center">
 
-<h1>Escape My Room: Cross-Device Drills with Generated 4D Hazards<br><sub>IEEE VR 2027 · 3DUI Contest</sub></h1>
+<h1>Escape My Room: Cross-Device Drills with Generated 4D Hazards<br><sub> Submission For 3DUI Contest in IEEE VR 2027 </sub></h1>
 
 <hr>
 
