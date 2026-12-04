@@ -8,7 +8,7 @@
  * shows the nearest one loaded. The real object is hidden with Spark's splat editing: a box
  * of the room splat's splats made invisible, edited live, with no room rewritten. A room without a
  * splat hides the object's model instead. While a fire plays, its sound comes from where it
- * burns (#329).
+ * burns (#329), and its smoke rises, spreads under the ceiling and comes down as a layer (#331).
  */
 import type { SplatMesh } from '@sparkjsdev/spark';
 import * as THREE from 'three';
@@ -18,6 +18,7 @@ import {
   type SessionHazard,
 } from './hazard-playback';
 import type { RoomEntity } from './protocol';
+import { RoomSmoke, SMOKE_UPDATE_MS, flare, seedOf, smokeDepth, smokeRoom, type SmokeSource } from './smoke';
 
 type Spark = typeof import('@sparkjsdev/spark');
 
@@ -27,6 +28,8 @@ export interface HazardRoom {
   splat: SplatMesh | null;
   entities: readonly RoomEntity[];
   roots: ReadonlyMap<string, THREE.Object3D>;
+  /** The walls from the room's layout (#269), whose height is the ceiling the smoke fills. */
+  walls?: readonly { height: number }[];
 }
 
 interface Drawn {
@@ -46,6 +49,11 @@ export class HazardFrames {
   private readonly drawn = new Map<string, Drawn>();
   private room: HazardRoom | null = null;
   private label = '';
+  /** The room's smoke (#331): made the first time a fire burns, then kept for the room. */
+  private smoke: RoomSmoke | null = null;
+  private makingSmoke = false;
+  private smokeAt = -Infinity;
+  private sources: SmokeSource[] = [];
 
   constructor(
     /** Spark, loaded the first time it is needed, with its renderer in the scene. */
@@ -61,6 +69,8 @@ export class HazardFrames {
     private readonly onlyWhilePlaying = false,
     /** The fires' sound (#329), heard from this page's camera; none, silent. */
     private readonly sound: FireSound | null = null,
+    /** How many splats draw the room's smoke (#331); 0, none. */
+    private readonly smokeSplats = 0,
   ) {}
 
   /** The hazards in the session now: new ones start loading, gone ones are taken away. */
@@ -88,7 +98,7 @@ export class HazardFrames {
     for (const drawn of this.drawn.values()) {
       if (!drawn.ready) continue;
       if (this.onlyWhilePlaying && this.reveal(drawn, drawn.hazard.playing)) changed = true;
-      this.hear(drawn);
+      this.hear(drawn, serverMs);
       // The loaded frame at or before this moment's: with a stride of 2, frame 7 shows frame 6.
       const frame = Math.min(Math.floor(frameAt(drawn.hazard, serverMs) / this.stride), drawn.meshes.length - 1);
       if (frame === drawn.frame) continue;
@@ -97,8 +107,71 @@ export class HazardFrames {
       drawn.frame = frame;
       changed = true;
     }
+    if (this.breathe(serverMs)) changed = true;
     this.showLabel();
     return changed;
+  }
+
+  /** How deep a point of the room (room metres) is in the smoke now: 0 clear to 1 (#331). */
+  smokeDepth(point: THREE.Vector3): number {
+    if (!this.room || !this.sources.length) return 0;
+    return smokeDepth(this.sources, smokeRoom(this.room.entities, this.room.walls), point.x, point.y, point.z);
+  }
+
+  /** The smoke for this moment, from the fires burning; true if it was redrawn. */
+  private breathe(serverMs: number): boolean {
+    const room = this.room;
+    if (!room || this.smokeSplats <= 0) return false;
+    const sources: SmokeSource[] = [];
+    for (const drawn of this.drawn.values()) {
+      const { hazard } = drawn;
+      if (!drawn.ready || !hazard.playing || hazard.started_at === null || !drawn.group.visible) continue;
+      const seconds = (serverMs - hazard.started_at) / 1000;
+      if (seconds < 0) continue;
+      sources.push({ id: hazard.id, at: this.top(drawn), seconds });
+    }
+    const was = this.sources.length;
+    this.sources = sources;
+    if (!sources.length) {
+      if (this.smoke?.mesh.visible) {
+        this.smoke.mesh.visible = false;
+        return true;
+      }
+      return was > 0;
+    }
+    if (!this.smoke) {
+      this.makeSmoke(room);
+      return false;
+    }
+    const now = performance.now();
+    if (now - this.smokeAt < SMOKE_UPDATE_MS) return false;
+    this.smokeAt = now;
+    if (this.smoke.mesh.parent !== room.group) room.group.add(this.smoke.mesh);
+    this.smoke.mesh.visible = true;
+    this.smoke.update(sources, smokeRoom(room.entities, room.walls));
+    return true;
+  }
+
+  private makeSmoke(room: HazardRoom): void {
+    if (this.makingSmoke) return;
+    this.makingSmoke = true;
+    void this.spark().then(spark => {
+      if (this.room !== room) return;
+      this.smoke = new RoomSmoke(spark, this.smokeSplats);
+      room.group.add(this.smoke.mesh);
+    }).catch((error: unknown) => {
+      console.warn(error instanceof Error ? error.message : error);
+    }).finally(() => {
+      this.makingSmoke = false;
+    });
+  }
+
+  /** The top of a fire's object, where its smoke leaves it, in room metres. */
+  private top(drawn: Drawn): [number, number, number] {
+    const box = this.room ? hideBox(this.room.entities, drawn.hazard.hide) : null;
+    if (box) return [box.centre.x, box.centre.y + box.half.y / 1.1, box.centre.z];
+    const { x, y, z } = drawn.group.position;
+    return [x, y + 0.6, z];
   }
 
   /** How many hazards are in the room, loaded or not. */
@@ -109,6 +182,9 @@ export class HazardFrames {
   /** Takes every hazard away, as when the room changes. */
   clear(): void {
     for (const [id, drawn] of this.drawn) this.remove(id, drawn);
+    this.smoke?.dispose();
+    this.smoke = null;
+    this.sources = [];
     this.room = null;
     this.showLabel();
   }
@@ -192,9 +268,9 @@ export class HazardFrames {
   }
 
   /** A fire is heard while it plays and shows, from its object's middle, else its frames' place. */
-  private hear(drawn: Drawn): void {
+  private hear(drawn: Drawn, serverMs: number): void {
     if (!this.sound || !this.room) return;
-    const id = drawn.hazard.id;
+    const { id, started_at: started } = drawn.hazard;
     if (!drawn.hazard.playing || !drawn.group.visible) {
       this.sound.stop(id);
       return;
@@ -202,6 +278,8 @@ export class HazardFrames {
     const box = hideBox(this.room.entities, drawn.hazard.hide);
     const at = box ? new THREE.Vector3(box.centre.x, box.centre.y, box.centre.z) : drawn.group.position.clone();
     this.sound.play(id, this.room.group, at);
+    // It roars louder as it flares up, and dies down with it (#331).
+    if (started !== null) this.sound.level(id, flare(seedOf(id), (serverMs - started) / 1000));
   }
 
   /** Shows or hides a hazard and its hiding of the real object; true if that changed. */
@@ -234,8 +312,10 @@ export class HazardFrames {
     const label = hazardsLabel([...this.drawn.values()].map(drawn => ({ id: drawn.hazard.id, ready: drawn.ready, frame: drawn.frame })));
     const hidden = [...this.drawn.values()].filter(drawn => drawn.hiding && drawn.group.visible).map(drawn => drawn.hazard.hide).join(',');
     const heard = this.sound ? this.sound.ids.join(',') : '';
-    const { hazardHidden = '', hazardSound = '' } = this.container.dataset;
-    if (label === this.label && hidden === hazardHidden && heard === hazardSound) return;
+    const smoking = this.smoke?.mesh.visible ? this.sources.map(source => source.id).join(',') : '';
+    const { hazardHidden = '', hazardSound = '', hazardSmoke = '' } = this.container.dataset;
+    if (label === this.label && hidden === hazardHidden && heard === hazardSound && smoking === hazardSmoke) return;
+    this.container.dataset.hazardSmoke = smoking;
     this.label = label;
     this.container.dataset.hazards = label;
     this.container.dataset.hazardHidden = hidden;

@@ -6,6 +6,7 @@ import {
   LOOK_AHEAD_METRES, chevronsAlong, edgeArrow, guidanceLine, pointAlong, routeFrom, routeLength, type Point,
 } from './exit-route';
 import { FireSound } from './fire-sound';
+import { SMOKE_SPLATS } from './smoke';
 import { HazardFrames, type HazardRoom } from './hazard-frames';
 import { ServerClock, lowEndDevice } from './hazard-playback';
 import type { RoomPose } from './phone-view';
@@ -76,6 +77,10 @@ export class DiagnosticScene {
   private hazardRoom: HazardRoom | null = null;
   /** Says plainly, while a hazard is in the room, that it is a drill and not a real fire. */
   private readonly drillBadge = document.createElement('p');
+  /** The smoke's haze over the view, and its warning, when the phone is held up in it (#331). */
+  private readonly smokeHaze = document.createElement('div');
+  private readonly smokeWarning = document.createElement('p');
+  private smokeShown = -1;
   /** A message in front of the headset, instead of Press A or Aligned, until cleared. */
   private notice: string | null = null;
   private readonly raycaster = new THREE.Raycaster();
@@ -114,7 +119,21 @@ export class DiagnosticScene {
     this.container = container;
     // The phone shows a hazard only once it plays: before that, the occupant only knows a drill is coming (#234).
     // Its fires are heard from the phone's view (#329).
-    this.hazards = new HazardFrames(() => this.loadSpark(), container, lowEndDevice() ? 2 : 1, true, new FireSound(this.camera));
+    // Its fires are heard from the phone's view (#329), and fill the room with smoke (#331).
+    const lowEnd = lowEndDevice();
+    this.hazards = new HazardFrames(
+      () => this.loadSpark(), container, lowEnd ? 2 : 1, true, new FireSound(this.camera),
+      lowEnd ? SMOKE_SPLATS.lowEnd : SMOKE_SPLATS.phone,
+    );
+    this.smokeHaze.className = 'smoke-haze';
+    this.smokeHaze.dataset.testid = 'smoke-haze';
+    this.smokeHaze.setAttribute('aria-hidden', 'true');
+    this.smokeWarning.className = 'smoke-warning';
+    this.smokeWarning.dataset.testid = 'smoke-warning';
+    this.smokeWarning.setAttribute('role', 'status');
+    this.smokeWarning.textContent = 'Smoke above you · stay low';
+    this.smokeWarning.hidden = true;
+    container.append(this.smokeHaze, this.smokeWarning);
     this.drillBadge.className = 'drill-badge';
     this.drillBadge.setAttribute('role', 'status');
     this.drillBadge.dataset.testid = 'drill-badge';
@@ -339,6 +358,7 @@ export class DiagnosticScene {
   /** Moves any glide on by `ms` milliseconds of drawing, and hazards on to this moment. */
   tick(ms: number): void {
     if (this.hazards.tick(this.clock.now(Date.now()))) this.changedAt = performance.now();
+    this.hazeOver();
     this.drawRoute();
     const root = this.smoothed ? this.entityRoots.get(this.smoothed.id) : undefined;
     if (!this.smoothed || !root) return;
@@ -427,7 +447,10 @@ export class DiagnosticScene {
     if (state.server_time_ms !== undefined) this.clock.sample(state.server_time_ms, Date.now());
     const result = await this.syncRoomOnly(state);
     const hazards = state.room?.hazards ?? [];
-    if (this.hazardRoom) this.hazardRoom.entities = state.room.entities;
+    if (this.hazardRoom) {
+      this.hazardRoom.entities = state.room.entities;
+      this.hazardRoom.walls = state.room.walls;
+    }
     this.hazards.sync(hazards, this.hazardRoom);
     const drill = state.drill ?? null;
     const playing = hazards.some(hazard => hazard.playing);
@@ -736,6 +759,21 @@ export class DiagnosticScene {
     } catch {
       throw failed;
     }
+  }
+
+  /** How deep the phone is in the smoke (#331), shown as haze and, well inside, a warning. */
+  private hazeOver(): void {
+    let depth = 0;
+    if (this.roomGroup) {
+      const at = this.roomGroup.worldToLocal(this.camera.getWorldPosition(new THREE.Vector3()));
+      depth = this.hazards.smokeDepth(at);
+    }
+    const shown = Math.round(depth * 20) / 20;
+    if (shown === this.smokeShown) return;
+    this.smokeShown = shown;
+    this.smokeHaze.style.opacity = String(shown * 0.85);
+    this.smokeWarning.hidden = shown < 0.35;
+    this.container.dataset.smokeDepth = shown.toFixed(2);
   }
 
   private attach(

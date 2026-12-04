@@ -350,6 +350,37 @@ textarea::placeholder { color: var(--label-2); }
   display: none;
 }
 
+/* Smoke (#331): the phone held up in the smoke layer sees through haze, thickest at the top, and is
+   told to stay low; crouching clears it. Under the badges, never in the way. */
+.smoke-haze {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  pointer-events: none;
+  background: linear-gradient(rgba(58, 56, 54, .95), rgba(70, 68, 66, .8) 55%, rgba(80, 78, 76, .55));
+  opacity: 0;
+  transition: opacity .3s linear;
+}
+.smoke-warning {
+  position: fixed;
+  /* In the middle of the view: the controls are along the bottom, the map at the top. */
+  top: 42%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1000;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(20, 20, 20, .82);
+  color: #fff;
+  font: 600 16px/1.2 system-ui, sans-serif;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.smoke-warning[hidden] {
+  display: none;
+}
+
 /* The way out (#283): the distance left, under the drill badge, and an arrow at the screen's edge. */
 .exit-line {
   position: fixed;

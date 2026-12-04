@@ -21,6 +21,8 @@ export class FireSound {
   private readonly listener = new THREE.AudioListener();
   private buffer: Promise<AudioBuffer | null> | null = null;
   private readonly sounding = new Map<string, THREE.PositionalAudio>();
+  /** When each sound started, on the audio clock. */
+  private readonly startedAt = new Map<string, number>();
 
   /** Heard from `camera`: the phone's view, or the headset's head. */
   constructor(camera: THREE.Object3D, private readonly url = FIRE_SOUND_URL) {
@@ -61,8 +63,23 @@ export class FireSound {
       gain.cancelScheduledValues(now);
       gain.setValueAtTime(0, now);
       gain.linearRampToValueAtTime(SOUND_VOLUME, now + FADE_IN_SECONDS);
+      this.startedAt.set(id, now);
       sound.play();
     });
+  }
+
+  /**
+   * Fire `id`'s loudness as it flares up and dies down (#331): `strength` 1 is its usual level.
+   * It follows gently, after its fade in.
+   */
+  level(id: string, strength: number): void {
+    const sound = this.sounding.get(id);
+    if (!sound || !sound.isPlaying) return;
+    const started = this.startedAt.get(id) ?? 0;
+    const now = sound.context.currentTime;
+    if (now - started < FADE_IN_SECONDS) return;
+    const target = SOUND_VOLUME * Math.max(0.4, Math.min(1.5, strength));
+    sound.gain.gain.setTargetAtTime(target, now, 0.4);
   }
 
   /** Fades fire `id`'s sound out and takes it away. */
@@ -70,6 +87,7 @@ export class FireSound {
     const sound = this.sounding.get(id);
     if (!sound) return;
     this.sounding.delete(id);
+    this.startedAt.delete(id);
     const gain = sound.gain.gain;
     const now = sound.context.currentTime;
     gain.cancelScheduledValues(now);

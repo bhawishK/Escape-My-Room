@@ -105,3 +105,25 @@ While a fire plays, both devices hear it: `frontend/public/sounds/fire.mp3`, a 1
 - Browsers play sound only after a tap or click on the page. The first one (Connect phone, Connect headset) allows it.
 - An iPhone with its ring/silent switch on silent may play no web page sound.
 - The pages report the fires they are sounding in `data-hazard-sound`.
+
+## Room smoke (#331)
+
+A generated fire smokes only inside its own 4D splat, a small box round its object. While a fire plays, the devices also fill the room with smoke, made in the browser as splats among the room's own (`frontend/src/smoke.ts`, drawn by `HazardFrames`). It behaves the way smoke from a real room fire does:
+
+1. It rises from the top of the burning object in a plume, at 1.1 m/s.
+2. It spreads out under the ceiling at about 0.3 m/s, staying within the room's floor.
+3. It builds a layer whose lowest edge comes down from just under the ceiling to about 1.2 m over 90 s. The air near the floor stays clearest, hence "stay low".
+
+- **The same on every device:** each splat is worked out from the time since its fire started (the server clock) and from numbers drawn from the fire's id. Nothing is sent between devices.
+- **Each fire is unsteady in its own way:**
+  - it flares up and dies down, putting out more, darker smoke, and its sound swells with it;
+  - its plume sways;
+  - its smoke spreads further one way than the others;
+  - a slow draught moves it;
+  - its layer hangs lower in some places than others.
+- **It lasts the drill:** smoke is drawn in puffs of 48 splats that live 45 s and then start again at the fire. The smoke is thin at first and full after 45 s.
+- **Ceiling:** the height of the room's walls when its layout has walls, otherwise 2.5 m. New rooms have no walls (#317).
+- **On the phone:** held up in the layer, the view hazes over, and well inside it says *"Smoke above you · stay low"*. Lower down, it clears. The page reports the depth in `data-smoke-depth`.
+- **Splats:** 20,000 on the headset, 12,000 on a phone, 5,000 on a low-end phone, shared between the fires. They are worked out again at most 15 times a second. The pages report the fires smoking in `data-hazard-smoke`.
+- **Not yet measured:** the frame rate on the iPhone and the Quest. In headless software rendering, the phone page drew 6 to 10 frames a second with the smoke; that says nothing about a real phone.
+

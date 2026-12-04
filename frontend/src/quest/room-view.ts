@@ -10,6 +10,7 @@ import {
   FIGURE_METRES, LIFE_SIZE, residentFigure, scaleLabel, type DollhouseView,
 } from './dollhouse';
 import { FireSound } from '../fire-sound';
+import { SMOKE_SPLATS } from '../smoke';
 import { HazardFrames, type HazardRoom } from '../hazard-frames';
 import { cutAway, wallBox, type WallSegment } from './walls';
 import type { FireStep } from './drill';
@@ -171,7 +172,8 @@ export class QuestRoom {
     /** The head, which hears the fires (#329). */
     head: THREE.Object3D,
   ) {
-    this.hazards = new HazardFrames(() => this.loadSpark(), container, 1, false, new FireSound(head));
+    // Its fires are heard from the head (#329) and fill the room, and the dollhouse, with smoke (#331).
+    this.hazards = new HazardFrames(() => this.loadSpark(), container, 1, false, new FireSound(head), SMOKE_SPLATS.headset);
     this.anchor.name = 'room-anchor';
     this.wallGroup.name = 'walls';
     this.wallGroup.visible = false;
@@ -703,7 +705,10 @@ export class QuestRoom {
     if (state.server_time_ms !== undefined) this.clock.sample(state.server_time_ms, Date.now());
     this.showWalls(state.room.available ? state.room.walls ?? [] : []);
     const result = await this.syncRoom(state);
-    if (this.hazardRoom) this.hazardRoom.entities = state.room.entities;
+    if (this.hazardRoom) {
+      this.hazardRoom.entities = state.room.entities;
+      this.hazardRoom.walls = state.room.walls;
+    }
     this.hazards.sync(state.room.hazards ?? [], this.hazardRoom);
     return result;
   }
