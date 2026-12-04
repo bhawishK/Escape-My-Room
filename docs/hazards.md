@@ -25,6 +25,7 @@ new object (words) ─► Z-Image picture ────────────�
   - Objects the video barely showed are refused with the reason. The rule: less than twice the room's average splat density.
 - **Video** (#224): Wan 2.2 I2V on a Hugging Face Space, 3 s at 16 fps.
   - The prompt is the hazard followed by fixed wording: still camera, the object unchanged, a plain white background.
+  - A fire (#325) is asked for as *"catches fire at one end, small flames growing and spreading across it, thick dark smoke rising, glowing embers"*. Plain "catches fire" gave a thin fringe of flame along the top. The hazard keeps its short name, which the Quest shows. Each fire records the wording it was made with (`wording`), and only fires with today's wording are reused.
   - Two seeds per hazard.
   - Running out of quota says how long to wait.
 - **Quality gate** (#225), in `backend/video_gate.py`:
