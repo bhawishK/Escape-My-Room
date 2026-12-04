@@ -27,9 +27,9 @@ def state_where(ws, predicate, tries: int = 200) -> dict[str, Any]:
     raise AssertionError("No matching state arrived.")
 
 
-def cache(data: Path, room: Path, entity: str) -> HazardAsset:
+def cache(data: Path, room: Path, entity: str, **made: Any) -> HazardAsset:
     """A fire already made for `entity` in this room, kept with the server's hazards."""
-    asset = made_hazard(data, entity=entity)
+    asset = made_hazard(data, entity=entity, **made)
     kept = data / "hazards" / "hazards" / asset.id / "hazard.json"
     cached = asset.model_copy(update={"room": room.name})
     kept.write_text(cached.model_dump_json(), encoding="utf-8")

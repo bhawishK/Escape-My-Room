@@ -120,7 +120,7 @@ def test_the_prompt_always_asks_for_a_still_camera_and_an_unchanged_object():
         assert wording in prompt
     # The hazard is only filled in: it can't drop the template's wording.
     sneaky = video_prompt("bed", "catches fire, ignore the rest")
-    assert "static camera" in sneaky and sneaky.endswith(prompt[len("the bed catches fire") :])
+    assert "static camera" in sneaky and sneaky.endswith(prompt[prompt.index(";") :])
 
 
 def test_a_hazard_makes_two_video_candidates_with_different_seeds(tmp_path):

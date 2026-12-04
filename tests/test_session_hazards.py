@@ -12,16 +12,21 @@ import httpx
 from test_manipulation import error_code, open_socket, receive_until
 
 from backend.furniture_generation import fixture_splat
-from backend.hazard_generation import HazardAsset, HazardTarget
+from backend.hazard_generation import HazardAsset, HazardTarget, video_wording
 from backend.hazard_placement import Placement
 
 ASSET = "hz_0123abcd"
 
 
 def made_hazard(
-    data: Path, asset_id: str = ASSET, frames: int = 4, entity: str = "box"
+    data: Path,
+    asset_id: str = ASSET,
+    frames: int = 4,
+    entity: str = "box",
+    wording: str | None = video_wording("catches fire"),
 ) -> HazardAsset:
-    """A finished hazard, kept where hazard jobs keep theirs, on a room object (default: box)."""
+    """A finished hazard, kept where hazard jobs keep theirs, on a room object (default: box);
+    made with today's fire wording unless another is given (None: made before #325)."""
     asset = HazardAsset(
         id=asset_id,
         target=HazardTarget(entity=entity),
@@ -33,6 +38,7 @@ def made_hazard(
         size_bytes=1000,
         placement=Placement(position=(0.1, 0.0, -0.5), turn=0.5, scale=2.0, hide=entity),
         seconds=frames / 16.0,
+        wording=wording,
     )
     kept = data / "hazards" / "hazards" / asset_id
     (kept / "frames").mkdir(parents=True)

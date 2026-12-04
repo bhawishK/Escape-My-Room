@@ -106,6 +106,9 @@ class HazardAsset(BaseModel):
     # A new object's mesh (#233), and why it stands alone when its 3D animation couldn't be made.
     body: HazardBody | None = None
     note: str | None = None
+    # The hazard as its video was asked for (#325); none for fires made before. Only a fire made
+    # with today's wording is found again, so a drill gets the new fires, not the old ones.
+    wording: str | None = None
 
 
 class HazardJob(BaseModel):
@@ -149,6 +152,16 @@ VIDEO_TEMPLATE = (
     "the {name} {hazard}; static camera, fixed viewpoint, the {name} itself does not change "
     "shape or move, the plain white background stays white and still"
 )
+# How a hazard is put to the video model (#325). "catches fire" alone gave a thin fringe of flame
+# along the object's top; a fire that starts at one end and grows, with smoke and embers, looked far
+# more real on the same sofa. The hazard keeps its short name, which the Quest shows and fires are
+# found again by; a hazard without wording here goes as it was said.
+VIDEO_WORDING = {
+    "catches fire": (
+        "catches fire at one end, small flames growing and spreading across it, thick dark smoke "
+        "rising, glowing embers"
+    ),
+}
 # Each hazard's video is made this many times, with these seeds; the quality gate (#225) keeps
 # the better. Each one uses video quota.
 VIDEO_SEEDS = (7, 11, 23, 41)
@@ -160,9 +173,14 @@ def normalised_hazard(hazard: str) -> str:
     return re.sub(r"\s+", " ", hazard).strip().rstrip(".!?;:,").strip().lower()
 
 
+def video_wording(hazard: str) -> str:
+    """The hazard as the video model is asked for it (#325)."""
+    return VIDEO_WORDING.get(normalised_hazard(hazard), hazard.strip().rstrip(".;,"))
+
+
 def video_prompt(name: str, hazard: str) -> str:
     """What the video is asked to show: the hazard, then the fixed wording the quality needs."""
-    return VIDEO_TEMPLATE.format(name=name, hazard=hazard.strip().rstrip(".;,"))
+    return VIDEO_TEMPLATE.format(name=name, hazard=video_wording(hazard))
 
 
 def video_candidates() -> int:
@@ -245,7 +263,8 @@ class HazardGeneration:
         the room is the live room's folder, which a rebuild changes and a restore keeps."""
         wording = normalised_hazard(hazard)
         for asset, _ in self.library(room):
-            if asset.target.entity == entity and normalised_hazard(asset.hazard) == wording:
+            same = asset.target.entity == entity and normalised_hazard(asset.hazard) == wording
+            if same and asset.wording == video_wording(hazard):
                 return asset
         return None
 
@@ -261,7 +280,8 @@ class HazardGeneration:
             except (OSError, ValueError):
                 continue
             same = normalised_hazard(asset.target.description or "") == said
-            if same and normalised_hazard(asset.hazard) == wording and asset.body is not None:
+            current = asset.wording == video_wording(hazard)
+            if same and normalised_hazard(asset.hazard) == wording and current and asset.body:
                 found.append((asset, made))
         return max(found, key=lambda pair: pair[1])[0] if found else None
 
@@ -480,6 +500,7 @@ class HazardGeneration:
                 placement=placement,
                 seconds=round(len(frames) / FRAMES_PER_SECOND, 3),
                 room=job.room,
+                wording=video_wording(job.hazard),
                 body=None
                 if body is None
                 else HazardBody(
