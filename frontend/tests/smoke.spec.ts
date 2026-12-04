@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
-  DEFAULT_CEILING_METRES, LAYER_SECONDS, LOWEST_METRES, PUFF_SECONDS, ceilingOf, flare, layerBottom, noise, onFloor, seedOf,
-  smokeDepth, smokeRoom, smokeSplat, type SmokeRoom, type SmokeSource, type SmokeSplat,
+  DEFAULT_CEILING_METRES, LAYER_SECONDS, LOWEST_METRES, PUFF_SECONDS, ceilingOf, flare, layerBottom, measureFire, noise, onFloor,
+  seedOf, smokeDepth, smokeRoom, smokeSplat, type FirePoint, type SmokeRoom, type SmokeSource, type SmokeSplat,
 } from '../src/smoke';
 
 // Room smoke from a drill's fires (#331): rising, spreading under the ceiling, a layer coming
@@ -92,4 +92,71 @@ test('the ceiling is the walls\' height, else a usual one; the floor comes from 
   expect(room.floor).toEqual({ x: 1, z: 2, yaw: 0, halfWidth: 3, halfDepth: 2 });
   expect(onFloor(room, 10, 2)[0]).toBeCloseTo(1 + 3 - 0.15);
   expect(smokeRoom([]).floor).toBeNull();
+});
+
+// Where a fire's own smoke hands over to the room's (#333), measured from its frames.
+
+/** A made-up fire: flames up to 1.1 m round (0, 0), light grey smoke above, 0.3 m round (0.2, -0.1). */
+function madeUpFire(): FirePoint[] {
+  const points: FirePoint[] = [];
+  for (let k = 0; k < 2000; k++) {
+    const f = hashed4(k);
+    points.push({ x: (f[0] - 0.5) * 0.8, y: 0.5 + 0.6 * f[1], z: (f[2] - 0.5) * 0.8, r: 0.95, g: 0.5, b: 0.1, opacity: 0.8 });
+    const a = 2 * Math.PI * f[3], d = 0.3 * Math.sqrt(2) * Math.sqrt(f[0]);
+    points.push({ x: 0.2 + d * Math.cos(a), y: 1.1 + 0.5 * f[2], z: -0.1 + d * Math.sin(a), r: 0.7, g: 0.69, b: 0.68, opacity: 0.4 });
+    // Wood and the sofa: neither flame nor smoke. And unseen splats.
+    points.push({ x: 0, y: 0.4, z: 0, r: 0.6, g: 0.45, b: 0.3, opacity: 0.9 });
+    points.push({ x: 0, y: 2.4, z: 0, r: 0.95, g: 0.5, b: 0.1, opacity: 0.01 });
+  }
+  return points;
+}
+function hashed4(k: number): number[] {
+  return [1, 2, 3, 4].map(c => {
+    const x = Math.sin(k * 12.9898 + c * 78.233) * 43758.5453;
+    return x - Math.floor(x);
+  });
+}
+
+test("a fire's flames, and its own smoke over them, are measured from its splats", () => {
+  const fire = measureFire(madeUpFire());
+  expect(fire).not.toBeNull();
+  expect(fire!.flameTop).toBeGreaterThan(1.05);
+  expect(fire!.flameTop).toBeLessThanOrEqual(1.1);
+  expect(fire!.centre[0]).toBeCloseTo(0.2, 1);
+  expect(fire!.centre[1]).toBeCloseTo(-0.1, 1);
+  expect(fire!.width).toBeGreaterThan(0.25);
+  expect(fire!.width).toBeLessThan(0.35);
+  expect(fire!.grey).toBeCloseTo(0.69, 2);
+});
+
+test("a fire with no smoke over its flames still hands over; one with no flames isn't measured", () => {
+  const flames = madeUpFire().filter(p => p.r > 0.9);
+  const fire = measureFire(flames);
+  expect(fire).toMatchObject({ width: 0.15, grey: 0.4 });
+  expect(measureFire(madeUpFire().filter(p => p.r < 0.9))).toBeNull();
+  expect(measureFire([])).toBeNull();
+});
+
+test("the plume carries on from the fire's own smoke: as wide, as grey, and fading in", () => {
+  const room = ROOM;
+  const source = { ...FIRE, at: [0.2, 1.1, -0.1] as [number, number, number], width: 0.3, grey: 0.68, seconds: 30 };
+  const low: SmokeSplat[] = [];
+  const mid: SmokeSplat[] = [];
+  for (let p = 0; p < 300; p++) {
+    for (let j = 0; j < 48; j += 2) {
+      const splat = smokeSplat(source, room, 300, p, j, blank());
+      if (splat.opacity <= 0) continue;
+      if (splat.y < 1.3) low.push({ ...splat });
+      else if (splat.y > 1.7 && splat.y < 2.0) mid.push({ ...splat });
+    }
+  }
+  expect(low.length).toBeGreaterThan(10);
+  expect(mid.length).toBeGreaterThan(20);
+  // As wide as the fire's own smoke where it starts.
+  expect(Math.max(...low.map(s => Math.hypot(s.x - 0.2, s.z + 0.1)))).toBeGreaterThan(0.2);
+  // As light: much lighter than the smoke without a measured fire (about 0.3).
+  expect(low.reduce((sum, s) => sum + s.grey, 0) / low.length).toBeGreaterThan(0.5);
+  // Fainter just over the flames, where the fire's own smoke is still there, than higher up.
+  const mean = (splats: SmokeSplat[]) => splats.reduce((sum, s) => sum + s.opacity, 0) / splats.length;
+  expect(mean(low)).toBeLessThan(mean(mid) * 0.8);
 });

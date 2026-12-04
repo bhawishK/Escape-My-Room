@@ -18,7 +18,10 @@ import {
   type SessionHazard,
 } from './hazard-playback';
 import type { RoomEntity } from './protocol';
-import { RoomSmoke, SMOKE_UPDATE_MS, flare, seedOf, smokeDepth, smokeRoom, type SmokeSource } from './smoke';
+import {
+  FIRE_FADE_METRES, RoomSmoke, SMOKE_UPDATE_MS, flare, measureFire, seedOf, smokeDepth, smokeRoom,
+  type FirePoint, type FireSmoke, type SmokeSource,
+} from './smoke';
 
 type Spark = typeof import('@sparkjsdev/spark');
 
@@ -43,6 +46,12 @@ interface Drawn {
   hiding: { edit: THREE.Object3D; box: THREE.Object3D } | { root: THREE.Object3D } | null;
   /** Set when the hazard is taken away while its frames are still loading. */
   gone: boolean;
+  /**
+   * Its flames and own smoke, measured from its frames, and the plane above the flames that
+   * fades its own smoke out where the room's takes over (#333).
+   */
+  fire?: FireSmoke | null;
+  fade?: THREE.Object3D | null;
 }
 
 export class HazardFrames {
@@ -128,7 +137,7 @@ export class HazardFrames {
       if (!drawn.ready || !hazard.playing || hazard.started_at === null || !drawn.group.visible) continue;
       const seconds = (serverMs - hazard.started_at) / 1000;
       if (seconds < 0) continue;
-      sources.push({ id: hazard.id, at: this.top(drawn), seconds });
+      sources.push({ id: hazard.id, at: this.top(drawn), width: drawn.fire?.width, grey: drawn.fire?.grey, seconds });
     }
     const was = this.sources.length;
     this.sources = sources;
@@ -166,8 +175,12 @@ export class HazardFrames {
     });
   }
 
-  /** The top of a fire's object, where its smoke leaves it, in room metres. */
+  /**
+   * Where the room's smoke takes over from the fire's own: over its flames, measured (#333);
+   * else the top of its object, in room metres.
+   */
   private top(drawn: Drawn): [number, number, number] {
+    if (drawn.fire) return [drawn.fire.centre[0], drawn.fire.flameTop, drawn.fire.centre[1]];
     const box = this.room ? hideBox(this.room.entities, drawn.hazard.hide) : null;
     if (box) return [box.centre.x, box.centre.y + box.half.y / 1.1, box.centre.z];
     const { x, y, z } = drawn.group.position;
@@ -236,12 +249,58 @@ export class HazardFrames {
       meshes[0].visible = true;
       room.group.add(drawn.group);
       drawn.hiding = this.hide(spark, room, hazard.hide);
+      drawn.fire = this.measure(drawn, hazard.frames);
+      if (drawn.fire) drawn.fade = this.fade(spark, room, drawn.meshes, drawn.fire);
       drawn.ready = true;
       if (this.onlyWhilePlaying) this.reveal(drawn, hazard.playing);
     } catch (error) {
       console.warn(error instanceof Error ? error.message : error);
     }
     this.showLabel();
+  }
+
+  /**
+   * The fire's flames and own smoke, from every fourth of its frames (frames both a phone and the
+   * headset load, so both measure the same), in room metres.
+   */
+  private measure(drawn: Drawn, frames: number): FireSmoke | null {
+    try {
+      const points: FirePoint[] = [];
+      const at = new THREE.Vector3();
+      const place = new THREE.Matrix4();
+      drawn.group.updateMatrix();
+      for (let n = 0; n < frames; n += 4) {
+        const mesh = drawn.meshes[Math.floor(n / this.stride)];
+        if (!mesh || n % this.stride) continue;
+        mesh.updateMatrix();
+        place.multiplyMatrices(drawn.group.matrix, mesh.matrix);
+        mesh.forEachSplat((index, centre, _scales, _turn, opacity, colour) => {
+          if (index % 3) return;
+          at.copy(centre).applyMatrix4(place);
+          points.push({ x: at.x, y: at.y, z: at.z, r: colour.r, g: colour.g, b: colour.b, opacity });
+        });
+      }
+      return measureFire(points);
+    } catch (error) {
+      console.warn(error instanceof Error ? error.message : error);
+      return null;
+    }
+  }
+
+  /**
+   * Fades the fire's own smoke out above its flames, over FIRE_FADE_METRES, so it carries on as
+   * the room's smoke instead of ending at its box's top (#333). A plane in room metres, its inside
+   * upward, edited into the fire's frames only.
+   */
+  private fade(spark: Spark, room: HazardRoom, meshes: SplatMesh[], fire: FireSmoke): THREE.Object3D {
+    const plane = new spark.SplatEditSdf({ type: spark.SplatEditSdfType.PLANE, opacity: 0 });
+    plane.position.set(0, fire.flameTop + FIRE_FADE_METRES / 2, 0);
+    plane.rotation.x = Math.PI / 2;
+    room.group.add(plane);
+    for (const mesh of new Set(meshes)) {
+      mesh.add(new spark.SplatEdit({ rgbaBlendMode: spark.SplatEditRgbaBlendMode.MULTIPLY, sdfs: [plane], softEdge: FIRE_FADE_METRES }));
+    }
+    return plane;
   }
 
   /** Hides the real object: its splats made invisible by a box edit, or its model if no splat. */
@@ -296,6 +355,7 @@ export class HazardFrames {
     drawn.gone = true;
     this.sound?.stop(id);
     drawn.group.removeFromParent();
+    drawn.fade?.removeFromParent();
     // A frame that couldn't load shares its neighbour's mesh, so each is disposed once.
     for (const mesh of new Set(drawn.meshes)) mesh.dispose();
     const hiding = drawn.hiding;
