@@ -11,7 +11,10 @@
  */
 import type { SplatMesh } from '@sparkjsdev/spark';
 import * as THREE from 'three';
-import { frameAt, frameUrl, hazardsLabel, hideBox, type SessionHazard } from './hazard-playback';
+import {
+  FRAME_TIMEOUT_MS, FRAME_TRIES, FRAMES_AT_ONCE, fillGaps, frameAt, frameUrl, hazardsLabel, hideBox, inBatches, withRetries,
+  type SessionHazard,
+} from './hazard-playback';
 import type { RoomEntity } from './protocol';
 
 type Spark = typeof import('@sparkjsdev/spark');
@@ -123,16 +126,25 @@ export class HazardFrames {
     try {
       const spark = await this.spark();
       const loaded = Math.ceil(hazard.frames / this.stride);
-      const meshes = await Promise.all(Array.from({ length: loaded }, async (_, index) => {
+      // A few at a time, each given a time limit and tried again: in Safari, Spark's worker
+      // sometimes never answers for a frame, and waiting for it kept the fire from ever showing
+      // (#323). A frame that still fails shows its nearest loaded neighbour instead.
+      const tried = await inBatches(loaded, FRAMES_AT_ONCE, async index => {
         const n = index * this.stride;
         const response = await fetch(frameUrl(hazard, n));
-        if (!response.ok) throw new Error(`Frame ${n} of hazard ${hazard.id} could not be loaded.`);
-        const mesh = new spark.SplatMesh({ fileBytes: await response.arrayBuffer(), fileName: `${n}.spz`, raycastable: false });
-        await mesh.initialized;
-        return mesh;
-      }));
+        if (!response.ok) return null;
+        const bytes = await response.arrayBuffer();
+        return withRetries<SplatMesh>(FRAME_TRIES, FRAME_TIMEOUT_MS, () => {
+          // Spark takes the bytes it is given, so each try gets its own copy.
+          const mesh = new spark.SplatMesh({ fileBytes: bytes.slice(0), fileName: `${n}.spz`, raycastable: false });
+          return { ready: mesh.initialized.then(() => mesh), discard: () => mesh.dispose() };
+        });
+      });
+      const meshes = fillGaps(tried);
+      if (!meshes) throw new Error(`No frame of hazard ${hazard.id} could be loaded.`);
+      if (tried.includes(null)) console.warn(`Hazard ${hazard.id}: ${tried.filter(mesh => !mesh).length} of ${loaded} frames could not be loaded.`);
       if (drawn.gone || this.room !== room) {
-        for (const mesh of meshes) mesh.dispose();
+        for (const mesh of new Set(meshes)) mesh.dispose();
         return;
       }
       for (const mesh of meshes) {
@@ -187,7 +199,8 @@ export class HazardFrames {
   private remove(id: string, drawn: Drawn): void {
     drawn.gone = true;
     drawn.group.removeFromParent();
-    for (const mesh of drawn.meshes) mesh.dispose();
+    // A frame that couldn't load shares its neighbour's mesh, so each is disposed once.
+    for (const mesh of new Set(drawn.meshes)) mesh.dispose();
     const hiding = drawn.hiding;
     if (hiding && 'edit' in hiding) {
       hiding.edit.removeFromParent();
