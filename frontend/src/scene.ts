@@ -5,6 +5,7 @@ import { STANDING_EYE_HEIGHT } from './alignment';
 import {
   LOOK_AHEAD_METRES, chevronsAlong, edgeArrow, guidanceLine, pointAlong, routeFrom, routeLength, type Point,
 } from './exit-route';
+import { FireSound } from './fire-sound';
 import { HazardFrames, type HazardRoom } from './hazard-frames';
 import { ServerClock, lowEndDevice } from './hazard-playback';
 import type { RoomPose } from './phone-view';
@@ -112,7 +113,8 @@ export class DiagnosticScene {
   constructor(container: HTMLElement) {
     this.container = container;
     // The phone shows a hazard only once it plays: before that, the occupant only knows a drill is coming (#234).
-    this.hazards = new HazardFrames(() => this.loadSpark(), container, lowEndDevice() ? 2 : 1, true);
+    // Its fires are heard from the phone's view (#329).
+    this.hazards = new HazardFrames(() => this.loadSpark(), container, lowEndDevice() ? 2 : 1, true, new FireSound(this.camera));
     this.drillBadge.className = 'drill-badge';
     this.drillBadge.setAttribute('role', 'status');
     this.drillBadge.dataset.testid = 'drill-badge';

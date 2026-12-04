@@ -1654,8 +1654,9 @@ async function start(): Promise<void> {
   // One three.js copy draws everything on this page (vite.quest.config.ts); its types differ only in version.
   const scene = world.scene as unknown as THREE.Scene;
   const renderer = world.renderer as unknown as THREE.WebGLRenderer;
-  room = new QuestRoom(scene, renderer, sceneElement);
-  (world.camera as unknown as THREE.Camera).add(hud.sprite);
+  const head = world.camera as unknown as THREE.Camera;
+  room = new QuestRoom(scene, renderer, sceneElement, head);
+  head.add(hud.sprite);
   if (state) applyState(state);
   world.onXRFrame((xrFrame, _delta, time) => frame(xrFrame, time * 1000));
   const onPage = () => {
