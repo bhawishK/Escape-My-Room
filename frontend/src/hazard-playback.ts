@@ -79,6 +79,53 @@ export function frameAt(hazard: SessionHazard, serverMs: number): number {
   return frames - tail + ((n - frames) % tail);
 }
 
+/**
+ * How a hazard's frames are prepared (#323). In Safari (WebKit), Spark's worker sometimes never
+ * answers for a frame; all 49 of a fire's frames made at once hung every time, and the phone
+ * waited for ever. So frames go a few at a time, each with a time limit, and are tried again.
+ */
+export const FRAMES_AT_ONCE = 4;
+export const FRAME_TIMEOUT_MS = 10_000;
+export const FRAME_TRIES = 3;
+
+/** One try: when what it makes is ready, and how to throw it away if it never is. */
+export interface Attempt<T> {
+  ready: Promise<T>;
+  discard: () => void;
+}
+
+/** The first try ready within `ms`, of up to `tries`; null if none is. */
+export async function withRetries<T>(tries: number, ms: number, attempt: () => Attempt<T>): Promise<T | null> {
+  for (let n = 0; n < tries; n++) {
+    const tryNow = attempt();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), ms); });
+    const ready = await Promise.race([tryNow.ready.catch(() => null), late]);
+    clearTimeout(timer);
+    if (ready !== null) return ready;
+    tryNow.discard();
+  }
+  return null;
+}
+
+/** Each missing item replaced by the nearest loaded one before it (or after, at the start); null if none loaded. */
+export function fillGaps<T>(items: readonly (T | null)[]): T[] | null {
+  const first = items.find(item => item !== null);
+  if (first === undefined || first === null) return null;
+  let last: T = first;
+  return items.map(item => (last = item ?? last));
+}
+
+/** `load` for each of `count` items, `atOnce` at a time, the results in order. */
+export async function inBatches<T>(count: number, atOnce: number, load: (index: number) => Promise<T>): Promise<T[]> {
+  const results: T[] = [];
+  for (let start = 0; start < count; start += atOnce) {
+    const batch = Array.from({ length: Math.min(atOnce, count - start) }, (_, i) => load(start + i));
+    results.push(...await Promise.all(batch));
+  }
+  return results;
+}
+
 /** A box in room metres: its centre, its turn about the vertical, and half its size on each side. */
 export interface HideBox {
   centre: Position;

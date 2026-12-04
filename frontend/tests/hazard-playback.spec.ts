@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ServerClock, frameAt, frameUrl, hideBox, type SessionHazard } from '../src/hazard-playback';
+import { FRAMES_AT_ONCE, ServerClock, fillGaps, frameAt, frameUrl, hideBox, inBatches, withRetries, type SessionHazard } from '../src/hazard-playback';
 import type { RoomEntity } from '../src/protocol';
 
 // Playing a hazard's 4D frames (#230): the frame shown when, the server's clock, and the box hidden.
@@ -88,4 +88,42 @@ test('the hidden box is the object\'s, a little bigger, centred halfway up, turn
   expect(box!.half.z).toBeCloseTo(0.55, 9);
   expect(hideBox([bed], 'sofa')).toBeNull();
   expect(hideBox([bed], null)).toBeNull();
+});
+
+test('a fire\'s frames are prepared a few at a time, in order, as Safari hangs making them all at once (#323)', async () => {
+  let running = 0;
+  let most = 0;
+  const started: number[] = [];
+  const frames = await inBatches(49, FRAMES_AT_ONCE, async index => {
+    started.push(index);
+    running += 1;
+    most = Math.max(most, running);
+    await new Promise(resolve => setTimeout(resolve, 49 - index));
+    running -= 1;
+    return `frame ${index}`;
+  });
+  expect(frames).toEqual(Array.from({ length: 49 }, (_, i) => `frame ${i}`));
+  expect(started).toEqual(Array.from({ length: 49 }, (_, i) => i));
+  expect(most).toBe(FRAMES_AT_ONCE);
+});
+
+test('a frame that never gets ready is thrown away and tried again, and given up after its last try (#323)', async () => {
+  const discarded: number[] = [];
+  let made = 0;
+  const hangsOnce = await withRetries(3, 50, () => {
+    const n = ++made;
+    return { ready: n === 1 ? new Promise<number>(() => {}) : Promise.resolve(n), discard: () => discarded.push(n) };
+  });
+  expect(hangsOnce).toBe(2);
+  expect(discarded).toEqual([1]);
+
+  const failing = await withRetries(2, 50, () => ({ ready: Promise.reject(new Error('bad frame')), discard: () => discarded.push(0) }));
+  expect(failing).toBeNull();
+  expect(discarded).toEqual([1, 0, 0]);
+});
+
+test('a frame that couldn\'t load shows its nearest loaded neighbour; none loaded is none (#323)', () => {
+  expect(fillGaps(['a', null, null, 'd', null])).toEqual(['a', 'a', 'a', 'd', 'd']);
+  expect(fillGaps([null, 'b', 'c'])).toEqual(['b', 'b', 'c']);
+  expect(fillGaps([null, null])).toBeNull();
 });
