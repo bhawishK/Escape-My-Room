@@ -100,8 +100,9 @@ test('a hazard added by the headset loads, hides its object, plays on start and 
   send({ type: 'start_hazard', room_version: 1, id });
   // It starts 1 s after the asking, on the server's clock, then runs through its frames.
   await expect(scene).toHaveAttribute('data-hazards', new RegExp(`^${id}:ready:([1-9]|1\\d)$`), { timeout: 5_000 });
-  // Heard while it burns, from its place in the room (#329).
+  // Heard while it burns, from its place in the room (#329), and smoking (#331).
   await expect(scene).toHaveAttribute('data-hazard-sound', id);
+  await expect(scene).toHaveAttribute('data-hazard-smoke', id);
   // 24 frames at 16 a second end after 1.5 s; then it keeps burning on its last second (frames 8-23).
   await page.waitForTimeout(3_000);
   const late = Number((await scene.getAttribute('data-hazards'))!.split(':')[2]);
@@ -110,6 +111,7 @@ test('a hazard added by the headset loads, hides its object, plays on start and 
   send({ type: 'stop_hazard', room_version: 1, id });
   await expect(scene).toHaveAttribute('data-hazards', `${id}:ready:0`);
   await expect(scene).toHaveAttribute('data-hazard-sound', '');
+  await expect(scene).toHaveAttribute('data-hazard-smoke', '');
 
   send({ type: 'remove_hazard', room_version: 1, id });
   await expect(scene).toHaveAttribute('data-hazards', '');
@@ -153,8 +155,11 @@ test('the phone plays the headset\'s hazard in step, every other frame on a low-
   send({ type: 'start_hazard', room_version: 1, id });
   await expect(phone.locator('#scene')).toHaveAttribute('data-hazards', new RegExp(`^${id}:ready:[1-9]\\d?$`), { timeout: 5_000 });
   await expect(phone.locator('#scene')).toHaveAttribute('data-hazard-hidden', 'box');
-  // The phone hears it too (#329).
+  // The phone hears it too (#329), and its smoke fills the room (#331); not yet down to the
+  // phone, so no haze.
   await expect(phone.locator('#scene')).toHaveAttribute('data-hazard-sound', id);
+  await expect(phone.locator('#scene')).toHaveAttribute('data-hazard-smoke', id);
+  await expect(phone.getByTestId('smoke-warning')).toBeHidden();
   // The same moment on both: the phone holds every other frame, so it shows half the headset's.
   for (let check = 0; check < 5; check++) {
     const [questFrame, phoneFrame] = await Promise.all([shownFrame(page, '[data-testid="quest-scene"]'), shownFrame(phone, '#scene')]);
@@ -166,6 +171,7 @@ test('the phone plays the headset\'s hazard in step, every other frame on a low-
   await expect(phone.locator('#scene')).toHaveAttribute('data-hazards', '');
   await expect(phone.locator('#scene')).toHaveAttribute('data-hazard-hidden', '');
   await expect(phone.locator('#scene')).toHaveAttribute('data-hazard-sound', '');
+  await expect(phone.locator('#scene')).toHaveAttribute('data-hazard-smoke', '');
   await expect(phone.getByTestId('drill-badge')).toBeHidden();
   await phone.close();
 });
