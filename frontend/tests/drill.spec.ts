@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { SessionHazard } from '../src/hazard-playback';
 import type { RoomEntity } from '../src/protocol';
-import { drillLine, drillObjects, drillPlaying, fireStep, type DrillState } from '../src/quest/drill';
+import { drillLine, drillObjects, drillPlaying, fireStep, progressFraction, ticked, type DrillProgress, type DrillState } from '../src/quest/drill';
 
 // The headset's drill (#234): which objects the Drill menu offers, and what it says.
 
@@ -27,7 +27,7 @@ const drill = (state: DrillState['state'], extra: Partial<DrillState> = {}): Dri
 test('the Drill page says what to do, the plan, and how far along it is', () => {
   expect(drillLine(null, ROOM, [], null, null)).toBe('Choose an object, then pinch Prepare');
   expect(drillLine(null, ROOM, [], 'layout_desk_1', null)).toBe('Desk · pinch Prepare');
-  expect(drillLine(drill('preparing', { job: 'j1' }), ROOM, [], 'layout_bed_2', 'image_ready'))
+  expect(drillLine(drill('preparing', { job: 'j1' }), ROOM, [], 'layout_bed_2', { state: 'image_ready' }))
     .toBe('Bed catches fire · picture done, making the video…');
   expect(drillLine(drill('ready', { hazard_id: 'hazard_3' }), ROOM, [HAZARD], 'layout_bed_2', null))
     .toBe('Bed catches fire · ready, pinch Start');
@@ -52,7 +52,7 @@ test('the drill is playing only while its own fire plays', () => {
 
 test('a new object\'s drill is named by its description, and says when only its shape stands', () => {
   const heater = drill('preparing', { entity: null, description: 'a space heater', job: 'j2' });
-  expect(drillLine(heater, ROOM, [], null, 'queued')).toBe('A space heater catches fire · starting…');
+  expect(drillLine(heater, ROOM, [], null, { state: 'queued' })).toBe('A space heater catches fire · starting…');
   const shapeOnly = drill('ready', { entity: null, description: 'a space heater', error: 'Only its shape is shown: the 3D animation failed' });
   expect(drillLine(shapeOnly, ROOM, [], null, null)).toBe('A space heater · Only its shape is shown: the 3D animation failed');
   // Choosing a room object while a new object's drill is up offers Prepare for it.
@@ -70,4 +70,39 @@ test('the wrist menu\'s one fire button moves through Prepare, making, Start and
   // Another object chosen prepares that one, even with a fire ready.
   expect(fireStep(drill('ready', { hazard_id: 'hazard_3' }), [HAZARD], 'layout_desk_1')).toBe('prepare');
   expect(fireStep(drill('ready', { hazard_id: 'hazard_3' }), [HAZARD], 'layout_bed_2')).toBe('start');
+});
+
+// #335: while a fire is made, the Drill tab says which step it is on, of how many, the videos
+// done, how long it has taken, and where it waits in the queue; a bar under it fills step by step.
+const making = (extra: Partial<DrillProgress>): DrillProgress => ({
+  state: 'image_ready', step: 'videos', step_number: 3, steps: 5, videos_done: 1, videos: 2,
+  seconds: 102, ahead: 0, ...extra,
+});
+
+test('the Drill tab says the fire\'s step, its videos and its time while it is made (#335)', () => {
+  const preparing = drill('preparing', { job: 'j1' });
+  expect(drillLine(preparing, ROOM, [], null, making({})))
+    .toBe('Bed catches fire · 3/5 making the videos (1/2) · 1:42');
+  expect(drillLine(preparing, ROOM, [], null, making({ state: 'queued', step: 'cutting', step_number: 1, seconds: 4 })))
+    .toBe('Bed catches fire · 1/5 cutting it out of the room · 0:04');
+  expect(drillLine(preparing, ROOM, [], null, making({ state: 'video_ready', step: 'animating', step_number: 4, seconds: 185 })))
+    .toBe('Bed catches fire · 4/5 turning the video into 3D · 3:05');
+  expect(drillLine(preparing, ROOM, [], null, making({ state: 'queued', step: null, ahead: 2, seconds: 9 })))
+    .toBe('Bed catches fire · waiting, 2 fires ahead · 0:09');
+  expect(drillLine(preparing, ROOM, [], null, making({ state: 'queued', step: null, ahead: 1, seconds: 9 })))
+    .toBe('Bed catches fire · waiting, 1 fire ahead · 0:09');
+});
+
+test('the fire\'s clock ticks on between the server\'s answers, and only while it is made (#335)', () => {
+  expect(ticked(making({ seconds: 10 }), 1000, 3500).seconds).toBe(12.5);
+  expect(ticked(making({ state: 'ready', seconds: 10 }), 1000, 3500).seconds).toBe(10);
+});
+
+test('the progress bar fills by steps, and by videos within the filming step (#335)', () => {
+  expect(progressFraction(null)).toBeNull();
+  expect(progressFraction(making({ state: 'ready' }))).toBeNull();
+  expect(progressFraction(making({ step: null }))).toBe(0);
+  expect(progressFraction(making({ step: 'cutting', step_number: 1 }))).toBe(0);
+  expect(progressFraction(making({}))).toBeCloseTo(2.5 / 5);
+  expect(progressFraction(making({ step: 'placing', step_number: 5 }))).toBeCloseTo(4 / 5);
 });

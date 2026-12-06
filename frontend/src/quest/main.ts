@@ -24,7 +24,9 @@ import {
 } from './dollhouse';
 import { FloorTouch, refloored, saveFloor, savedFloor, withFloor } from './floor-touch';
 import { Dictation } from './dictation';
-import { drillLine, drillObjects, drillPlaying, fireStep, type DrillState } from './drill';
+import {
+  drillLine, drillObjects, drillPlaying, fireStep, progressFraction, ticked, type DrillProgress, type DrillState,
+} from './drill';
 import { OFFER_GRACE_MS, exitAlongRay, exitName, guidingLine } from './exits';
 import { Dwell, unmuteHint } from './gestures';
 import { readFrame, type FrameSample, type InputSample, type Pose, type Ray } from './hands';
@@ -426,14 +428,20 @@ let placedShown = '';
 // The drill (#234): choosing its object by touch, its fire being made, then Start and Stop.
 /** The object chosen on the Drill menu in VR, as on the Drill card's list (#234). */
 let drillChosen: string | null = null;
-/** The step the drill's fire job has reached, polled while it is being made. */
-let drillJob: { id: string; state: string } | null = null;
+/** How far the drill's fire job is (#335), polled while it is being made, and when it was heard. */
+let drillJob: { id: string; progress: DrillProgress; heard: number } | null = null;
+
+/** The drill's fire job's progress now, its clock run on since it was last heard (#335). */
+function drillProgress(): DrillProgress | null {
+  return drillJob ? ticked(drillJob.progress, drillJob.heard, performance.now()) : null;
+}
 const drillForm = element<HTMLFormElement>('drill-form');
 const drillObject = element<HTMLSelectElement>('drill-object');
 const drillRun = element<HTMLButtonElement>('drill-run');
 const drillCancel = element<HTMLButtonElement>('drill-cancel');
 const drillStatus = element('drill-status');
 const drillLibrary = element('drill-library');
+const drillProgressBar = element<HTMLProgressElement>('drill-progress');
 const drillInAdvance = element<HTMLButtonElement>('drill-in-advance');
 /** The room objects with a fire already made, so a drill on them starts at once (#235). */
 let readyFires = new Set<string>();
@@ -449,7 +457,7 @@ function currentDrill(): DrillState | null {
 function drillText(): string {
   // In VR an object is chosen by tapping it (#297).
   if (!currentDrill() && !drillChosen) return 'Tap an object and pinch Set on fire, or hold to speak';
-  return drillLine(currentDrill(), entities(), state?.room.hazards ?? [], drillChosen, drillJob?.state ?? null)
+  return drillLine(currentDrill(), entities(), state?.room.hazards ?? [], drillChosen, drillProgress())
     .replace('pinch Prepare', 'pinch Prepare fire').replace('pinch Start', 'pinch Start fire');
 }
 
@@ -525,8 +533,11 @@ function showDrill(next: SessionState): void {
   drillCancel.disabled = drill === null;
   if (drill?.state !== 'preparing') drillJob = null;
   // The same line as in VR, where buttons are pinched; on the page they are pressed.
-  drillStatus.textContent = drillLine(drill, next.room.entities, next.room.hazards ?? [], null, drillJob?.state ?? null)
+  drillStatus.textContent = drillLine(drill, next.room.entities, next.room.hazards ?? [], null, drillProgress())
     .replace('pinch ', 'press ');
+  const fraction = drill?.state === 'preparing' ? progressFraction(drillProgress()) : null;
+  drillProgressBar.hidden = fraction === null;
+  drillProgressBar.value = fraction ?? 0;
 }
 
 const drillSayForm = element<HTMLFormElement>('drill-say-form');
@@ -623,17 +634,17 @@ function cancelDrill(): void {
   if (version !== null && version !== undefined) client.sendCancelDrill(version);
 }
 
-// While the drill's fire is being made, its steps are read every two seconds.
+// While the drill's fire is being made, its steps are read every second (#335).
 window.setInterval(() => {
   const drill = currentDrill();
   if (drill?.state !== 'preparing' || !drill.job) return;
   const job = drill.job;
   void fetch("/api/hazards/jobs/" + job).then(response => response.ok ? response.json() : null).then(found => {
     if (!found || currentDrill()?.job !== job) return;
-    drillJob = { id: job, state: found.state };
+    drillJob = { id: job, progress: found as DrillProgress, heard: performance.now() };
     if (state) showDrill(state);
   }).catch(() => undefined);
-}, 2000);
+}, 1000);
 
 function showPlaced(next: SessionState): void {
   const pieces = next.room.entities.filter(entity => entity.furniture);
@@ -1258,6 +1269,7 @@ function frame(xrFrame: XRFrame, time: number): void {
     : null;
   room?.showWristMenu(catalogueItems, menu, wristLine(), {
     speaking: speaking !== null, making: making !== null, fire: fireNow(),
+    progress: wristTab === 'drill' && currentDrill()?.state === 'preparing' ? progressFraction(drillProgress()) : null,
     flooring: touchingFloor, muted: voice.on && voice.status.muted,
   });
 

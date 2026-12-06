@@ -385,13 +385,14 @@ export class QuestRoom {
   /**
    * The wrist menu (#204, #277), or null to hide it: its tabs with one chosen, the line of text,
    * and the tab's catalogue pieces (#184), each fitting a 6.5 cm cube, or its buttons. `busy` turns
-   * Hold to speak into Listening and Make it into Stop; `fire` is the fire button's face.
+   * Hold to speak into Listening and Make it into Stop; `fire` is the fire button's face; `progress`,
+   * from 0 to 1, fills a bar under the line while a fire is made (#335).
    */
   showWristMenu(
     items: readonly CatalogueItem[],
     menu: WristMenu | null,
     line = '',
-    busy: { speaking: boolean; making: boolean; fire?: FireStep; flooring?: boolean; muted?: boolean } = { speaking: false, making: false },
+    busy: { speaking: boolean; making: boolean; fire?: FireStep; flooring?: boolean; muted?: boolean; progress?: number | null } = { speaking: false, making: false },
   ): void {
     this.palette.visible = menu !== null;
     this.container.dataset.palette = menu ? menu.tab : '';
@@ -411,10 +412,14 @@ export class QuestRoom {
       if (fireAt) face.position.set(fireAt.x, fireAt.y, fireAt.z);
     }
     this.container.dataset.fire = fireAt ? fire : '';
-    if (line !== this.wristText) {
-      this.wristText = line;
-      drawText(this.wristLine, line);
+    // The bar moves in hundredths, so the line is drawn again only when it shows a change.
+    const bar = busy.progress === null || busy.progress === undefined ? null : Math.round(busy.progress * 100) / 100;
+    const drawn = `${line}|${bar ?? ''}`;
+    if (drawn !== this.wristText) {
+      this.wristText = drawn;
+      drawText(this.wristLine, line, bar);
     }
+    this.container.dataset.drillProgress = bar === null ? '' : String(bar);
     this.wristLine.visible = line !== '';
     this.wristLine.position.set(menu.line.x, menu.line.y, menu.line.z);
     for (const [name, { idle, busy: other }] of Object.entries(this.wristButtons) as [WristButton, { idle: THREE.Sprite; busy: THREE.Sprite | null }][]) {
@@ -983,8 +988,8 @@ function textSprite(text: string): THREE.Sprite {
   return sprite;
 }
 
-/** Draws `text` on a text sprite's own canvas, in place of what it said. */
-function drawText(sprite: THREE.Sprite, text: string): void {
+/** Draws `text` on a text sprite's own canvas, in place of what it said, with a progress bar along its foot when `bar` is given (#335). */
+function drawText(sprite: THREE.Sprite, text: string, bar: number | null = null): void {
   const texture = sprite.material.map as THREE.CanvasTexture | null;
   const canvas = texture?.image as HTMLCanvasElement | undefined;
   const context = canvas?.getContext('2d');
@@ -1001,7 +1006,13 @@ function drawText(sprite: THREE.Sprite, text: string): void {
       size -= 2;
       context.font = `700 ${size}px sans-serif`;
     }
-    context.fillText(text, canvas.width / 2, canvas.height / 2);
+    context.fillText(text, canvas.width / 2, bar === null ? canvas.height / 2 : canvas.height / 2 - 8);
+    if (bar !== null) {
+      context.fillStyle = '#ffffff33';
+      context.fillRect(20, canvas.height - 22, canvas.width - 40, 10);
+      context.fillStyle = '#e8792f';
+      context.fillRect(20, canvas.height - 22, (canvas.width - 40) * Math.min(1, Math.max(0, bar)), 10);
+    }
     texture.needsUpdate = true;
   }
 }

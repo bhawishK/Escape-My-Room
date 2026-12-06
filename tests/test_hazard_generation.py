@@ -209,3 +209,71 @@ def test_the_candidate_videos_are_made_at_the_same_time(tmp_path):
         "video-0.mp4",
         "video-1.mp4",
     ]
+
+
+def test_a_fire_being_made_says_which_step_it_is_on_and_how_long_it_has_taken(tmp_path):
+    """#335: the headset shows the fire's progress live: its step of all the steps, how many
+    candidate videos are done, the seconds taken, and how many fires wait ahead of it."""
+    import threading
+
+    from backend.furniture_generation import FixtureGenerator
+    from backend.hazard_generation import (
+        VIDEO_SEEDS,
+        HazardGeneration,
+        HazardRequest,
+        HazardTarget,
+    )
+
+    filming = threading.Event()
+    release = threading.Event()
+
+    class Slow(FixtureGenerator):
+        def video(self, picture: bytes, prompt: str, seed: int = 7) -> bytes:
+            made = super().video(picture, prompt, seed)
+            # The first candidate is done at once; the other waits to be let go.
+            if seed != VIDEO_SEEDS[0]:
+                filming.set()
+                release.wait(5)
+            return made
+
+    hazards = HazardGeneration(tmp_path / "hazards", Slow(0.0, None))
+    request = HazardRequest(
+        target=HazardTarget(description="a wooden chair"), hazard="catches fire"
+    )
+    first = hazards.start(request)
+    second = hazards.start(request)
+    assert filming.wait(5)
+    for _ in range(100):
+        going = hazards.get(first.id)
+        assert going is not None
+        if going.videos_done == 1:
+            break
+        threading.Event().wait(0.02)
+    assert going.state == "image_ready"
+    assert (going.step, going.step_number, going.steps) == ("videos", 3, 6)
+    assert (going.videos_done, going.videos) == (1, 2)
+    assert going.seconds >= going.step_seconds >= 0
+    waiting = hazards.get(second.id)
+    assert waiting is not None
+    assert (waiting.state, waiting.step, waiting.ahead) == ("queued", None, 1)
+    release.set()
+    for _ in range(200):
+        finished = hazards.get(first.id)
+        assert finished is not None
+        if finished.state in ("ready", "failed"):
+            break
+        threading.Event().wait(0.05)
+    assert finished.state == "ready"
+    assert finished.step is None
+    assert hazards.get(second.id).ahead == 0  # type: ignore[union-attr]
+
+
+def test_an_object_in_the_room_has_its_own_steps(start_service, tmp_path):
+    """#335: a fire on a room object starts by cutting it from the room, five steps in all."""
+    room = splat_room(tmp_path)
+    with start_service(tmp_path / "data", **GENERATOR, ESCAPE_ROOM_PREPARED_DIR=str(room)) as url:
+        made = start(url, {"entity": "block"}).json()
+        assert made["steps"] == 5
+        done = wait_for(url, made["id"], {"ready", "failed"}, timeout=60)
+        assert done["state"] == "ready", done
+        assert done["step"] is None and done["ahead"] == 0 and done["seconds"] >= 0
