@@ -24,9 +24,8 @@ import {
 } from './dollhouse';
 import { FloorTouch, refloored, saveFloor, savedFloor, withFloor } from './floor-touch';
 import { Dictation } from './dictation';
-import {
-  drillLine, drillObjects, drillPlaying, fireStep, progressFraction, ticked, type DrillProgress, type DrillState,
-} from './drill';
+import { drillLine, drillObjects, drillPlaying, fireStep, type DrillState } from './drill';
+import { pieceLine, progressFraction, ticked, type JobProgress } from './progress';
 import { OFFER_GRACE_MS, exitAlongRay, exitName, guidingLine } from './exits';
 import { Dwell, unmuteHint, watchFacing } from './gestures';
 import { readFrame, type FrameSample, type InputSample, type Pose, type Ray } from './hands';
@@ -429,10 +428,10 @@ let placedShown = '';
 /** The object chosen on the Drill menu in VR, as on the Drill card's list (#234). */
 let drillChosen: string | null = null;
 /** How far the drill's fire job is (#335), polled while it is being made, and when it was heard. */
-let drillJob: { id: string; progress: DrillProgress; heard: number } | null = null;
+let drillJob: { id: string; progress: JobProgress; heard: number } | null = null;
 
 /** The drill's fire job's progress now, its clock run on since it was last heard (#335). */
-function drillProgress(): DrillProgress | null {
+function drillProgress(): JobProgress | null {
   return drillJob ? ticked(drillJob.progress, drillJob.heard, performance.now()) : null;
 }
 const drillForm = element<HTMLFormElement>('drill-form');
@@ -641,7 +640,7 @@ window.setInterval(() => {
   const job = drill.job;
   void fetch("/api/hazards/jobs/" + job).then(response => response.ok ? response.json() : null).then(found => {
     if (!found || currentDrill()?.job !== job) return;
-    drillJob = { id: job, progress: found as DrillProgress, heard: performance.now() };
+    drillJob = { id: job, progress: found as JobProgress, heard: performance.now() };
     if (state) showDrill(state);
   }).catch(() => undefined);
 }, 1000);
@@ -715,20 +714,37 @@ const preview = element<HTMLImageElement>('furniture-preview');
 /** How often a job is asked about, in milliseconds. */
 const JOB_POLL_MS = 1000;
 let making: string | null = null;
+/** The piece being made (#338): its description, its progress and when that was heard, for the Room tab's line and bar. */
+let makingJob: { description: string; progress: JobProgress; heard: number } | null = null;
+const makeProgress = element<HTMLProgressElement>('furniture-progress');
+
+/** The piece being made's progress now, its clock run on since it was last heard (#338). */
+function pieceProgress(): JobProgress | null {
+  return making && makingJob ? ticked(makingJob.progress, makingJob.heard, performance.now()) : null;
+}
+
+/** What the Room tab and the page say while a piece is made (#338). */
+function makingLine(): string {
+  const progress = pieceProgress();
+  return progress && makingJob ? pieceLine(makingJob.description, progress) : furnitureStatus.textContent ?? '';
+}
 
 /** The catalogue version last seen, to reload the catalogue when a piece is added (#187). */
 let catalogueShown: number | null = null;
 
 /** Shows a job's progress on the page and its picture in the hand in VR; ends it when it's done. */
-function showJob(job: FurnitureJob): void {
+function showJob(job: FurnitureJob & JobProgress & { description?: string }): void {
   making = job.state === 'queued' || job.state === 'image_ready' ? job.id : null;
+  makingJob = making ? { description: job.description ?? makingJob?.description ?? '', progress: job, heard: performance.now() } : null;
+  const fraction = progressFraction(pieceProgress());
+  makeProgress.hidden = fraction === null;
+  makeProgress.value = fraction ?? 0;
   makeButton.disabled = making !== null;
   cancelButton.hidden = making === null;
   preview.hidden = job.image_url === null || making === null;
   if (job.image_url && !preview.hidden && preview.getAttribute('src') !== job.image_url) preview.src = job.image_url;
   room?.showCard(making && job.image_url ? job.image_url : null);
-  if (job.state === 'queued') furnitureStatus.textContent = 'Making a picture of it…';
-  else if (job.state === 'image_ready') furnitureStatus.textContent = 'Here is the picture. Making it into a 3D piece, which can take a few minutes…';
+  if (making) furnitureStatus.textContent = makingLine();
   else if (job.state === 'failed') furnitureStatus.textContent = job.error ?? 'The piece could not be made.';
   else if (job.state === 'cancelled') furnitureStatus.textContent = 'Stopped. Nothing was added.';
   else if (job.item) {
@@ -1151,7 +1167,7 @@ function wristLine(): string {
   }
   const said = makeInput.value.trim();
   if (speaking) return said ? `Listening: ${said}` : dictationQuiet ?? 'Listening… say what to make, then let go';
-  if (making) return furnitureStatus.textContent ?? '';
+  if (making) return makingLine();
   if (said) return `${said} · pinch Make it`;
   return catalogueItems.length ? 'Pinch a piece, carry it and let go where it goes' : 'No pieces yet: hold to speak and say one to make';
 }
@@ -1270,7 +1286,9 @@ function frame(xrFrame: XRFrame, time: number): void {
     : null;
   room?.showWristMenu(catalogueItems, menu, wristLine(), {
     speaking: speaking !== null, making: making !== null, fire: fireNow(),
-    progress: wristTab === 'drill' && currentDrill()?.state === 'preparing' ? progressFraction(drillProgress()) : null,
+    progress: wristTab === 'drill'
+      ? (currentDrill()?.state === 'preparing' ? progressFraction(drillProgress()) : null)
+      : progressFraction(pieceProgress()),
     flooring: touchingFloor, muted: voice.on && voice.status.muted,
   });
 

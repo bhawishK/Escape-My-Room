@@ -31,6 +31,11 @@ from backend.gltf import AssetError, GltfDocument, split_glb, transform_point, w
 from backend.prepared_room import EntitySize
 
 JobState = Literal["queued", "image_ready", "ready", "failed", "cancelled"]
+# States a job is still being made in.
+GOING: tuple[JobState, ...] = ("queued", "image_ready")
+# The steps a job reports while it is made (#338), shown live on the headset's Room tab.
+DESCRIPTION_STEPS = ("drawing", "shaping")
+PHOTO_STEPS = ("shaping",)
 
 # The node every generated model is wrapped in: its scale and place make the piece true to size.
 PIECE_NODE = "piece"
@@ -517,6 +522,17 @@ class FurnitureJob(BaseModel):
     item: CatalogueItem | None = None
     # Made from the resident's photo (#187): the photo is the picture, so it starts from 3D.
     photo: bool = False
+    # Its progress (#338), as a fire's (#335): the step it is on (none while it waits or once it
+    # ends), that step's number of all of them, the seconds since it was asked for and since its
+    # step began, and how many jobs wait ahead of it.
+    step: str | None = None
+    step_number: int = 0
+    steps: int = 0
+    seconds: float = 0.0
+    step_seconds: float = 0.0
+    ahead: int = 0
+    asked_at: float = Field(default_factory=time.monotonic, exclude=True)
+    step_at: float = Field(default_factory=time.monotonic, exclude=True)
 
 
 class GenerationRequest(BaseModel):
@@ -586,12 +602,16 @@ class FurnitureGeneration:
                 self.catalogue.add(item)
 
     def start(self, description: str) -> FurnitureJob:
-        job = FurnitureJob(id=uuid.uuid4().hex[:12], description=description.strip())
+        job = FurnitureJob(
+            id=uuid.uuid4().hex[:12],
+            description=description.strip(),
+            steps=len(DESCRIPTION_STEPS),
+        )
         with self.lock:
             self.jobs[job.id] = job
             self.pending.append(job.id)
             self.wake.notify()
-        return job.model_copy()
+            return self._seen(job)
 
     def start_photo(self, picture: bytes, description: str) -> FurnitureJob:
         """Make a piece from a photo (#187), already checked and upright as a PNG. The photo is
@@ -601,6 +621,7 @@ class FurnitureGeneration:
             description=description.strip(),
             state="image_ready",
             photo=True,
+            steps=len(PHOTO_STEPS),
         )
         folder = self.root / "jobs" / job.id
         folder.mkdir(parents=True, exist_ok=True)
@@ -610,12 +631,47 @@ class FurnitureGeneration:
             self.jobs[job.id] = job
             self.pending.append(job.id)
             self.wake.notify()
-        return job.model_copy()
+            return self._seen(job)
 
     def get(self, job_id: str) -> FurnitureJob | None:
         with self.lock:
             job = self.jobs.get(job_id)
-            return None if job is None else job.model_copy()
+            return None if job is None else self._seen(job)
+
+    def _seen(self, job: FurnitureJob) -> FurnitureJob:
+        """A copy of `job` as it stands now, its clock and its place in the queue read now."""
+        now = time.monotonic()
+        going = job.state in GOING
+        ahead = self.pending.index(job.id) if job.id in self.pending else 0
+        # The job being made, taken off the queue, is ahead of every one still waiting.
+        if job.id in self.pending and any(
+            other.step is not None for other in self.jobs.values() if other.state in GOING
+        ):
+            ahead += 1
+        return job.model_copy(
+            update={
+                "seconds": round(now - job.asked_at, 1) if going else job.seconds,
+                "step_seconds": round(now - job.step_at, 1) if going and job.step else 0.0,
+                "ahead": ahead if going else 0,
+            }
+        )
+
+    def _on(self, job_id: str, step: str) -> None:
+        """The job is on `step` now (#338), unless it has ended meanwhile."""
+        with self.lock:
+            current = self.jobs[job_id]
+            if current.state not in GOING:
+                return
+            order = PHOTO_STEPS if current.photo else DESCRIPTION_STEPS
+            current.step = step
+            current.step_number = order.index(step) + 1
+            current.step_at = time.monotonic()
+
+    @staticmethod
+    def _ended(job: FurnitureJob) -> None:
+        """A job that has just ended keeps its time taken and is on no step."""
+        job.seconds = round(time.monotonic() - job.asked_at, 1)
+        job.step = None
 
     def cancel(self, job_id: str) -> FurnitureJob | None:
         """Stop a job that hasn't finished: it ends cancelled, and nothing joins the catalogue."""
@@ -623,8 +679,9 @@ class FurnitureGeneration:
             job = self.jobs.get(job_id)
             if job is None:
                 return None
-            if job.state in ("queued", "image_ready"):
+            if job.state in GOING:
                 job.state = "cancelled"
+                self._ended(job)
                 if job_id in self.pending:
                     self.pending.remove(job_id)
             return job.model_copy()
@@ -669,6 +726,7 @@ class FurnitureGeneration:
             if job.photo:
                 picture = (folder / "picture.png").read_bytes()
             else:
+                self._on(job_id, "drawing")
                 picture = self._step(lambda: generator.image(job.description), "image")
                 folder.mkdir(parents=True, exist_ok=True)
                 (folder / "picture.png").write_bytes(picture)
@@ -678,6 +736,7 @@ class FurnitureGeneration:
                         return
                     current.state = "image_ready"
                     current.image_url = f"/api/furniture/jobs/{job_id}/image"
+            self._on(job_id, "shaping")
             model = self._step(lambda: generator.model(picture), "model")
             if not self._still(job_id, "image_ready"):
                 return
@@ -702,13 +761,15 @@ class FurnitureGeneration:
                 self.catalogue.add(item)
                 current.state = "ready"
                 current.item = item
+                self._ended(current)
             self.on_added(item)
         except GenerationError as exc:
             with self.lock:
                 current = self.jobs[job_id]
-                if current.state in ("queued", "image_ready"):
+                if current.state in GOING:
                     current.state = "failed"
                     current.error = FAILURES[exc.reason]
+                    self._ended(current)
         except OSError:
             self._fail(job_id, "The new piece couldn't be saved on the server.")
 
@@ -716,9 +777,10 @@ class FurnitureGeneration:
         """End a job that is still going as failed; a cancelled or finished one stays so."""
         with self.lock:
             current = self.jobs[job_id]
-            if current.state in ("queued", "image_ready"):
+            if current.state in GOING:
                 current.state = "failed"
                 current.error = message
+                self._ended(current)
 
 
 def video_failure(exc: BaseException) -> GenerationError:
