@@ -14,6 +14,7 @@ import os
 import re
 import shutil
 import threading
+import time
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -39,6 +40,9 @@ from backend.video_gate import SameObject, gate, read_frames
 HazardState = Literal["queued", "image_ready", "video_ready", "ready", "failed", "cancelled"]
 # States a job can still be cancelled in.
 GOING: tuple[HazardState, ...] = ("queued", "image_ready", "video_ready")
+# The steps a job reports while it is made (#335), shown live on the headset.
+ROOM_OBJECT_STEPS = ("cutting", "videos", "choosing", "animating", "placing")
+NEW_OBJECT_STEPS = ("drawing", "body", "videos", "choosing", "animating", "placing")
 # The frame rate L4GM's frames keep: the video's (#226).
 FRAMES_PER_SECOND = 16.0
 ASSET_ID = re.compile(r"hz_[0-9a-f]{8}")
@@ -126,6 +130,19 @@ class HazardJob(BaseModel):
     at: tuple[float, float] = (0.0, 0.0)
     # The live room's folder when the job started, for an object in the room.
     room: str | None = None
+    # Its progress (#335): the step it is on (none while it waits or once it ends), that step's
+    # number of all of them, the candidate videos done, the seconds since it was asked for and
+    # since its step began, and how many jobs wait ahead of it.
+    step: str | None = None
+    step_number: int = 0
+    steps: int = 0
+    videos_done: int = 0
+    videos: int = 0
+    seconds: float = 0.0
+    step_seconds: float = 0.0
+    ahead: int = 0
+    asked_at: float = Field(default_factory=time.monotonic, exclude=True)
+    step_at: float = Field(default_factory=time.monotonic, exclude=True)
 
 
 @dataclass(frozen=True)
@@ -234,17 +251,49 @@ class HazardGeneration:
             hazard=request.hazard.strip(),
             at=request.at,
             room=self.room_name() if request.target.entity is not None else None,
+            steps=len(ROOM_OBJECT_STEPS if request.target.entity is not None else NEW_OBJECT_STEPS),
         )
         with self.lock:
             self.jobs[job.id] = job
             self.pending.append(job.id)
             self.wake.notify()
-        return job.model_copy()
+            return self._seen(job)
 
     def get(self, job_id: str) -> HazardJob | None:
         with self.lock:
             job = self.jobs.get(job_id)
-            return None if job is None else job.model_copy()
+            return None if job is None else self._seen(job)
+
+    def _seen(self, job: HazardJob) -> HazardJob:
+        """A copy of `job` as it stands now, its clock and its place in the queue read now."""
+        now = time.monotonic()
+        going = job.state in GOING
+        ahead = self.pending.index(job.id) if job.id in self.pending else 0
+        # The job being made, taken off the queue, is ahead of every one still waiting.
+        if job.id in self.pending and any(
+            other.step is not None for other in self.jobs.values() if other.state in GOING
+        ):
+            ahead += 1
+        return job.model_copy(
+            update={
+                "seconds": round(now - job.asked_at, 1) if going else job.seconds,
+                "step_seconds": round(now - job.step_at, 1) if going and job.step else 0.0,
+                "ahead": ahead if going else 0,
+            }
+        )
+
+    def _step(self, job_id: str, step: str, videos: int | None = None) -> None:
+        """The job is on `step` now (#335), unless it has ended meanwhile."""
+        with self.lock:
+            current = self.jobs[job_id]
+            if current.state not in GOING:
+                return
+            order = ROOM_OBJECT_STEPS if current.target.entity is not None else NEW_OBJECT_STEPS
+            current.step = step
+            current.step_number = order.index(step) + 1
+            current.step_at = time.monotonic()
+            if videos is not None:
+                current.videos, current.videos_done = videos, 0
 
     def cancel(self, job_id: str) -> HazardJob | None:
         """Stop a job that hasn't finished: it ends cancelled, and no hazard is kept."""
@@ -254,6 +303,7 @@ class HazardGeneration:
                 return None
             if job.state in GOING:
                 job.state = "cancelled"
+                self._ended(job)
                 if job_id in self.pending:
                     self.pending.remove(job_id)
             return job.model_copy()
@@ -379,11 +429,13 @@ class HazardGeneration:
         try:
             if target.entity is not None:
                 entity = target.entity
+                self._step(job_id, "cutting")
                 pictured = run_step(lambda: self.room_picture(entity), "room_picture", self.timeout)
                 picture, box, facing, hide = pictured.png, pictured.box, pictured.facing, entity
                 name, align, same = self.object_name(entity), pictured.align, pictured.same
             else:
                 description = target.description or ""
+                self._step(job_id, "drawing")
                 picture = run_step(lambda: generator.image(description), "image", self.timeout)
                 box, facing, hide = true_size_box(description, job.at), (0.0, 1.0), None
                 name = description
@@ -398,6 +450,7 @@ class HazardGeneration:
                 # Its box, at the room's origin, places the 4D frames; the room moves both to
                 # where the object is put.
                 description = target.description or ""
+                self._step(job_id, "body")
                 mesh = run_step(lambda: generator.model(picture), "model", self.timeout)
                 body = true_to_size(mesh, description)
                 (folder / "body.glb").write_bytes(body[0])
@@ -415,6 +468,7 @@ class HazardGeneration:
             # The candidates are made at once (#307): the wait is one video's, not each in turn.
             seeds = VIDEO_SEEDS[: video_candidates()]
             outcomes: list[bytes | GenerationError] = [GenerationError("video")] * len(seeds)
+            self._step(job_id, "videos", videos=len(seeds))
 
             def film(number: int, seed: int) -> None:
                 try:
@@ -423,6 +477,8 @@ class HazardGeneration:
                     )
                 except GenerationError as exc:
                     outcomes[number] = exc
+                with self.lock:
+                    self.jobs[job_id].videos_done += 1
 
             filming = [
                 threading.Thread(target=film, args=(number, seed), daemon=True)
@@ -444,6 +500,7 @@ class HazardGeneration:
             if not videos:
                 raise quota or (failures[0] if failures else GenerationError("video"))
             # The quality gate (#225) keeps the best candidate, trimmed and on white.
+            self._step(job_id, "choosing")
             checked = run_step(
                 lambda: gate(videos, picture, job.hazard, same), "video_gate", self.timeout
             )
@@ -460,6 +517,7 @@ class HazardGeneration:
                 return
             note: str | None = None
             try:
+                self._step(job_id, "animating")
                 frames = run_step(lambda: generator.animate(video), "animate", self.timeout)
                 if len(frames) < 2:
                     raise GenerationError("animate")
@@ -469,6 +527,7 @@ class HazardGeneration:
                 except (ValueError, StopIteration) as exc:
                     raise GenerationError("animate") from exc
                 scores = check(splats, read_frames(video))
+                self._step(job_id, "placing")
                 if align is not None:
                     lined_up = align
                     splats, placement = run_step(lambda: lined_up(splats), "animate", self.timeout)
@@ -517,10 +576,16 @@ class HazardGeneration:
                     return
                 current.state = "ready"
                 current.asset = asset
+                self._ended(current)
         except GenerationError as exc:
             self._fail(job_id, exc.message)
         except OSError:
             self._fail(job_id, "The hazard couldn't be saved on the server.")
+
+    def _ended(self, job: HazardJob) -> None:
+        """A job that has just ended keeps its time taken and is on no step."""
+        job.seconds = round(time.monotonic() - job.asked_at, 1)
+        job.step = None
 
     def _fail(self, job_id: str, message: str) -> None:
         """End a job that is still going as failed; a cancelled or finished one stays so."""
@@ -529,3 +594,4 @@ class HazardGeneration:
             if current.state in GOING:
                 current.state = "failed"
                 current.error = message
+                self._ended(current)
