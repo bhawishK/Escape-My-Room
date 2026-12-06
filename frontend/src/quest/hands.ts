@@ -4,7 +4,7 @@
  */
 import { rayForward } from '../grab';
 import type { Position, Rotation } from '../protocol';
-import { handPose, pinchPoint, type HandJoints, type HandPose } from './gestures';
+import { backOfHand, handPose, pinchPoint, type HandJoints, type HandPose } from './gestures';
 
 export interface Pose { position: Position; orientation: Rotation }
 export interface Ray { origin: Position; direction: Position }
@@ -30,6 +30,8 @@ export interface InputSample {
   fingerRay: Ray | null;
   /** A hand's wrist, to tell a fist held up from a hand at rest (#177). */
   wrist: Position | null;
+  /** Which way the back of a hand faces, a unit vector, for checking it like a watch (#337). */
+  back: Position | null;
   /** Every joint of a hand seen this frame, for touching the floor (#218); none for a controller. */
   joints: Position[];
 }
@@ -86,7 +88,7 @@ export function readFrame(frame: XRFrame, reference: XRReferenceSpace, pinching:
       grip: grip && !grip.emulatedPosition ? poseOf(grip.transform) : null,
       ray: rayOf(frame, source.targetRaySpace, reference),
       pinchAt: null,
-      pose: 'none', fingerRay: null, wrist: null, joints: [],
+      pose: 'none', fingerRay: null, wrist: null, back: null, joints: [],
     };
     if (source.hand) {
       const joints: HandJoints = {};
@@ -98,6 +100,7 @@ export function readFrame(frame: XRFrame, reference: XRReferenceSpace, pinching:
       sample.joints = Object.values(joints).filter((joint): joint is Position => joint !== undefined);
       sample.pose = handPose(joints);
       sample.wrist = joints.wrist ?? null;
+      sample.back = backOfHand(joints, source.handedness);
       sample.pinchAt = pinchPoint(joints);
       sample.holding = pinching.has(source);
       if (sample.pose === 'point') sample.fingerRay = fingerRay(joints);

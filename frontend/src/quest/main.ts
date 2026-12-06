@@ -28,7 +28,7 @@ import {
   drillLine, drillObjects, drillPlaying, fireStep, progressFraction, ticked, type DrillProgress, type DrillState,
 } from './drill';
 import { OFFER_GRACE_MS, exitAlongRay, exitName, guidingLine } from './exits';
-import { Dwell, unmuteHint } from './gestures';
+import { Dwell, unmuteHint, watchFacing } from './gestures';
 import { readFrame, type FrameSample, type InputSample, type Pose, type Ray } from './hands';
 import { Hud } from './hud';
 import { PieceResize, TAP_MS, isTap, sizeLabel } from './piece-resize';
@@ -36,7 +36,7 @@ import { CUE_TEXT, modeBanner, pinchCue } from './pinch-cue';
 import { READY_FIRES, isReadyFire, pointChoice, pointMenu, type PointAction, type PointMenu } from './point-menu';
 import { QuestRoom, type DrawnRay } from './room-view';
 import { ThrowVelocity } from './throw';
-import { PalmToggle, wristChoice, wristMenu, type WristMenu, type WristTab } from './wrist-menu';
+import { WatchToggle, wristChoice, wristMenu, type WristMenu, type WristTab } from './wrist-menu';
 
 /** How often presence, a held object's grip and the report are sent or shown, in milliseconds. */
 const PRESENCE_MS = 50;
@@ -143,10 +143,10 @@ interface Aim { movable: string | null; object: string | null }
 const fingerAim = new WeakMap<XRInputSource, Aim & { seen: number }>();
 const pressAim = new WeakMap<XRInputSource, Aim>();
 /**
- * The wrist menu above the left hand (#204): open on an open palm, its tab (Drill first, #277),
- * and the input holding Hold to speak.
+ * The wrist menu above the left hand (#204): open on checking the left wrist like a watch (#337),
+ * its tab (Drill first, #277), and the input holding Hold to speak.
  */
-const palm = new PalmToggle();
+const watch = new WatchToggle();
 let wristTab: WristTab = 'drill';
 let speaking: XRInputSource | null = null;
 /** A piece in resize mode (#202), and when its scale was last sent. */
@@ -1236,10 +1236,11 @@ function frame(xrFrame: XRFrame, time: number): void {
   if (head) calibrationNow = withFloor(alignmentFromPose(head.position, head.orientation, onFloor), floorNow());
   const alignment = aligned();
 
-  // The wrist menu opens on an open left palm and closes on a fist (#204); with a controller, it
-  // is always there.
+  // The wrist menu opens on checking the left wrist like a watch, its back turned toward the eyes
+  // (#337); with a controller, it is always there.
   const leftHand = sample.inputs.find(input => input.source.handedness === 'left');
-  const wristOpen = palm.update(leftHand?.kind === 'hand' ? leftHand.pose : null, time) || leftHand?.kind === 'controller';
+  const facing = leftHand?.kind === 'hand' ? watchFacing(leftHand.wrist, leftHand.back, head?.position ?? null) : null;
+  const wristOpen = watch.update(facing, time) || leftHand?.kind === 'controller';
 
   // Muting is the wrist menu's Mute button, or B or Y on a controller: no fist (#273).
 

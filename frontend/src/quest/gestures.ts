@@ -68,6 +68,44 @@ export function raised(wrist: Position | undefined, head: Position | null): bool
   return Boolean(wrist && head && wrist.y >= head.y - RAISED_BELOW_HEAD_METRES);
 }
 
+/**
+ * Which way the back of a hand faces (#337), as a unit vector, from its wrist and the knuckles of
+ * its index and little fingers; null when any of them was not seen. A left hand's index is on its
+ * thumb's side, the right as a right hand's is, so the two hands' sums turn opposite ways.
+ */
+export function backOfHand(joints: HandJoints, handedness: XRHandedness): Position | null {
+  const wrist = joints.wrist;
+  const index = joints['index-finger-phalanx-proximal'];
+  const pinky = joints['pinky-finger-phalanx-proximal'];
+  if (!wrist || !index || !pinky) return null;
+  const a = { x: index.x - wrist.x, y: index.y - wrist.y, z: index.z - wrist.z };
+  const b = { x: pinky.x - wrist.x, y: pinky.y - wrist.y, z: pinky.z - wrist.z };
+  const sign = handedness === 'right' ? -1 : 1;
+  const back = {
+    x: sign * (a.y * b.z - a.z * b.y),
+    y: sign * (a.z * b.x - a.x * b.z),
+    z: sign * (a.x * b.y - a.y * b.x),
+  };
+  const length = Math.hypot(back.x, back.y, back.z);
+  return length > 1e-9 ? { x: back.x / length, y: back.y / length, z: back.z / length } : null;
+}
+
+/** A wrist checked like a watch is within this reach of the eyes, in metres. */
+export const WATCH_REACH_METRES = 0.75;
+
+/**
+ * How squarely the back of a wrist faces the eyes (#337), as checking a watch: 1 straight at
+ * them, 0 side on, -1 away. A wrist not raised in front, within reach, counts as away (-1);
+ * null when the wrist, its back or the head was not seen.
+ */
+export function watchFacing(wrist: Position | null, back: Position | null, head: Position | null): number | null {
+  if (!wrist || !back || !head) return null;
+  const toEyes = { x: head.x - wrist.x, y: head.y - wrist.y, z: head.z - wrist.z };
+  const reach = Math.hypot(toEyes.x, toEyes.y, toEyes.z);
+  if (!raised(wrist, head) || reach > WATCH_REACH_METRES || reach < 1e-9) return -1;
+  return (back.x * toEyes.x + back.y * toEyes.y + back.z * toEyes.z) / reach;
+}
+
 /** A fist mutes once held this long, and again only this long after it last did, in milliseconds. */
 export const FIST_HOLD_MS = 800;
 export const FIST_COOLDOWN_MS = 1500;

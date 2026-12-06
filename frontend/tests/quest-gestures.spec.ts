@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
 import {
   Dwell, FIST_COOLDOWN_MS, FIST_HOLD_MS, GestureGate, HeadNods, RAISED_BELOW_HEAD_METRES,
-  fistHeldUp, handPose, raised, unmuteHint, type FistHand, type HandJoints,
+  backOfHand, fistHeldUp, handPose, raised, unmuteHint, watchFacing, type FistHand, type HandJoints,
 } from '../src/quest/gestures';
+import type { Position } from '../src/protocol';
 import { voiceNote, type VoiceStatus } from '../src/voice';
 
 // Hand and head gestures on the headset page (#156), from WebXR joint positions in metres.
@@ -281,4 +282,50 @@ test('the line in the headset names the fist with hands, and B or Y with control
   expect(voiceNote(muted, 'the phone', unmuteHint('controllers'))).toBe('You are muted · press B or Y to unmute');
   // Before any hand or controller is seen, hands are assumed: the page is moving to them.
   expect(unmuteHint('none')).toBe("pinch Unmute on the wrist menu's Drill tab");
+});
+
+// #337: the wrist menu opens on checking the left wrist like a watch: its back turned toward the eyes.
+
+/** `joints` turned by `turn` (a function of a point) and moved to `at`. */
+function placed(joints: HandJoints, turn: (point: Position) => Position, at: Position): HandJoints {
+  return Object.fromEntries(Object.entries(joints).map(([name, point]) => {
+    const turned = turn(point!);
+    return [name, { x: turned.x + at.x, y: turned.y + at.y, z: turned.z + at.z }];
+  })) as HandJoints;
+}
+
+/** The test's right hand mirrored into a left hand, palm down, fingers forward. */
+const leftHand = (): HandJoints => placed(hand(FINGERS), point => ({ x: -point.x, y: point.y, z: point.z }), { x: 0, y: 0, z: 0 });
+
+test('the back of a hand points up when it is palm down, for either hand (#337)', () => {
+  const left = backOfHand(leftHand(), 'left')!;
+  expect(left.y).toBeCloseTo(1, 5);
+  const right = backOfHand(hand(FINGERS), 'right')!;
+  expect(right.y).toBeCloseTo(1, 5);
+  // Palm up, the back points down.
+  const palmUp = placed(leftHand(), point => ({ x: -point.x, y: -point.y, z: point.z }), { x: 0, y: 0, z: 0 });
+  expect(backOfHand(palmUp, 'left')!.y).toBeCloseTo(-1, 5);
+  expect(backOfHand({ wrist: { x: 0, y: 0, z: 0 } }, 'left')).toBeNull();
+});
+
+
+test('a left wrist raised in front with its back toward the eyes is checking the watch (#337)', () => {
+  // The forearm across the body, the hand turned so its back faces the eyes: palm down, then
+  // tipped back toward the face (+z) about the x axis.
+  const tipped = (point: Position) => ({ x: point.x, y: -point.z, z: point.y });
+  const checking = placed(leftHand(), tipped, { x: 0, y: 1.3, z: -0.35 });
+  const back = backOfHand(checking, 'left')!;
+  expect(back.z).toBeCloseTo(1, 5);
+  expect(watchFacing(checking.wrist!, back, HEAD)!).toBeGreaterThan(0.7);
+  // The same hand turned palm toward the eyes is not.
+  const palmToEyes = placed(leftHand(), point => ({ x: point.x, y: point.z, z: -point.y }), { x: 0, y: 1.3, z: -0.35 });
+  expect(watchFacing(palmToEyes.wrist!, backOfHand(palmToEyes, 'left')!, HEAD)!).toBeLessThan(0);
+});
+
+test('a hand at the side or far away is not checking the watch, and an unseen one is not known (#337)', () => {
+  const back = { x: 0, y: 0, z: 1 };
+  expect(watchFacing({ x: 0, y: 0.9, z: -0.3 }, back, HEAD)).toBe(-1);
+  expect(watchFacing({ x: 0, y: 1.4, z: -1.2 }, back, HEAD)).toBe(-1);
+  expect(watchFacing({ x: 0, y: 1.3, z: -0.35 }, null, HEAD)).toBeNull();
+  expect(watchFacing({ x: 0, y: 1.3, z: -0.35 }, back, null)).toBeNull();
 });

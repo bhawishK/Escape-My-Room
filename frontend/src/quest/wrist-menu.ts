@@ -6,11 +6,10 @@
  *   while the phone user is guided; and Mute.
  * - Room: the furniture catalogue, Hold to speak and Make it (a new piece), and Floor.
  *
- * Exit VR sits small in the top corner on both. An open left palm shows the menu and a fist hides
- * it. Positions are in the `local` space, laid out across the person's view as the head faces.
+ * Exit VR sits small in the top corner on both. Checking the left wrist like a watch shows the menu
+ * (#337). Positions are in the `local` space, laid out across the person's view as the head faces.
  */
 import type { Position } from '../protocol';
-import type { HandPose } from './gestures';
 
 export const WRIST_TABS = ['drill', 'room'] as const;
 export type WristTab = typeof WRIST_TABS[number];
@@ -133,39 +132,48 @@ export function wristChoice(menu: WristMenu, point: Position): WristChoice {
   return best;
 }
 
-/** An open palm or a fist held this long opens or closes the menu, so a hand passing through does nothing. */
-export const PALM_HOLD_MS = 150;
+/** The back of the left wrist turned at least this squarely toward the eyes (about 53°) opens the menu (#337). */
+export const OPEN_FACING = 0.6;
+/** Once open, it stays open while the wrist is turned at least this much toward the eyes (about 70°). */
+export const KEEP_FACING = 0.35;
+/** The wrist is held toward the eyes this long to open the menu, so a wrist turning past does nothing. */
+export const WATCH_HOLD_MS = 200;
+/** The wrist turned away, or the hand out of sight, this long closes it; for less, it stays. */
+export const WATCH_LET_GO_MS = 400;
 
 /**
- * Whether the wrist menu is open: an open left palm held a moment opens it, a fist held a moment
- * closes it, and a hand out of sight closes it. Anything between keeps it as it is, so a hand
- * relaxing a little doesn't close it.
+ * Whether the wrist menu is open (#337): opened by checking the left wrist like a watch, its back
+ * turned toward the eyes and held a moment; kept open while the wrist stays roughly turned toward
+ * them, as when the other hand pinches its buttons; closed once it has been turned away or out of
+ * sight for a moment.
  */
-export class PalmToggle {
+export class WatchToggle {
   open = false;
-  /** While the fist that closed the menu is still held: that fist doesn't also mute (#175). */
-  closingFist = false;
-  private pose: HandPose | null = null;
-  private since = 0;
+  private facingSince: number | null = null;
+  private awaySince: number | null = null;
 
-  /** The hand's pose this frame, null when it isn't seen; whether the menu is open. */
-  update(pose: HandPose | null, now: number): boolean {
-    if (pose === null) {
-      this.open = false;
-      this.closingFist = false;
-      this.pose = null;
-      return false;
+  /** How squarely the wrist faces the eyes this frame (`watchFacing`), null when unseen; whether the menu is open. */
+  update(facing: number | null, now: number): boolean {
+    if (!this.open) {
+      if (facing !== null && facing >= OPEN_FACING) {
+        this.facingSince ??= now;
+        if (now - this.facingSince >= WATCH_HOLD_MS) {
+          this.open = true;
+          this.awaySince = null;
+        }
+      } else {
+        this.facingSince = null;
+      }
+      return this.open;
     }
-    if (pose !== this.pose) {
-      this.pose = pose;
-      this.since = now;
-    }
-    if (pose !== 'fist') this.closingFist = false;
-    const held = now - this.since >= PALM_HOLD_MS;
-    if (held && pose === 'open-palm') this.open = true;
-    if (held && pose === 'fist' && this.open) {
-      this.open = false;
-      this.closingFist = true;
+    if (facing !== null && facing >= KEEP_FACING) {
+      this.awaySince = null;
+    } else {
+      this.awaySince ??= now;
+      if (now - this.awaySince >= WATCH_LET_GO_MS) {
+        this.open = false;
+        this.facingSince = null;
+      }
     }
     return this.open;
   }
