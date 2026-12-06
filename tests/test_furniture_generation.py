@@ -202,3 +202,66 @@ def test_one_bad_piece_never_stops_the_next_one(start_service, tmp_path):
         assert wait_for(url, first, {"failed", "ready"})["state"] == "failed"
         # The runner carried on: the next job was made too, and failed the same way.
         assert wait_for(url, second, {"failed", "ready"})["state"] == "failed"
+
+
+def test_a_piece_being_made_says_which_step_it_is_on_and_how_long_it_has_taken(tmp_path):
+    """#338: the headset's Room tab shows a piece's progress live, as the Drill tab does a fire's
+    (#335): its step of all the steps, the seconds taken, and how many pieces wait ahead of it."""
+    import threading
+
+    from backend.furniture import Catalogue
+    from backend.furniture_generation import FixtureGenerator, FurnitureGeneration
+
+    shaping = threading.Event()
+    release = threading.Event()
+
+    class Slow(FixtureGenerator):
+        def model(self, picture: bytes) -> bytes:
+            shaping.set()
+            release.wait(5)
+            return super().model(picture)
+
+    pieces = FurnitureGeneration(tmp_path / "made", Catalogue(tmp_path / "none"), Slow(0.0))
+    first = pieces.start("a wooden chair")
+    second = pieces.start("a small table")
+    assert (first.steps, first.step) == (2, None)
+    assert shaping.wait(5)
+    going = pieces.get(first.id)
+    assert going is not None
+    assert (going.state, going.step, going.step_number, going.steps) == (
+        "image_ready",
+        "shaping",
+        2,
+        2,
+    )
+    assert going.seconds >= going.step_seconds >= 0
+    waiting = pieces.get(second.id)
+    assert waiting is not None
+    assert (waiting.state, waiting.step, waiting.ahead) == ("queued", None, 1)
+    release.set()
+    for _ in range(200):
+        finished = pieces.get(first.id)
+        assert finished is not None
+        if finished.state in ("ready", "failed"):
+            break
+        threading.Event().wait(0.05)
+    assert finished.state == "ready", finished.error
+    assert finished.step is None and finished.ahead == 0
+
+
+def test_a_piece_from_a_photo_has_one_step(tmp_path):
+    """#338: a photo is already the picture, so making its piece is the one step, shaping it."""
+    import io
+
+    from PIL import Image
+
+    from backend.furniture import Catalogue
+    from backend.furniture_generation import FixtureGenerator, FurnitureGeneration
+
+    photo = io.BytesIO()
+    Image.new("RGB", (64, 64), "white").save(photo, format="PNG")
+    pieces = FurnitureGeneration(
+        tmp_path / "made", Catalogue(tmp_path / "none"), FixtureGenerator(0.0)
+    )
+    made = pieces.start_photo(photo.getvalue(), "a chair")
+    assert made.steps == 1

@@ -49,7 +49,8 @@ test('a described piece shows its picture while it is made, then is chosen to pl
   // The fixture generator draws first, then models: the picture shows on the page and as the card.
   await expect(page.getByTestId('furniture-preview')).toBeVisible();
   await expect(scene).toHaveAttribute('data-card', 'shown');
-  await expect(page.getByTestId('furniture-status')).toContainText('Here is the picture');
+  await expect(page.getByTestId('furniture-status')).toHaveText(/^A green sofa, 2 m long · 2\/2 making it 3D · \d+:\d\d$/);
+  await expect(page.getByTestId('furniture-progress')).toBeVisible();
 
   // The fixture's 4 m box, 2 m long as asked.
   const made = page.getByRole('button', { name: 'A green sofa, 2 m long · 2 × 0.5 × 1 m' });

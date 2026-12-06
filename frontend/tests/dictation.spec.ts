@@ -58,7 +58,7 @@ test('holding to talk fills in the description, which can be edited and then mad
   // Edited before it is made.
   await page.getByLabel('Make a new piece').fill('a tall oak bookshelf, 2 m tall');
   await page.getByRole('button', { name: 'Make it' }).click();
-  await expect(page.getByTestId('furniture-status')).toContainText(/Making a picture|Here is the picture/);
+  await expect(page.getByTestId('furniture-status')).toContainText(/drawing it|making it 3D/);
 });
 
 test('a browser without speech recognition says so, and typing still works', async ({ page }) => {
