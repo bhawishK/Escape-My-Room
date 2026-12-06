@@ -24,7 +24,7 @@ import {
 } from './dollhouse';
 import { FloorTouch, refloored, saveFloor, savedFloor, withFloor } from './floor-touch';
 import { Dictation } from './dictation';
-import { drillLine, drillObjects, drillPlaying, fireStep, type DrillState } from './drill';
+import { drillLine, drillObjects, drillPlaying, fireMarks, fireStep, type DrillState } from './drill';
 import { pieceLine, progressFraction, ticked, type JobProgress } from './progress';
 import { OFFER_GRACE_MS, exitAlongRay, exitName, guidingLine } from './exits';
 import { Dwell, unmuteHint, watchFacing } from './gestures';
@@ -472,6 +472,12 @@ async function showLibrary(): Promise<void> {
   }
   const names = drillObjects(entities()).filter(object => readyFires.has(object.id)).map(object => object.label);
   drillLibrary.textContent = names.length ? 'Fires ready: ' + names.join(', ') : 'No fires made in this room yet';
+  showFireMarks();
+}
+
+/** Flames over the room objects with a fire already made (#339), none while a fire plays. */
+function showFireMarks(): void {
+  room?.showFireMarks(fireMarks(readyFires, entities(), state?.room.hazards ?? []));
 }
 
 drillInAdvance.addEventListener('click', () => {
@@ -534,6 +540,7 @@ function showDrill(next: SessionState): void {
   // The same line as in VR, where buttons are pinched; on the page they are pressed.
   drillStatus.textContent = drillLine(drill, next.room.entities, next.room.hazards ?? [], null, drillProgress())
     .replace('pinch ', 'press ');
+  showFireMarks();
   const fraction = drill?.state === 'preparing' ? progressFraction(drillProgress()) : null;
   drillProgressBar.hidden = fraction === null;
   drillProgressBar.value = fraction ?? 0;
