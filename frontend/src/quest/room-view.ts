@@ -147,6 +147,8 @@ export class QuestRoom {
   private splat: SplatMesh | null = null;
   private sparkReady: Promise<typeof import('@sparkjsdev/spark')> | null = null;
   private entityRoots = new Map<string, THREE.Object3D>();
+  /** A flame over each room object with a fire already made (#339), by the object's id. */
+  private readonly fireMarks = new Map<string, THREE.Sprite>();
   private loadedVersion: number | null = null;
   private loadingVersion: number | null = null;
   private loadToken = 0;
@@ -534,7 +536,7 @@ export class QuestRoom {
   pieceTop(id: string): Position | null {
     const root = this.entityRoots.get(id);
     if (!root) return null;
-    const box = new THREE.Box3().setFromObject(root);
+    const box = this.unmarked(root, () => new THREE.Box3().setFromObject(root));
     if (box.isEmpty()) return null;
     const centre = box.getCenter(new THREE.Vector3());
     return { x: centre.x, y: box.max.y, z: centre.z };
@@ -673,12 +675,54 @@ export class QuestRoom {
     this.outline(this.control, id);
   }
 
+  /**
+   * A small flame over each of `ids`, the room objects with a fire already made (#339); the rest
+   * lose theirs. Each is a child of its object, just above its top, so it moves with it and
+   * shrinks with the dollhouse. An object not drawn yet gets its flame on a later call.
+   */
+  showFireMarks(ids: readonly string[]): void {
+    const wanted = new Set(ids);
+    for (const [id, mark] of this.fireMarks) {
+      if (wanted.has(id) && this.entityRoots.get(id) === mark.parent) continue;
+      mark.removeFromParent();
+      this.fireMarks.delete(id);
+    }
+    for (const id of wanted) {
+      const root = this.entityRoots.get(id);
+      if (!root || this.fireMarks.has(id)) continue;
+      const box = new THREE.Box3().setFromObject(root);
+      if (box.isEmpty()) continue;
+      const top = new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2);
+      root.updateWorldMatrix(true, false);
+      const local = root.worldToLocal(top);
+      const mark = flameSprite();
+      mark.name = `fire-mark:${id}`;
+      const scale = root.scale.y || 1;
+      mark.position.set(local.x, local.y + (FIRE_MARK_ABOVE + FIRE_MARK_METRES / 2) / scale, local.z);
+      mark.scale.setScalar(FIRE_MARK_METRES / scale);
+      root.add(mark);
+      this.fireMarks.set(id, mark);
+    }
+    this.container.dataset.fireMarks = [...this.fireMarks.keys()].sort().join(',');
+  }
+
   /** Puts `box` around an object, or hides it; whether the object is here to outline. */
   private outline(box: THREE.BoxHelper, id: string | null): boolean {
     const root = id ? this.entityRoots.get(id) : undefined;
-    if (root) box.setFromObject(root);
+    if (root) this.unmarked(root, () => box.setFromObject(root));
     box.visible = root !== undefined;
     return box.visible;
+  }
+
+  /** `measure`'s answer with the object's flame mark (#339) taken off meanwhile, so it measures the object alone. */
+  private unmarked<T>(root: THREE.Object3D, measure: () => T): T {
+    const marks = root.children.filter(child => child.name.startsWith('fire-mark:'));
+    for (const mark of marks) root.remove(mark);
+    try {
+      return measure();
+    } finally {
+      if (marks.length) root.add(...marks);
+    }
   }
 
   /** Draws a held object where the headset's grip puts it, ahead of Python's answer; null stops. */
@@ -985,6 +1029,39 @@ function textSprite(text: string): THREE.Sprite {
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false }));
   sprite.renderOrder = 10;
   drawText(sprite, text);
+  return sprite;
+}
+
+/** A flame mark's height, and its gap above its object's top, in metres at life size (#339). */
+const FIRE_MARK_METRES = 0.14;
+const FIRE_MARK_ABOVE = 0.06;
+
+/** A small flame, orange into yellow, drawn on its own canvas (#339). */
+function flameSprite(): THREE.Sprite {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const context = canvas.getContext('2d');
+  if (context) {
+    const flame = (scale: number, colours: [string, string]) => {
+      const gradient = context.createLinearGradient(0, 120, 0, 120 - 112 * scale);
+      gradient.addColorStop(0, colours[0]);
+      gradient.addColorStop(1, colours[1]);
+      context.fillStyle = gradient;
+      context.beginPath();
+      // A teardrop: round at the foot, pointed at the top, its tip leaning a little.
+      context.moveTo(64 + 6 * scale, 120 - 112 * scale);
+      context.bezierCurveTo(64 + 52 * scale, 120 - 64 * scale, 64 + 44 * scale, 120, 64, 120);
+      context.bezierCurveTo(64 - 44 * scale, 120, 64 - 50 * scale, 120 - 58 * scale, 64 + 6 * scale, 120 - 112 * scale);
+      context.fill();
+    };
+    flame(1, ['#e8452f', '#f5a623']);
+    flame(0.55, ['#f5a623', '#fff3b0']);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false }));
+  sprite.renderOrder = 9;
   return sprite;
 }
 

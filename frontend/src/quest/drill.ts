@@ -63,6 +63,15 @@ export function drillLine(
   return playing ? `${plan} · running, Stop to end` : `${plan} · ready, pinch Start`;
 }
 
+/**
+ * The room objects that get a flame mark in VR (#339): those with a fire already made, so setting
+ * them on fire starts at once; none while a fire plays, so the marks never show over a drill.
+ */
+export function fireMarks(ready: ReadonlySet<string>, entities: readonly RoomEntity[], hazards: readonly SessionHazard[]): string[] {
+  if (hazards.some(hazard => hazard.playing)) return [];
+  return drillObjects(entities).filter(entity => ready.has(entity.id)).map(entity => entity.id);
+}
+
 /** Whether the drill's fire is playing now. */
 export function drillPlaying(drill: DrillState | null, hazards: readonly SessionHazard[]): boolean {
   return !!drill?.hazard_id && (hazards.find(hazard => hazard.id === drill.hazard_id)?.playing ?? false);

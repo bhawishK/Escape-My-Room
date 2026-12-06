@@ -215,6 +215,8 @@ test('the Drill card lists the room\'s fires already made, and says when the ser
   keepHazard('splat-room');
   await headset(page);
   await expect(page.getByTestId('drill-library')).toHaveText('Fires ready: Box', { timeout: 10_000 });
+  // In VR, a flame over the box says so too (#339).
+  await expect(page.getByTestId('quest-scene')).toHaveAttribute('data-fire-marks', 'box', { timeout: 30_000 });
   await page.getByRole('button', { name: 'Make fires in advance', exact: true }).click();
   await expect(page.getByTestId('drill-library')).toHaveText("This server can't make fires.");
 });

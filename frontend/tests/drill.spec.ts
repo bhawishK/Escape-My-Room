@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { SessionHazard } from '../src/hazard-playback';
 import type { RoomEntity } from '../src/protocol';
-import { drillLine, drillObjects, drillPlaying, fireStep, progressFraction, ticked, type DrillProgress, type DrillState } from '../src/quest/drill';
+import { drillLine, drillObjects, drillPlaying, fireMarks, fireStep, progressFraction, ticked, type DrillProgress, type DrillState } from '../src/quest/drill';
 
 // The headset's drill (#234): which objects the Drill menu offers, and what it says.
 
@@ -105,4 +105,13 @@ test('the progress bar fills by steps, and by videos within the filming step (#3
   expect(progressFraction(making({ step: 'cutting', step_number: 1 }))).toBe(0);
   expect(progressFraction(making({}))).toBeCloseTo(2.5 / 5);
   expect(progressFraction(making({ step: 'placing', step_number: 5 }))).toBeCloseTo(4 / 5);
+});
+
+test('each room object with a fire already made gets a mark, but none while a fire plays (#339)', () => {
+  const ready = new Set(['layout_desk_1', 'layout_bed_2', 'floor', 'gone_chair']);
+  // Room objects only, in the room's order: not the floor, nor an object no longer in the room.
+  expect(fireMarks(ready, ROOM, [])).toEqual(['layout_bed_2', 'layout_desk_1']);
+  expect(fireMarks(new Set(), ROOM, [])).toEqual([]);
+  expect(fireMarks(ready, ROOM, [HAZARD])).toEqual(['layout_bed_2', 'layout_desk_1']);
+  expect(fireMarks(ready, ROOM, [{ ...HAZARD, playing: true }])).toEqual([]);
 });
