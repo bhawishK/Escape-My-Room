@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { BUTTON_WIDTH, PALM_HOLD_MS, PalmToggle, wristChoice, wristMenu } from '../src/quest/wrist-menu';
+import {
+  BUTTON_WIDTH, OPEN_FACING, WATCH_HOLD_MS, WATCH_LET_GO_MS, WatchToggle, wristChoice, wristMenu,
+} from '../src/quest/wrist-menu';
 import type { Position } from '../src/protocol';
 
-// #204, redesigned in #277: two tabs, Drill and Room, with bigger buttons, shown on an open left palm.
+// #204, redesigned in #277: two tabs, Drill and Room, with bigger buttons; shown on checking the left wrist like a watch (#337).
 
 function close(actual: Position | undefined, expected: Position): void {
   expect(actual).toBeDefined();
@@ -62,27 +64,41 @@ test('a pinch anywhere on a button presses it, and off every button presses noth
   expect(wristChoice(room, { x: 0.3, y: 1.2, z: -0.4 })).toBeNull();
 });
 
-test('an open palm held a moment opens the menu, and a fist held a moment closes it', () => {
-  const palm = new PalmToggle();
-  expect(palm.update('open-palm', 0)).toBe(false);
-  expect(palm.update('open-palm', PALM_HOLD_MS)).toBe(true);
-  // Relaxing the hand a little keeps it open; a fist only passing by does too.
-  expect(palm.update('none', 300)).toBe(true);
-  expect(palm.update('fist', 400)).toBe(true);
-  expect(palm.update('fist', 400 + PALM_HOLD_MS)).toBe(false);
-  expect(palm.closingFist).toBe(true);
-  expect(palm.update('none', 700)).toBe(false);
-  expect(palm.closingFist).toBe(false);
+test('checking the wrist like a watch, held a moment, opens the menu (#337)', () => {
+  const watch = new WatchToggle();
+  expect(watch.update(0.9, 0)).toBe(false);
+  expect(watch.update(0.9, WATCH_HOLD_MS - 1)).toBe(false);
+  expect(watch.update(0.9, WATCH_HOLD_MS)).toBe(true);
+  // A wrist only turning past it opens nothing.
+  const passing = new WatchToggle();
+  passing.update(0.9, 0);
+  passing.update(0.1, 100);
+  expect(passing.update(0.9, 150)).toBe(false);
+  expect(OPEN_FACING).toBeGreaterThan(0.5);
 });
 
-test('a fist with the menu already closed is free to mute, and a hand out of sight closes it', () => {
-  const palm = new PalmToggle();
-  palm.update('fist', 0);
-  palm.update('fist', 500);
-  expect(palm.closingFist).toBe(false);
-  palm.update('open-palm', 600);
-  expect(palm.update('open-palm', 800)).toBe(true);
-  expect(palm.update(null, 900)).toBe(false);
+test('the menu stays open while the wrist stays roughly turned toward you, and closes once it is turned away a moment (#337)', () => {
+  const watch = new WatchToggle();
+  watch.update(0.9, 0);
+  watch.update(0.9, WATCH_HOLD_MS);
+  // Relaxing the wrist a little, as when the other hand pinches a button, keeps it open.
+  expect(watch.update(0.45, 400)).toBe(true);
+  // Turned away, but only for a moment: still open.
+  expect(watch.update(-0.5, 500)).toBe(true);
+  expect(watch.update(0.45, 500 + WATCH_LET_GO_MS - 1)).toBe(true);
+  // Turned away for longer: it closes.
+  expect(watch.update(-0.5, 1000)).toBe(true);
+  expect(watch.update(-0.5, 1000 + WATCH_LET_GO_MS)).toBe(false);
+});
+
+test('a hand out of sight a moment, as when the other hand passes in front, keeps the menu; gone for longer closes it (#337)', () => {
+  const watch = new WatchToggle();
+  watch.update(0.9, 0);
+  watch.update(0.9, WATCH_HOLD_MS);
+  expect(watch.update(null, 300)).toBe(true);
+  expect(watch.update(0.9, 400)).toBe(true);
+  expect(watch.update(null, 500)).toBe(true);
+  expect(watch.update(null, 500 + WATCH_LET_GO_MS)).toBe(false);
 });
 
 test('a pinch anywhere in a catalogue piece\'s square takes it, off its centre and its depth too (#277)', () => {
