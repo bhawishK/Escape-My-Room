@@ -10,6 +10,7 @@ import math
 import threading
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field
 
@@ -17,10 +18,16 @@ from backend.prepared_room import EntitySize, Rotation, SceneEntity, floor_bound
 from backend.protocol import Position, WireModel
 
 FURNITURE_DIR = Path(__file__).resolve().parents[1] / "assets" / "furniture"
+# The safety library (#345): equipment for drills, one GLB per item.
+SAFETY_DIR = Path(__file__).resolve().parents[1] / "assets" / "safety"
 # Where the models are served; the glTF names its .bin beside it.
 MODELS_URL = "/api/furniture"
-# The files that may be served from the furniture folder.
+SAFETY_URL = "/api/safety"
+# The files that may be served from the furniture and safety folders.
 MODEL_SUFFIXES = {".gltf", ".bin"}
+SAFETY_SUFFIXES = {".glb"}
+
+type CatalogueRole = Literal["furniture", "safety"]
 
 
 class CatalogueItem(WireModel):
@@ -34,14 +41,17 @@ class CatalogueItem(WireModel):
     generated: bool = False
     # A new object's body under its fire (#233) is placed, but not offered in the catalogue.
     listed: bool = True
+    # Furniture, or safety equipment for drills (#345), which is offered apart from it.
+    role: CatalogueRole = "furniture"
 
 
 class Catalogue:
     """The built-in pieces. One that can't be read is empty and says why, and the room works on
     without furniture."""
 
-    def __init__(self, directory: Path = FURNITURE_DIR) -> None:
+    def __init__(self, directory: Path = FURNITURE_DIR, safety: Path = SAFETY_DIR) -> None:
         self.directory = directory
+        self.safety = safety
         self.items: dict[str, CatalogueItem] = {}
         self.error: str | None = None
         # Generated pieces (#186) are added from a worker thread while requests list them.
@@ -55,6 +65,17 @@ class Catalogue:
             }
         except (OSError, ValueError, KeyError, TypeError) as exc:
             self.error = f"The furniture catalogue could not be read: {exc}"
+        # Without the safety library, the furniture is still offered.
+        try:
+            data = json.loads((safety / "catalogue.json").read_text(encoding="utf-8"))
+            for item in data["items"]:
+                entry = {k: v for k, v in item.items() if k != "asset"}
+                model_url = f"{SAFETY_URL}/{item['asset']}"
+                self.items[item["id"]] = CatalogueItem.model_validate(
+                    entry | {"model_url": model_url}
+                )
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
 
     def add(self, item: CatalogueItem) -> None:
         with self.lock:
@@ -64,14 +85,21 @@ class Catalogue:
         with self.lock:
             return self.items.get(item_id)
 
-    def listed(self) -> list[CatalogueItem]:
+    def listed(self, role: CatalogueRole = "furniture") -> list[CatalogueItem]:
         with self.lock:
-            return [item for item in self.items.values() if item.listed]
+            return [item for item in self.items.values() if item.listed and item.role == role]
 
     def file(self, name: str) -> Path | None:
         """A model file to serve, or None for anything else."""
         path = (self.directory / name).resolve()
         if path.parent != self.directory.resolve() or path.suffix not in MODEL_SUFFIXES:
+            return None
+        return path if path.is_file() else None
+
+    def safety_file(self, name: str) -> Path | None:
+        """A safety item's model to serve, or None for anything else."""
+        path = (self.safety / name).resolve()
+        if path.parent != self.safety.resolve() or path.suffix not in SAFETY_SUFFIXES:
             return None
         return path if path.is_file() else None
 

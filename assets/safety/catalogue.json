@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "id": "fire_extinguisher",
+      "name": "Fire extinguisher",
+      "node": "piece",
+      "size": {
+        "width": 0.2643,
+        "height": 0.5,
+        "depth": 0.1576
+      },
+      "asset": "fire_extinguisher.glb",
+      "role": "safety"
+    }
+  ]
+}
