@@ -97,6 +97,8 @@ class SceneEntity(WireModel):
     scale: float = Field(default=1.0, gt=0, le=100)
     # A static object physics treats as solid (#211); off, it isn't simulated, as before.
     solid: bool = False
+    # Safety equipment (#346) the occupant can pick up and carry (#347); its handling is logged.
+    safety: bool = False
 
 
 def floor_pieces(entities: list[SceneEntity]) -> list[SceneEntity]:
