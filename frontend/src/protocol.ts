@@ -204,3 +204,20 @@ export type ServerEvent =
   | { type: 'designer_hand'; position: Position | null; length: number | null }
   | { type: 'guide'; spot: Position | null }
   | { type: 'error'; code: string; message: string };
+
+/** The commander's verdict on a fire the occupant reached with safety equipment (#348). */
+export interface SafetyVerdict {
+  /** The fire. */
+  hazard: string;
+  /** What the occupant brought: fire_extinguisher or fire_blanket. */
+  item: string;
+  choice: 'put_out' | 'too_big';
+}
+
+/** A fire the phone carries the extinguisher or blanket to, offered to the commander (#348). */
+export interface VerdictOffer {
+  hazard: string;
+  /** The carried entity and the item it is. */
+  entity: string;
+  item: string;
+}
