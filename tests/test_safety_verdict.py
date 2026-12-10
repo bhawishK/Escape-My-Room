@@ -189,3 +189,42 @@ def test_a_chair_carried_to_the_fire_offers_nothing_and_a_verdict_unoffered_is_r
 
         verdict(headset, hazard_id, "put_out")
         assert error_code(headset) == "no_verdict_offer"
+
+
+def test_the_extinguisher_put_down_at_the_fire_keeps_the_offer_until_the_occupant_walks_away(
+    start_service, tmp_path
+):
+    made_hazard(tmp_path)
+    with (
+        start_service(tmp_path) as url,
+        open_socket(url, "vr_solver") as headset,
+        open_socket(url, "mobile_master") as phone,
+    ):
+        occupant, _ = carrying(headset, phone, "fire_extinguisher")
+        held_now = occupant.stand(NEAR)
+        offer = held_now["room"]["verdict_offer"]
+        assert offer is not None
+        # Put down by the fire, with the occupant 2 m from it, the offer stays.
+        phone.send(
+            json.dumps({"type": "release", "manipulation_id": held_now["manipulation"]["id"]})
+        )
+        assert (
+            occupant.until(lambda state: state["manipulation"] is None)["room"]["verdict_offer"]
+            == offer
+        )
+        # The occupant walks off, leaving it there: the offer goes.
+        occupant.sequence += 1
+        phone.send(
+            json.dumps(
+                {
+                    "type": "pose",
+                    "sequence": occupant.sequence,
+                    "tracking_status": "tracked",
+                    "reference_space": "room",
+                    "position": {"x": 1.8, "y": 1.5, "z": 1.8},
+                    "heading": 0.0,
+                    "pitch": -math.pi / 4,
+                }
+            )
+        )
+        occupant.until(lambda state: state["room"]["verdict_offer"] is None)

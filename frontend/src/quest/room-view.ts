@@ -539,6 +539,12 @@ export class QuestRoom {
     label.position.set(0, height + LABEL_ABOVE / scale, 0);
   }
 
+  /** A point of the room (room metres) where the scene draws it, as the room is lined up now. */
+  inScene(point: Position): Position {
+    const at = this.anchor.localToWorld(new THREE.Vector3(point.x, point.y, point.z));
+    return { x: at.x, y: at.y, z: at.z };
+  }
+
   /** The top centre of a drawn piece, in the `local` space, or null if it isn't drawn. */
   pieceTop(id: string): Position | null {
     const root = this.entityRoots.get(id);

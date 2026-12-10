@@ -343,11 +343,14 @@ export class HazardFrames {
 
   /** Shows or hides a hazard and its hiding of the real object; true if that changed. */
   private reveal(drawn: Drawn, shown: boolean): boolean {
-    if (drawn.group.visible === shown) return false;
-    drawn.group.visible = shown;
+    // A fire put out (#348) leaves its object hidden, burnt, after its flames go.
+    const hidden = shown || drawn.hazard.out === true;
     const hiding = drawn.hiding;
-    if (hiding && 'edit' in hiding) hiding.edit.visible = shown;
-    else if (hiding) hiding.root.visible = !shown;
+    const wasHidden = hiding ? ('edit' in hiding ? hiding.edit.visible : !hiding.root.visible) : hidden;
+    if (drawn.group.visible === shown && wasHidden === hidden) return false;
+    drawn.group.visible = shown;
+    if (hiding && 'edit' in hiding) hiding.edit.visible = hidden;
+    else if (hiding) hiding.root.visible = !hidden;
     return true;
   }
 

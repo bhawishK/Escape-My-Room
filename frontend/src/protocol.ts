@@ -82,6 +82,9 @@ export interface RoomState {
   exits?: RoomExit[];
   /** The exit the commander chose and the occupant's route to it (#281); null until one is chosen. */
   guidance?: RoomGuidance | null;
+  /** A fire offered for the commander's verdict, and the last verdict given (#348). */
+  verdict_offer?: VerdictOffer | null;
+  verdict?: SafetyVerdict | null;
 }
 
 /** The occupant's way out (#281), worked out by Python from where the phone is. */
@@ -217,6 +220,8 @@ export interface SafetyVerdict {
 /** A fire the phone carries the extinguisher or blanket to, offered to the commander (#348). */
 export interface VerdictOffer {
   hazard: string;
+  /** The burning object, where the commander's buttons stand. */
+  object: string;
   /** The carried entity and the item it is. */
   entity: string;
   item: string;

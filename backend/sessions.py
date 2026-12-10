@@ -13,6 +13,7 @@ from backend.alignment import Alignment
 from backend.delivery import Outbox
 from backend.furniture import (
     CatalogueItem,
+    distance_to,
     free_spot,
     furniture_entity,
     kept_on,
@@ -104,6 +105,8 @@ class SessionHazard:
     # hiding that body while it plays.
     offset: tuple[float, float] = (0.0, 0.0)
     hide: str | None = None
+    # Put out by the occupant (#348): stopped, and its object stays hidden, burnt.
+    out: bool = False
 
     def wire(self) -> dict[str, Any]:
         asset = self.asset
@@ -127,9 +130,16 @@ class SessionHazard:
             "placement": placement.model_dump() if placement is not None else None,
             "hide": placement.hide if placement is not None else None,
             "playing": self.started_at is not None,
+            "out": self.out,
             "started_at": self.started_at,
         }
 
+
+# The commander is offered a verdict (#348) when the occupant carries one of these this close to
+# a burning object's box, in metres, until it is further than the second.
+FIRE_FIGHTING = {"fire_extinguisher", "fire_blanket"}
+OFFER_METRES = 1.5
+OFFER_LEAVE_METRES = 2.0
 
 # A placed piece is resized to between these times its catalogue size (#202).
 SMALLEST_SCALE = 0.25
@@ -260,6 +270,11 @@ class PrototypeRoom:
     hazard_count: int = 0
     # The drill being prepared or ready (#234), if any.
     drill: Drill | None = None
+    # A fire the occupant brought the extinguisher or blanket to, offered to the commander, and
+    # the last verdict given (#348); the fires a verdict was given on aren't offered again.
+    verdict_offer: dict[str, str] | None = None
+    verdict: dict[str, str] | None = None
+    verdicts_given: set[str] = field(default_factory=lambda: set[str]())
     alignment: dict[Role, Alignment] = field(
         default_factory=lambda: {
             "mobile_master": Alignment(),
@@ -347,6 +362,8 @@ class PrototypeRoom:
                 "walls": [wall.model_dump() for wall in self.walls] if available else [],
                 "exits": [exit_.model_dump() for exit_ in self.exits] if available else [],
                 "guidance": self.guidance.wire() if available and self.guidance else None,
+                "verdict_offer": self.verdict_offer if available else None,
+                "verdict": self.verdict if available else None,
             },
         }
 
@@ -551,6 +568,11 @@ class PrototypeRoom:
         if action == "start_hazard":
             now = time.time() * 1000 if now_ms is None else now_ms
             hazard.started_at = round(now + HAZARD_START_LEAD_SECONDS * 1000)
+            # A fire lit again is a new fire to fight (#348).
+            hazard.out = False
+            self.verdicts_given.discard(hazard.id)
+            if self.verdict is not None and self.verdict["hazard"] == hazard.id:
+                self.verdict = None
         elif action == "stop_hazard":
             hazard.started_at = None
         else:
@@ -768,6 +790,7 @@ class PrototypeRoom:
     async def broadcast(self, exclude: WebSocket | None = None) -> None:
         """Hand the newest state to each device's outbox; no device waits on another's network."""
         self.refresh_guidance()
+        self.refresh_verdict_offer()
         state = self.snapshot()
         for role, outbox in list(self.outboxes.items()):
             if outbox.socket is not exclude:
@@ -794,6 +817,88 @@ class PrototypeRoom:
         """The room objects on fire now: those hidden by a playing hazard (#229)."""
         hidden = (hazard.wire()["hide"] for hazard in self.hazards if hazard.started_at is not None)
         return {entity for entity in hidden if isinstance(entity, str)}
+
+    def refresh_verdict_offer(self) -> None:
+        """Offer the commander a verdict (#348) while the phone carries the extinguisher or blanket
+        within OFFER_METRES of a burning object. The offer stays until the occupant moves more
+        than OFFER_LEAVE_METRES from it (the item while carried, which is held out ahead of the
+        phone; the phone once it is put down), or the fire stops."""
+        offer = self.verdict_offer
+        if offer is not None:
+            hazard = next((h for h in self.hazards if h.id == offer["hazard"]), None)
+            if hazard is None or hazard.started_at is None:
+                self.verdict_offer = None
+                return
+            held = self.manipulation
+            carried = held is not None and held.entity == offer["entity"]
+            burning = self.find(self.burning(hazard))
+            item = self.find(offer["entity"])
+            phone = self.marker.position if self.marker.tracking_status == "tracked" else None
+            if carried and item is not None:
+                at = (item.position.x, item.position.z)
+            elif phone is not None:
+                at = (phone.x, phone.z)
+            else:
+                return
+            if burning is None or distance_to(burning, *at) > OFFER_LEAVE_METRES:
+                self.verdict_offer = None
+            return
+        held = self.manipulation
+        if held is None or held.owner != "mobile_master":
+            return
+        item = self.find(held.entity)
+        if item is None or item.furniture not in FIRE_FIGHTING:
+            return
+        for hazard in self.hazards:
+            if hazard.started_at is None or hazard.id in self.verdicts_given:
+                continue
+            away = self.fire_distance(hazard, item)
+            if away is not None and away <= OFFER_METRES:
+                self.verdict_offer = {
+                    "hazard": hazard.id,
+                    "object": self.burning(hazard),
+                    "entity": item.id,
+                    "item": item.furniture,
+                }
+                return
+
+    def find(self, entity_id: str) -> SceneEntity | None:
+        return next((entity for entity in self.entities if entity.id == entity_id), None)
+
+    def burning(self, hazard: SessionHazard) -> str:
+        """The id of the object the fire burns, as fires() has it, else the one it was made for."""
+        hidden = hazard.wire()["hide"]
+        return hidden if isinstance(hidden, str) else hazard.asset.target.entity or ""
+
+    def fire_distance(self, hazard: SessionHazard, item: SceneEntity | None) -> float | None:
+        """How far the item is, across the floor, from the burning object's box; None without
+        either."""
+        burning = self.find(self.burning(hazard))
+        if item is None or burning is None:
+            return None
+        return distance_to(burning, item.position.x, item.position.z)
+
+    def give_verdict(
+        self, room_version: int, hazard_id: str, choice: Literal["put_out", "too_big"]
+    ) -> str:
+        """The commander's verdict on the fire offered (#348). Put out stops it, burnt; too big
+        tells the occupant to get out while it burns on."""
+        if self.load_error is not None or self.room_version is None:
+            return "unavailable"
+        if room_version != self.room_version:
+            return "mismatch"
+        offer = self.verdict_offer
+        if offer is None or offer["hazard"] != hazard_id:
+            return "no_offer"
+        hazard = next(h for h in self.hazards if h.id == hazard_id)
+        if choice == "put_out":
+            hazard.started_at = None
+            hazard.out = True
+        self.verdict = {"hazard": hazard_id, "item": offer["item"], "choice": choice}
+        self.verdicts_given.add(hazard_id)
+        self.verdict_offer = None
+        self.revision += 1
+        return "ok"
 
     def refresh_guidance(self) -> None:
         """Bring the occupant's route up to date with where they and the room's objects are."""
