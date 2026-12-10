@@ -106,6 +106,8 @@ const swing = new ThrowVelocity();
 const smoother = new GripSmoother();
 /** The catalogue, for the palette above the hand while the room is small (#184). */
 let catalogueItems: CatalogueItem[] = [];
+/** The safety equipment the commander places from the Drill tab (#346). */
+let safetyItems: CatalogueItem[] = [];
 /** A piece taken from the palette, the input holding it, and where it was last held. */
 let taking: { item: CatalogueItem; source: XRInputSource; last: Pose | null } | null = null;
 let lastGripPose: { position: Position; orientation: Rotation } | null = null;
@@ -949,6 +951,12 @@ function pickOnMap(spot: Spot, heading: number | null): void {
 const map = new RoomMap(element('quest-map'), 'quest-map', { pick: pickOnMap });
 void showCatalogue();
 
+/** The safety equipment (#346): made once and fixed, so loaded once. */
+void fetch('/api/furniture?role=safety')
+  .then(response => response.ok ? response.json() as Promise<{ items: CatalogueItem[] }> : { items: [] })
+  .then(({ items }) => { safetyItems = items; })
+  .catch(() => { safetyItems = []; });
+
 /** Places the piece taken from the palette where it was last held (#184); it then falls there. */
 function placeTaken(): void {
   const piece = taking;
@@ -1289,7 +1297,7 @@ function frame(xrFrame: XRFrame, time: number): void {
   const paletteAt = leftHand?.grip?.position ?? leftHand?.pinchAt ?? null;
   showPointed(time);
   const menu: WristMenu | null = wristOpen && !leftHand?.holding && !scaling.scaling && !resize.piece && head && paletteAt
-    ? wristMenu(paletteAt, yawOf(head.orientation), wristTab, { pieces: catalogueItems.length, guiding: guidance() !== null })
+    ? wristMenu(paletteAt, yawOf(head.orientation), wristTab, { pieces: catalogueItems.length, safety: safetyItems.length, guiding: guidance() !== null })
     : null;
   room?.showWristMenu(catalogueItems, menu, wristLine(), {
     speaking: speaking !== null, making: making !== null, fire: fireNow(),
@@ -1297,7 +1305,7 @@ function frame(xrFrame: XRFrame, time: number): void {
       ? (currentDrill()?.state === 'preparing' ? progressFraction(drillProgress()) : null)
       : progressFraction(pieceProgress()),
     flooring: touchingFloor, muted: voice.on && voice.status.muted,
-  });
+  }, safetyItems);
 
   // Touching the floor (#218): a hand resting flat on the real floor sets the room's floor there.
   if (touchingFloor) {
@@ -1329,6 +1337,12 @@ function frame(xrFrame: XRFrame, time: number): void {
       }
       if (choice?.kind === 'piece') {
         taking = { item: catalogueItems[choice.index], source: input.source, last: null };
+        continue;
+      }
+      // Safety equipment (#346) is carried and let go as a piece is; the server stands it on what
+      // is under it.
+      if (choice?.kind === 'safety') {
+        taking = { item: safetyItems[choice.index], source: input.source, last: null };
         continue;
       }
       if (choice?.kind === 'button') {

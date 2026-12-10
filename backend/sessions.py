@@ -17,6 +17,7 @@ from backend.furniture import (
     furniture_entity,
     on_floor,
     overlapping,
+    support_under,
 )
 from backend.grab import grab_offset, grabbed_point, normalize
 from backend.guidance import Guidance
@@ -388,8 +389,20 @@ class PrototypeRoom:
         if start is None:
             return "outside"
         entity = furniture_entity(f"furniture_{self.furniture_count + 1}", item, start, yaw)
-        # Placed on another piece, it goes beside it instead of being shoved out by physics.
-        spot = free_spot(entity, start, self.entities)
+        if item.role == "safety":
+            # Safety equipment (#346) stands where it is put: on the object under it, which is
+            # made solid so physics holds it there, or on the floor.
+            support = support_under(self.entities, position)
+            spot = start
+            if support is not None:
+                spot = Position(x=start.x, y=support.position.y + support.size.height, z=start.z)
+                if support.kind != "movable" and not support.solid:
+                    support.solid = True
+                    if self.physics is not None:
+                        self.physics.add(support)
+        else:
+            # Placed on another piece, it goes beside it instead of being shoved out by physics.
+            spot = free_spot(entity, start, self.entities)
         if spot is None:
             return "no_room"
         self.furniture_count += 1

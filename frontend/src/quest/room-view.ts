@@ -388,13 +388,15 @@ export class QuestRoom {
    * The wrist menu (#204, #277), or null to hide it: its tabs with one chosen, the line of text,
    * and the tab's catalogue pieces (#184), each fitting a 6.5 cm cube, or its buttons. `busy` turns
    * Hold to speak into Listening and Make it into Stop; `fire` is the fire button's face; `progress`,
-   * from 0 to 1, fills a bar under the line while a fire is made (#335).
+   * from 0 to 1, fills a bar under the line while a fire is made (#335). `safety` are the Drill tab's
+   * safety equipment (#346), drawn as the pieces are.
    */
   showWristMenu(
     items: readonly CatalogueItem[],
     menu: WristMenu | null,
     line = '',
     busy: { speaking: boolean; making: boolean; fire?: FireStep; flooring?: boolean; muted?: boolean; progress?: number | null } = { speaking: false, making: false },
+    safety: readonly CatalogueItem[] = [],
   ): void {
     this.palette.visible = menu !== null;
     this.container.dataset.palette = menu ? menu.tab : '';
@@ -437,15 +439,19 @@ export class QuestRoom {
         other?.position.set(at.x, at.y, at.z);
       }
     }
-    const slots = menu.pieces;
+    // Each piece and safety item with its slot, if its tab shows it.
+    const shown: [CatalogueItem, Position | undefined][] = [
+      ...items.map((item, index): [CatalogueItem, Position | undefined] => [item, menu.pieces[index]]),
+      ...safety.map((item, index): [CatalogueItem, Position | undefined] => [item, menu.safety[index]]),
+    ];
     // A piece no longer in the catalogue leaves the palette.
-    const listed = new Set(items.map(item => item.id));
+    const listed = new Set(shown.map(([item]) => item.id));
     for (const [id, preview] of this.previews) {
       if (listed.has(id)) continue;
       preview.removeFromParent();
       this.previews.delete(id);
     }
-    items.forEach((item, index) => {
+    for (const [item, slot] of shown) {
       let preview = this.previews.get(item.id);
       if (!preview) {
         const holder = new THREE.Group();
@@ -463,10 +469,9 @@ export class QuestRoom {
           holder.add(model);
         });
       }
-      const slot = slots[index];
       preview.visible = slot !== undefined;
       if (slot) preview.position.set(slot.x, slot.y, slot.z);
-    });
+    }
   }
 
   /** What a pinch does now, `text`, just above the fingertip `at` (#298); null hides it. */

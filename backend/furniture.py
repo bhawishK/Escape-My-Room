@@ -14,7 +14,14 @@ from typing import Literal
 
 from pydantic import Field
 
-from backend.prepared_room import EntitySize, Rotation, SceneEntity, floor_bounds, floor_top
+from backend.prepared_room import (
+    EntitySize,
+    Rotation,
+    SceneEntity,
+    floor_bounds,
+    floor_pieces,
+    floor_top,
+)
 from backend.protocol import Position, WireModel
 
 FURNITURE_DIR = Path(__file__).resolve().parents[1] / "assets" / "furniture"
@@ -266,6 +273,36 @@ def free_spot(
             if fits(x, z):
                 return Position(x=x, y=position.y, z=z)
     return None
+
+
+# A hand let go a little below an object's top still means on it: hand tracking is a few
+# centimetres out, and in the dollhouse a centimetre of hand is many in the room (#346).
+SUPPORT_REACH = 0.1
+
+
+def support_under(entities: list[SceneEntity], position: Position) -> SceneEntity | None:
+    """The object that something let go at `position` stands on (#346): the highest upright one,
+    the floor aside, with `position` over its footprint and its top no higher than a little
+    above `position`. None over open floor."""
+    floors = {entity.id for entity in floor_pieces(entities)}
+    best: SceneEntity | None = None
+    for entity in entities:
+        tipped = abs(entity.rotation.x) > UPRIGHT or abs(entity.rotation.z) > UPRIGHT
+        if entity.id in floors or tipped:
+            continue
+        top = entity.position.y + entity.size.height
+        if top > position.y + SUPPORT_REACH:
+            continue
+        # The point in the object's own frame, turned back by its yaw.
+        yaw = 2 * math.atan2(entity.rotation.y, entity.rotation.w)
+        dx, dz = position.x - entity.position.x, position.z - entity.position.z
+        across = math.cos(yaw) * dx - math.sin(yaw) * dz
+        along = math.sin(yaw) * dx + math.cos(yaw) * dz
+        if abs(across) > entity.size.width / 2 or abs(along) > entity.size.depth / 2:
+            continue
+        if best is None or top > best.position.y + best.size.height:
+            best = entity
+    return best
 
 
 def on_floor(

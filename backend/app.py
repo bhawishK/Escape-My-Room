@@ -1247,11 +1247,9 @@ def create_app(
                         if role != "vr_solver":
                             await reject("role_forbidden", "Only the headset places furniture.")
                             continue
+                        item = catalogue.get(incoming.item)
                         result = room.add_furniture(
-                            incoming.room_version,
-                            catalogue.get(incoming.item),
-                            incoming.position,
-                            incoming.yaw,
+                            incoming.room_version, item, incoming.position, incoming.yaw
                         )
                         if result == "unavailable":
                             await reject(
@@ -1262,6 +1260,17 @@ def create_app(
                         if result != "ok":
                             await reject(*FURNITURE_REFUSALS[result])
                             continue
+                        if item is not None and item.role == "safety":
+                            placed = room.entities[-1]
+                            session_logs.record(
+                                "safety",
+                                {
+                                    "event": "placed",
+                                    "item": item.id,
+                                    "id": placed.id,
+                                    "position": placed.position.model_dump(),
+                                },
+                            )
                         await room.broadcast()
                     elif isinstance(incoming, ResizeFurnitureMessage):
                         result = room.resize_furniture(
