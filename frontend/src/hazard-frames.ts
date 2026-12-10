@@ -20,7 +20,7 @@ import {
 import type { RoomEntity } from './protocol';
 import {
   FIRE_FADE_METRES, RoomSmoke, SMOKE_UPDATE_MS, flare, measureFire, seedOf, smokeDepth, smokeRoom,
-  type FirePoint, type FireSmoke, type SmokeSource,
+  type FirePoint, type FireSmoke, type SmokeSource, type TorchBeam,
 } from './smoke';
 
 type Spark = typeof import('@sparkjsdev/spark');
@@ -63,6 +63,8 @@ export class HazardFrames {
   private makingSmoke = false;
   private smokeAt = -Infinity;
   private sources: SmokeSource[] = [];
+  /** The phone's torch (#349), in the room's frame, or null; it thins the smoke in its beam. */
+  private torch: TorchBeam | null = null;
 
   constructor(
     /** Spark, loaded the first time it is needed, with its renderer in the scene. */
@@ -121,6 +123,23 @@ export class HazardFrames {
     return changed;
   }
 
+  /**
+   * Shine the torch from `camera` (#349), or put it away with null. The beam is the camera's view
+   * in the room's frame, taken again each time it is called, so it follows the phone.
+   */
+  shineTorch(camera: THREE.Camera | null): void {
+    const group = this.room?.group;
+    if (!camera || !group) {
+      this.torch = null;
+      return;
+    }
+    const at = camera.getWorldPosition(new THREE.Vector3());
+    const ahead = at.clone().add(camera.getWorldDirection(new THREE.Vector3()));
+    const origin = group.worldToLocal(at);
+    const direction = group.worldToLocal(ahead).sub(origin);
+    this.torch = { origin: { x: origin.x, y: origin.y, z: origin.z }, direction: { x: direction.x, y: direction.y, z: direction.z } };
+  }
+
   /** How deep a point of the room (room metres) is in the smoke now: 0 clear to 1 (#331). */
   smokeDepth(point: THREE.Vector3): number {
     if (!this.room || !this.sources.length) return 0;
@@ -157,7 +176,7 @@ export class HazardFrames {
     this.smokeAt = now;
     if (this.smoke.mesh.parent !== room.group) room.group.add(this.smoke.mesh);
     this.smoke.mesh.visible = true;
-    this.smoke.update(sources, smokeRoom(room.entities, room.walls));
+    this.smoke.update(sources, smokeRoom(room.entities, room.walls), this.torch);
     return true;
   }
 

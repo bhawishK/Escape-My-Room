@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
   DEFAULT_CEILING_METRES, LAYER_SECONDS, LOWEST_METRES, PUFF_SECONDS, ceilingOf, flare, layerBottom, measureFire, noise, onFloor,
-  seedOf, smokeDepth, smokeRoom, smokeSplat, type FirePoint, type SmokeRoom, type SmokeSource, type SmokeSplat,
+  TORCH_HALF_ANGLE, TORCH_REACH_METRES, seedOf, smokeDepth, smokeRoom, smokeSplat, torchAt, torchThinning, type FirePoint, type SmokeRoom, type SmokeSource, type SmokeSplat,
 } from '../src/smoke';
 
 // Room smoke from a drill's fires (#331): rising, spreading under the ceiling, a layer coming
@@ -159,4 +159,31 @@ test("the plume carries on from the fire's own smoke: as wide, as grey, and fadi
   // Fainter just over the flames, where the fire's own smoke is still there, than higher up.
   const mean = (splats: SmokeSplat[]) => splats.reduce((sum, s) => sum + s.opacity, 0) / splats.length;
   expect(mean(low)).toBeLessThan(mean(mid) * 0.8);
+});
+
+test('the torch thins smoke most straight ahead and near, less toward the cone\'s edge and 4 m, and none outside (#349)', () => {
+  // Straight ahead and close: thinned the most, but not gone.
+  const ahead = torchThinning(0, 0.5);
+  expect(ahead).toBeGreaterThan(0.1);
+  expect(ahead).toBeLessThan(0.3);
+  // Less toward the edge of the cone, and further away.
+  expect(torchThinning(TORCH_HALF_ANGLE / 2, 0.5)).toBeGreaterThan(ahead);
+  expect(torchThinning(0, 2.5)).toBeGreaterThan(ahead);
+  expect(torchThinning(TORCH_HALF_ANGLE / 2, 2.5)).toBeGreaterThan(torchThinning(0, 2.5));
+  // At and past the edge, or past its reach, the smoke is as it was.
+  expect(torchThinning(TORCH_HALF_ANGLE, 0.5)).toBe(1);
+  expect(torchThinning(Math.PI / 2, 0.5)).toBe(1);
+  expect(torchThinning(0, TORCH_REACH_METRES)).toBe(1);
+  expect(TORCH_HALF_ANGLE).toBeCloseTo(Math.PI / 6, 5);
+  expect(TORCH_REACH_METRES).toBe(4);
+});
+
+test('a splat\'s thinning comes from where it is against the torch\'s beam (#349)', () => {
+  const torch = { origin: { x: 0, y: 1.5, z: 0 }, direction: { x: 0, y: 0, z: -1 } };
+  expect(torchAt(torch, 0, 1.5, -1)).toBe(torchThinning(0, 1));
+  // 1 m ahead and 0.5 m aside is about 26.6° off the beam, 1.12 m away.
+  expect(torchAt(torch, 0.5, 1.5, -1)).toBeCloseTo(torchThinning(Math.atan2(0.5, 1), Math.hypot(0.5, 1)), 6);
+  // Behind the phone, nothing; without a torch, nothing.
+  expect(torchAt(torch, 0, 1.5, 1)).toBe(1);
+  expect(torchAt(null, 0, 1.5, -1)).toBe(1);
 });
