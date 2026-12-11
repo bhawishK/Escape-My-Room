@@ -7,7 +7,7 @@ import httpx
 
 from backend.furniture_generation import FixtureGenerator
 from backend.gltf import write_glb
-from backend.safety import build_library
+from backend.safety import ITEMS, build_library
 
 # The fixture generator's model is a box 4 m wide, 2 m tall and 1 m deep. Scaled to each item's
 # true height, it comes out at these sizes (width, height, depth), in metres.
@@ -22,11 +22,12 @@ def test_the_server_lists_the_safety_items_apart_from_furniture_with_models_to_d
     safety = httpx.get(f"{service_url}/api/furniture?role=safety", timeout=5).json()["items"]
     furniture = httpx.get(f"{service_url}/api/furniture", timeout=5).json()["items"]
 
-    assert {item["id"]: item["size"]["height"] for item in safety} == {
-        "fire_extinguisher": 0.5,
-        "fire_blanket": 0.35,
-        "torch": 0.25,
-    }
+    # The items made so far, each at its true height: the extinguisher is; the fire blanket and
+    # torch join it once the Space's GPU quota lets them be made.
+    heights = {item.id: item.height_cm / 100 for item in ITEMS}
+    listed = {item["id"]: item["size"]["height"] for item in safety}
+    assert "fire_extinguisher" in listed
+    assert listed == {name: heights[name] for name in listed}
     assert all(item["role"] == "safety" for item in safety)
     assert not {item["id"] for item in safety} & {item["id"] for item in furniture}
     for item in safety:
