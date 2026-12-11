@@ -32,6 +32,8 @@ def walls_from_layout(layout: dict[str, object]) -> list[WallSegment]:
     walls = layout.get("walls")
     if not isinstance(walls, dict):
         return []
+    if "corners" in walls:
+        return _walls_round(walls)  # pyright: ignore[reportUnknownArgumentType]
     try:
         x0, x1 = sorted(float(v) for v in walls["x"])  # pyright: ignore[reportUnknownVariableType, reportUnknownArgumentType]
         z0, z1 = sorted(float(v) for v in walls["z"])  # pyright: ignore[reportUnknownVariableType, reportUnknownArgumentType]
@@ -65,6 +67,26 @@ def walls_from_layout(layout: dict[str, object]) -> list[WallSegment]:
                 WallSegment(start=_at(start, end, a), end=_at(start, end, b), height=height)
             )
     return segments
+
+
+def _walls_round(walls: dict[str, object]) -> list[WallSegment]:
+    """A wall from each corner to the next, going round: for a room turned from the room's axes,
+    whose corners were measured from its splat. Doors are not cut out of these."""
+    try:
+        corners = [(float(c[0]), float(c[1])) for c in walls["corners"]]  # pyright: ignore[reportUnknownVariableType, reportUnknownArgumentType, reportGeneralTypeIssues, reportIndexIssue]
+        height = float(walls["height"])  # pyright: ignore[reportArgumentType]
+    except (KeyError, TypeError, ValueError, IndexError):
+        return []
+    # Twice the enclosed area (the shoelace formula): none for a line of corners.
+    area = sum(
+        a[0] * b[1] - b[0] * a[1] for a, b in zip(corners, corners[1:] + corners[:1], strict=True)
+    )
+    if len(corners) < 3 or abs(area) < 1e-6 or height <= 0:
+        return []
+    return [
+        WallSegment(start=a, end=b, height=height)
+        for a, b in zip(corners, corners[1:] + corners[:1], strict=True)
+    ]
 
 
 def room_walls(directory: Path) -> list[WallSegment]:

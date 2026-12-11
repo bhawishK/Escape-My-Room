@@ -52,3 +52,20 @@ export function wallBox(wall: WallSegment): { x: number; z: number; yaw: number;
     length: Math.hypot(dx, dz),
   };
 }
+
+/**
+ * A wall's outline (x, y, z in room metres, as pairs of points for three.js line segments): its
+ * floor line, its top line and the corner at each end, so the room's corners show crisply over
+ * the splat at any scale.
+ */
+export function wallOutline(wall: WallSegment): number[] {
+  const [ax, az] = wall.start;
+  const [bx, bz] = wall.end;
+  const h = wall.height;
+  return [
+    ax, 0, az, bx, 0, bz,
+    ax, h, az, bx, h, bz,
+    ax, 0, az, ax, h, az,
+    bx, 0, bz, bx, h, bz,
+  ];
+}
