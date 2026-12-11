@@ -7,7 +7,7 @@ import type { AlignmentState, CatalogueItem, Position, PresenceState, RoomEntity
 import { RAY_REACH_METERS } from '../grab';
 import { LateEntities, ModelCopies, applyPlacement, placeEntities, roomOwn } from '../room';
 import {
-  FIGURE_METRES, LIFE_SIZE, residentFigure, scaleLabel, type DollhouseView,
+  LIFE_SIZE, residentFigure, scaleLabel, type DollhouseView,
 } from './dollhouse';
 import { FireSound } from '../fire-sound';
 import { SMOKE_SPLATS } from '../smoke';
@@ -207,7 +207,7 @@ export class QuestRoom {
     light.position.set(2, 4, 1);
     scene.add(light);
     this.phone = person(0x30b0c7);
-    // In the scene, not the anchor: `residentFigure` places it, also in a dollhouse (#182).
+    // In the scene, not the anchor: `residentFigure` places the marker, also in a dollhouse (#182).
     scene.add(this.phone);
     this.highlight.visible = false;
     this.control.visible = false;
@@ -303,7 +303,7 @@ export class QuestRoom {
     this.drawPhone();
   }
 
-  /** Puts the phone user's figure where they stand, in the room or the dollhouse (#182). */
+  /** Puts the phone user's marker where their phone is, in the room or the dollhouse (#182). */
   private drawPhone(): void {
     const anchor = { yaw: this.anchor.rotation.y, offset: this.anchor.position };
     const figure = residentFigure(this.presence, this.view, anchor);
@@ -312,8 +312,8 @@ export class QuestRoom {
     if (!figure) return;
     this.phone.position.set(figure.position.x, figure.position.y, figure.position.z);
     this.phone.rotation.y = figure.heading;
-    this.phone.scale.setScalar(figure.height / FIGURE_METRES);
-    this.container.dataset.phoneHeight = figure.height.toFixed(3);
+    this.phone.scale.setScalar(figure.scale);
+    this.container.dataset.phoneScale = figure.scale.toFixed(3);
     this.phone.traverse(child => {
       const material = (child as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
       if (!material) return;
@@ -937,7 +937,6 @@ export class QuestRoom {
 
 const fileName = (url: string) => url.split('/').pop() ?? url;
 
-/** A standing figure facing -z: a body, a head and a nose for the way they face. */
 /** The room's walls in the dollhouse (#269): drawn below this scale, this see-through. */
 const LIFE_SIZE_SCALE = 0.999;
 const WALL_OPACITY = 0.2;
@@ -1000,17 +999,19 @@ function exitMarker(exit: RoomExit): THREE.Group {
   return group;
 }
 
+/**
+ * The phone user as the headset sees them, facing -z: a head at the phone and an arrow the way
+ * they face, as the phone page draws the headset user. No body: only the phone is tracked, and a
+ * body of a guessed height stood above or sank into the floor.
+ */
 function person(colour: number): THREE.Group {
   const group = new THREE.Group();
   group.name = 'presence-phone';
-  const material = new THREE.MeshStandardMaterial({ color: colour });
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 1.2, 16), material);
-  body.position.y = 0.6;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), material.clone());
-  head.position.y = 1.4;
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.14, 12), material.clone());
-  nose.rotation.x = -Math.PI / 2;
-  nose.position.set(0, 1.4, -0.16);
+  const material = new THREE.MeshStandardMaterial({ color: colour, emissive: colour, emissiveIntensity: 0.25 });
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.08, 24, 16), material);
+  const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.2, 12), material.clone());
+  arrow.rotation.x = -Math.PI / 2;
+  arrow.position.z = -0.18;
   // Which way the phone faces (#248): a faint cone from the head, opening the way they look. A
   // remote guide needs to see where the other person is and which way they face.
   const coneGeometry = new THREE.ConeGeometry(VIEW_CONE_METRES * Math.tan(VIEW_CONE_HALF_ANGLE), VIEW_CONE_METRES, 24, 1, true);
@@ -1020,8 +1021,7 @@ function person(colour: number): THREE.Group {
     color: colour, transparent: true, opacity: VIEW_CONE_OPACITY, side: THREE.DoubleSide, depthWrite: false,
   }));
   cone.name = VIEW_CONE;
-  cone.position.y = 1.4;
-  group.add(body, head, nose, cone);
+  group.add(head, arrow, cone);
   group.visible = false;
   return group;
 }
