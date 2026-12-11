@@ -299,11 +299,21 @@ export class EngineTracking implements PhoneTracking {
     private readonly canvas: HTMLCanvasElement,
     private readonly events: EngineEvents,
     /** How high the phone is really held, in metres. */
-    heldAt = HELD_AT,
+    private readonly heldAt = HELD_AT,
     /** Where camera frames go to be located (#133); none sends no frames. */
     private readonly frames: FrameSink | null = null,
   ) {
     this.scale = new ScaleMeter(heldAt);
+  }
+
+  /**
+   * Shows the phone at `pose`, always at the held height above the room's floor (y = 0): the
+   * height the room was scaled for, so the floor in the view meets the real floor. 8th Wall's
+   * height and the positioning fixes drift; only x, z and the orientation are theirs.
+   */
+  private report(pose: RoomPose): void {
+    this.latest = { position: { ...pose.position, y: this.heldAt }, orientation: pose.orientation };
+    this.events.moved(this.latest);
   }
 
   get active(): boolean { return this.running; }
@@ -430,7 +440,7 @@ export class EngineTracking implements PhoneTracking {
               this.intoRoom({ position: this.scale.toRoom(engine.position), orientation: engine.orientation });
           }
           this.reportStatus();
-          if (this.normal) this.events.moved(this.latest!);
+          if (this.normal) this.report(this.latest!);
         },
       },
     ]);
@@ -464,7 +474,7 @@ export class EngineTracking implements PhoneTracking {
       this.lostAtFix = true;
       this.turnAtLoss = this.turnYaw();
       this.latest = room;
-      this.events.moved(room);
+      this.report(room);
       const detail = `placed while lost at ${describe(room.position)}`;
       this.events.positioned(detail, true);
       return detail;
@@ -481,7 +491,7 @@ export class EngineTracking implements PhoneTracking {
     const here = this.engineAt ? this.fusion.toRoom(this.engineAt) : null;
     if (here) {
       this.latest = here;
-      this.events.moved(here);
+      this.report(here);
     }
     const lineUp = this.fusion.lineUp!;
     const how = verdict.replaced ? 'replaced the line-up' : first ? 'lined up' : 'accepted';
@@ -566,7 +576,7 @@ export class EngineTracking implements PhoneTracking {
     this.fusion.reset();
     this.standingAt = { mark: { id: MAP_SPOT, label: 'spot on the map', aliases: [], ...spot }, at: { ...engine.position } };
     this.latest = this.intoRoom({ position: scaled, orientation: engine.orientation });
-    this.events.moved(this.latest);
+    this.report(this.latest);
   }
 
   /**
@@ -598,7 +608,7 @@ export class EngineTracking implements PhoneTracking {
     this.standingAt = null;
     // The phone is where the second tap puts it now, not at its next frame.
     this.latest = this.intoRoom({ position: this.scale.toRoom(to), orientation: engine.orientation });
-    this.events.moved(this.latest);
+    this.report(this.latest);
     this.calibration = {
       from: first.mark.id, to: MAP_SPOT, engine_distance_m: Number(walked.toFixed(3)),
       room_distance_m: Number(apart.toFixed(3)), scale: Number(factor.toFixed(3)),

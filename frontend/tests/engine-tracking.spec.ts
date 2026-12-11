@@ -41,7 +41,7 @@ test('the phone sends its movement log to Python, which saves it for reading aft
   ]));
   const poses = log.entries.filter((entry: { kind: string }) => entry.kind === 'pose');
   expect(poses.length).toBeGreaterThanOrEqual(5);
-  expect(poses.at(-1)).toMatchObject({ mode: 'measured', status: 'tracked', x: 0, y: 1.6, z: 0.6, heading: 0, pitch: 0 });
+  expect(poses.at(-1)).toMatchObject({ mode: 'measured', status: 'tracked', x: 0, y: 1.4, z: 0.6, heading: 0, pitch: 0 });
   // Times count up from when the room view opened, in milliseconds.
   const times = log.entries.map((entry: { t: number }) => entry.t);
   expect(times).toEqual([...times].sort((a, b) => a - b));
@@ -60,8 +60,8 @@ test('8th Wall poses move the phone, and the headset sees where it really is', a
   // The person stands 1.62 m tall at the phone, a step to the right and toward the desk, turned a quarter left.
   const quarterLeft = { x: 0, y: Math.sin(Math.PI / 4), z: 0, w: Math.cos(Math.PI / 4) };
   await engineFrame(phone, { x: 0.4, y: 1.62, z: 0.9 }, quarterLeft);
-  await expect(vr.getByTestId('marker-position')).toHaveText('0.40, 1.62, 0.90 m');
-  await expect(vr.getByTestId('presence-phone')).toHaveText('Phone · here · 0.40, 1.62, 0.90 m · heading 1.57 rad');
+  await expect(vr.getByTestId('marker-position')).toHaveText('0.40, 1.40, 0.90 m');
+  await expect(vr.getByTestId('presence-phone')).toHaveText('Phone · here · 0.40, 1.40, 0.90 m · heading 1.57 rad');
   await phone.close();
   await vr.close();
 });
@@ -100,7 +100,7 @@ test('while the engine starts, the phone asks for gentle movement and the headse
   await expect(vr.getByTestId('tracking')).toHaveText('Inactive · no positional input');
   await engineFrame(phone, { x: 0.2, y: 1.55, z: 1.4 });
   await expect(vr.getByTestId('tracking')).toHaveText('Tracked');
-  await expect(vr.getByTestId('marker-position')).toHaveText('0.20, 1.55, 1.40 m');
+  await expect(vr.getByTestId('marker-position')).toHaveText('0.20, 1.40, 1.40 m');
   await expect(phone.getByTestId('view-status')).toHaveText('Tap the box to select it');
   await phone.close();
   await vr.close();
@@ -117,13 +117,13 @@ test('a loss holds the view, tells the headset the phone is lost, and recovery t
   await closeMap(phone);
   await engineFrame(phone, { x: 0.5, y: 1.5, z: 1 });
   await expect(vr.getByTestId('marker-position')).toHaveText('0.50, 1.50, 1.00 m');
-  await expect(vr.getByTestId('presence-phone')).toHaveText('Phone · here · 0.50, 1.50, 1.00 m · heading 0.00 rad');
+  await expect(vr.getByTestId('presence-phone')).toHaveText('Phone · here · 0.50, 1.40, 1.00 m · heading 0.00 rad');
   // Lost, the engine reports a guess tens of metres away, as it did on the iPhone.
   await engineFrame(phone, { x: 46.5, y: 24.9, z: -25.2 }, undefined, INITIALIZING);
   await expect(phone.getByTestId('view-status')).toHaveText('Tracking lost · point at something with detail and move slower');
   await expect(vr.getByTestId('tracking')).toHaveText('Lost · position unavailable');
   // The phone stops reporting where it is, so the headset marks it stale at the last good place.
-  await expect(vr.getByTestId('presence-phone')).toHaveText('Phone · stale · 0.50, 1.50, 1.00 m · heading 0.00 rad', { timeout: 5000 });
+  await expect(vr.getByTestId('presence-phone')).toHaveText('Phone · stale · 0.50, 1.40, 1.00 m · heading 0.00 rad', { timeout: 5000 });
   // The engine finds its place again, away from the start, so its pose is kept as it is.
   await engineFrame(phone, { x: 0.6, y: 1.5, z: 0.9 });
   await expect(vr.getByTestId('tracking')).toHaveText('Tracked');
@@ -155,13 +155,13 @@ test('a loss while carrying puts the box down, and a new hold starts only after 
   await phone.getByRole('button', { name: 'Connect phone', exact: true }).click();
   await closeMap(phone);
   await expect(phone.getByTestId('room-status')).toHaveAttribute('data-available', 'true');
-  // 1.2 m back and up, tilted 45° down: the screen centre meets the floor at the box, which fills the
+  // 1.4 m back and up (the held height), tilted 45° down: the screen centre meets the floor at the box, which fills the
   // middle of the screen, and holding it aims at its own place, so dropping it leaves it there. Its
   // place comes from Python, since tests share one room.
   const room = await (await phone.request.get('/api/room')).json() as { entities: { id: string; position: { x: number; z: number } }[] };
   const box = room.entities.find(entity => entity.id === 'box')!.position;
   const tilted = { x: Math.sin(-Math.PI / 8), y: 0, z: 0, w: Math.cos(-Math.PI / 8) };
-  await engineFrame(phone, { x: box.x, y: 1.2, z: box.z + 1.2 }, tilted);
+  await engineFrame(phone, { x: box.x, y: 1.4, z: box.z + 1.4 }, tilted);
   await expect(vr.getByTestId('tracking')).toHaveText('Tracked');
   // The view moves to the new pose on its next drawn frame.
   await phone.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -181,7 +181,7 @@ test('a loss while carrying puts the box down, and a new hold starts only after 
   expect(place.y).toBeCloseTo(0);
   expect(place.z).toBeCloseTo(box.z);
   await phone.mouse.up();
-  await engineFrame(phone, { x: box.x, y: 1.2, z: box.z + 1.2 }, tilted);
+  await engineFrame(phone, { x: box.x, y: 1.4, z: box.z + 1.4 }, tilted);
   await expect(phone.getByTestId('view-status')).toHaveText('Box selected · press and hold it to pick it up');
   await phone.mouse.down();
   await expect(phone.getByTestId('view-status')).toHaveText(/^Carrying box/);
@@ -204,15 +204,15 @@ test('after a loss the engine restarts at the start, so the room is lined up aga
   // Standing beside the cabinet, facing a quarter left, when tracking is lost.
   const quarterLeft = { x: 0, y: Math.sin(Math.PI / 4), z: 0, w: Math.cos(Math.PI / 4) };
   await engineFrame(phone, { x: 1.4, y: 1.46, z: -0.6 }, quarterLeft);
-  await expect(vr.getByTestId('marker-position')).toHaveText('1.40, 1.46, -0.60 m');
+  await expect(vr.getByTestId('marker-position')).toHaveText('1.40, 1.40, -0.60 m');
   await engineFrame(phone, { x: 9, y: 9, z: 9 }, quarterLeft, INITIALIZING);
   // Recovered, the engine says the phone is back at the start facing the desk, 2.8 m higher, as on the iPhone.
   await engineFrame(phone, { x: 0, y: 4.26, z: 1.5 });
-  await expect(vr.getByTestId('marker-position')).toHaveText('1.40, 1.46, -0.60 m');
+  await expect(vr.getByTestId('marker-position')).toHaveText('1.40, 1.40, -0.60 m');
   await expect(vr.getByTestId('presence-phone')).toContainText('heading 1.57 rad');
   // Half a metre forward in the engine's new world is half a metre where the phone faces: toward -x.
   await engineFrame(phone, { x: 0, y: 4.26, z: 1.0 });
-  await expect(vr.getByTestId('marker-position')).toHaveText('0.90, 1.46, -0.60 m');
+  await expect(vr.getByTestId('marker-position')).toHaveText('0.90, 1.40, -0.60 m');
   await phone.close();
   await vr.close();
 });
@@ -233,7 +233,7 @@ test('in measured mode, Recentre makes where the phone is the start again; tappi
   await engineFrame(phone, { x: 1, y: 1.5, z: 0 });
   await engineFrame(phone, { x: 1, y: 1.5, z: 0 }, undefined, INITIALIZING);
   await engineFrame(phone, { x: 0, y: 1.5, z: 1.6 });
-  await expect(vr.getByTestId('marker-position')).toHaveText('1.00, 1.50, 0.00 m');
+  await expect(vr.getByTestId('marker-position')).toHaveText('1.00, 1.40, 0.00 m');
   // The restart opens the map to place the phone again (#129); closed, the room is tapped.
   await closeMap(phone);
   await phone.mouse.click(195, 300);
@@ -242,7 +242,7 @@ test('in measured mode, Recentre makes where the phone is the start again; tappi
   await phone.getByRole('button', { name: 'Recentre', exact: true }).click();
   expect((await engineCalls(phone)).recenters).toBe(1);
   await engineFrame(phone, { x: 0, y: 1.5, z: 1.6 });
-  await expect(vr.getByTestId('marker-position')).toHaveText('0.00, 1.50, 1.60 m');
+  await expect(vr.getByTestId('marker-position')).toHaveText('0.00, 1.40, 1.60 m');
   await phone.close();
   await vr.close();
 });
@@ -280,7 +280,7 @@ test('turning while tracking is lost is measured by the orientation sensor and k
   // Lost, the person turns a quarter to the left.
   await turnSensor(90);
   await engineFrame(phone, { x: 0, y: 1.5, z: 1.6 });
-  await expect(vr.getByTestId('marker-position')).toHaveText('0.00, 1.50, 1.00 m');
+  await expect(vr.getByTestId('marker-position')).toHaveText('0.00, 1.40, 1.00 m');
   await expect(vr.getByTestId('presence-phone')).toContainText('heading 1.57 rad');
   await phone.close();
   await vr.close();
@@ -409,7 +409,7 @@ test('the gaze cursor pauses measured tracking, which the headset sees as lost, 
   await expect(phone.getByTestId('tracking-mode')).toHaveText('Tracking · 8th Wall, measured');
   await engineFrame(phone, { x: 0.2, y: 1.5, z: 1.4 });
   await expect(vr.getByTestId('tracking')).toHaveText('Tracked');
-  await expect(vr.getByTestId('marker-position')).toHaveText('0.20, 1.50, 1.40 m');
+  await expect(vr.getByTestId('marker-position')).toHaveText('0.20, 1.40, 1.40 m');
   await phone.close();
   await vr.close();
 });
@@ -614,6 +614,18 @@ test('when the scale is measured the view does not jump: only the height rises t
   // From there, half a metre by 8th Wall is a metre in the room.
   await engineFrame(phone, { x: 0.8, y: 0.7, z: 1.6 });
   await expect(vr.getByTestId('marker-position')).toHaveText('1.30, 1.40, 1.60 m');
+  await phone.close();
+  await vr.close();
+});
+
+test("the view stays at the held height above the room's floor however 8th Wall's height drifts", async ({ browser }) => {
+  const { phone, vr } = await phoneAndHeadset(browser);
+  await holdStill(phone, { x: 0, y: 0.7, z: 1.6 }, 1700);
+  // 8th Wall's height drifts 0.2 m up and then 0.3 m down: scaled by 2 that would be 1.8 m and 0.8 m.
+  await engineFrame(phone, { x: 0.25, y: 0.9, z: 1.6 });
+  await expect(vr.getByTestId('marker-position')).toHaveText('0.50, 1.40, 1.60 m');
+  await engineFrame(phone, { x: 0.5, y: 0.4, z: 1.6 });
+  await expect(vr.getByTestId('marker-position')).toHaveText('1.00, 1.40, 1.60 m');
   await phone.close();
   await vr.close();
 });
