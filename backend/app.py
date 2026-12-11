@@ -474,6 +474,26 @@ def create_app(
     # Each new route to the exit, and the arrival, for the pilot (#284).
     room.guidance_changed = lambda wire: session_logs.record("route", wire)
 
+    def log_safety(entity_id: str, event: str) -> None:
+        """A safety item placed (#346), picked up or put down (#347), in the run going."""
+        entity = next((entity for entity in room.entities if entity.id == entity_id), None)
+        if entity is None or not entity.safety:
+            return
+        session_logs.record(
+            "safety",
+            {
+                "event": event,
+                "item": entity.furniture,
+                "id": entity.id,
+                "position": entity.position.model_dump(),
+            },
+        )
+
+    # The occupant's carrying (#347), however a hold ends: let go, lost tracking or leaving.
+    room.hold_changed = lambda event, held: (
+        log_safety(held.entity, event) if held.owner == "mobile_master" else None
+    )
+
     hazards = HazardGeneration(
         data / "hazards",
         generator,
@@ -1260,17 +1280,7 @@ def create_app(
                         if result != "ok":
                             await reject(*FURNITURE_REFUSALS[result])
                             continue
-                        if item is not None and item.role == "safety":
-                            placed = room.entities[-1]
-                            session_logs.record(
-                                "safety",
-                                {
-                                    "event": "placed",
-                                    "item": item.id,
-                                    "id": placed.id,
-                                    "position": placed.position.model_dump(),
-                                },
-                            )
+                        log_safety(room.entities[-1].id, "placed")
                         await room.broadcast()
                     elif isinstance(incoming, ResizeFurnitureMessage):
                         result = room.resize_furniture(

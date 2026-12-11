@@ -409,6 +409,11 @@ function entityLabel(id: string): string {
   return state?.room.entities.find(entity => entity.id === id)?.label ?? id;
 }
 
+/** Whether the object is safety equipment (#346). */
+function isSafety(id: string): boolean {
+  return state?.room.entities.find(entity => entity.id === id)?.safety === true;
+}
+
 function showError(message: string): void {
   element('error').textContent = message;
   element('error').hidden = false;
@@ -557,14 +562,19 @@ function applyState(next: SessionState): void {
     // The pick-up was accepted after the finger lifted, so drop it at once.
     endHold();
   } else if (mine && !before) {
-    element('view-status').textContent = `Carrying ${entityLabel(mine.entity)} · turn and tilt to place it, let go to drop it`;
+    // Safety equipment says it is held (#347): the occupant has something in hand to use.
+    element('view-status').textContent = isSafety(mine.entity)
+      ? `Holding: ${entityLabel(mine.entity).toLowerCase()} · let go to put it down`
+      : `Carrying ${entityLabel(mine.entity)} · turn and tilt to place it, let go to drop it`;
   } else if (!mine && before) {
     releasing = null;
     carryFloor = null;
     view?.predict(null);
     element('view-status').textContent = tracking.status === 'lost' && trackingHint
       ? trackingHint
-      : `Dropped ${entityLabel(before.entity)}`;
+      : isSafety(before.entity)
+        ? `Put down ${entityLabel(before.entity).toLowerCase()}`
+        : `Dropped ${entityLabel(before.entity)}`;
   }
   controls();
   view?.apply(next);

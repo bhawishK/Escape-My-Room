@@ -130,6 +130,7 @@ def furniture_entity(
         position=position,
         rotation=yaw_rotation(yaw),
         furniture=item.id,
+        safety=item.role == "safety",
     )
 
 
