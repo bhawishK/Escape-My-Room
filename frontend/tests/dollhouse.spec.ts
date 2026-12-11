@@ -210,22 +210,23 @@ test('carried and turned anywhere, grown back near life size it lines up with th
 /** The room's anchor in the `local` space before alignment: the floor 1.6 m below the eyes. */
 const ANCHOR = { yaw: 0, offset: { x: 0, y: -1.6, z: 0 } };
 
-test('the resident stands in the dollhouse where they stand in the room, facing the same way', () => {
+test('the resident is marked in the dollhouse where their phone is in the room, facing the same way', () => {
   const figure = residentFigure(
-    { tracking_status: 'tracked', position: { x: 2, y: 0, z: -1 }, heading: 0.3 }, TABLE, ANCHOR)!;
+    { tracking_status: 'tracked', position: { x: 2, y: 1.4, z: -1 }, heading: 0.3 }, TABLE, ANCHOR)!;
 
-  // Their feet at (2, -1.6, -1) in the `local` space; the quarter turn takes room +x to -z and
-  // room -z to -x, a twentieth of the size, around the table point (0, 0.8, -1).
-  close(figure.position, { x: -0.05, y: 0.72, z: -1.1 });
+  // The phone at (2, -0.2, -1) in the `local` space; the quarter turn takes room +x to -z and
+  // room -z to -x, a twentieth of the size, around the table point (0, 0.8, -1). Its height is
+  // the phone's own, not a body's: nothing is added for feet or a head.
+  close(figure.position, { x: -0.05, y: 0.79, z: -1.1 });
   expect(figure.heading).toBeCloseTo(0.3 + Math.PI / 2, 9);
   expect(figure.opacity).toBe(1);
 });
 
-test('the resident is drawn at least 8 cm tall in a small dollhouse, and to scale in a large one', () => {
+test('the resident marker is life size in the room and never below a quarter in a small dollhouse', () => {
   const presence = { tracking_status: 'tracked' as const, position: { x: 0, y: 0, z: 0 }, heading: 0 };
-  expect(residentFigure(presence, { ...TABLE, scale: 1 / 40 }, ANCHOR)!.height).toBeCloseTo(0.08, 9);
-  // Life size, a figure is as tall as a standing person.
-  expect(residentFigure(presence, LIFE_SIZE, ANCHOR)!.height).toBeCloseTo(1.55, 9);
+  expect(residentFigure(presence, LIFE_SIZE, ANCHOR)!.scale).toBeCloseTo(1, 9);
+  expect(residentFigure(presence, { ...TABLE, scale: 0.5 }, ANCHOR)!.scale).toBeCloseTo(0.5, 9);
+  expect(residentFigure(presence, { ...TABLE, scale: 1 / 40 }, ANCHOR)!.scale).toBeCloseTo(0.25, 9);
 });
 
 test('a stale resident is faint, and one inactive, lost or without a place is not drawn', () => {

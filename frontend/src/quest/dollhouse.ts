@@ -158,34 +158,34 @@ export class DollhouseCarry {
   }
 }
 
-/** How tall the resident's figure is at life size, and the least it is drawn in a dollhouse. */
-export const FIGURE_METRES = 1.55;
-const SMALLEST_FIGURE_METRES = 0.08;
+/** The least the resident's marker is drawn in a dollhouse, as a share of its life size. */
+const SMALLEST_MARKER_SCALE = 0.25;
 
 /** Where the room's anchor puts room metres in the `local` space before any dollhouse. */
 export interface RoomAnchor { yaw: number; offset: Position }
 
 /**
- * The resident's figure in the dollhouse (#182): where their feet are and which way they face in
- * the `local` space, how tall it is drawn and how solid. A figure to scale would be lost at 1:40,
- * so it is never drawn smaller than 8 cm. Null when they have no place to show: inactive, lost,
- * or not yet placed.
+ * The resident's marker in the dollhouse (#182): where their phone is and which way they face in
+ * the `local` space, how big it is drawn and how solid. Only the phone is tracked, so the marker
+ * is a head at the phone, with no body guessed down to the floor. A marker to scale would be lost
+ * at 1:40, so it is never drawn below a quarter of its life size. Null when they have no place to
+ * show: inactive, lost, or not yet placed.
  */
 export function residentFigure(
   presence: PresenceState | undefined,
   view: DollhouseView,
   anchor: RoomAnchor,
-): { position: Position; heading: number; height: number; opacity: number } | null {
+): { position: Position; heading: number; scale: number; opacity: number } | null {
   const shown = presence?.tracking_status === 'tracked' || presence?.tracking_status === 'stale';
   if (!shown || !presence.position || presence.heading === null) return null;
-  const turnedFeet = turned(presence.position, anchor.yaw);
+  const turnedPhone = turned(presence.position, anchor.yaw);
   const inRoomSpace = {
-    x: anchor.offset.x + turnedFeet.x, y: anchor.offset.y + turnedFeet.y, z: anchor.offset.z + turnedFeet.z,
+    x: anchor.offset.x + turnedPhone.x, y: anchor.offset.y + turnedPhone.y, z: anchor.offset.z + turnedPhone.z,
   };
   return {
     position: toDollhouse(view, inRoomSpace),
     heading: presence.heading + anchor.yaw + view.yaw,
-    height: Math.max(FIGURE_METRES * view.scale, SMALLEST_FIGURE_METRES),
+    scale: Math.max(view.scale, SMALLEST_MARKER_SCALE),
     opacity: presence.tracking_status === 'stale' ? 0.35 : 1,
   };
 }
