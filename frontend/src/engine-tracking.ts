@@ -312,8 +312,13 @@ export class EngineTracking implements PhoneTracking {
    * height and the positioning fixes drift; only x, z and the orientation are theirs.
    */
   private report(pose: RoomPose): void {
-    this.latest = { position: { ...pose.position, y: this.heldAt }, orientation: pose.orientation };
+    this.latest = this.atHeld(pose);
     this.events.moved(this.latest);
+  }
+
+  /** `pose` at the held height above the room's floor. */
+  private atHeld(pose: RoomPose): RoomPose {
+    return { position: { ...pose.position, y: this.heldAt }, orientation: pose.orientation };
   }
 
   get active(): boolean { return this.running; }
@@ -436,8 +441,9 @@ export class EngineTracking implements PhoneTracking {
             if (this.lostFrom) this.recover(engine, this.lostFrom);
             const measured = this.scale.sample(engine.position, performance.now());
             if (measured) this.events.scaled(measured);
-            this.latest = this.fusion.toRoom(engine) ??
-              this.intoRoom({ position: this.scale.toRoom(engine.position), orientation: engine.orientation });
+            // Pinned now, not only when reported: the status below may send it to Python first.
+            this.latest = this.atHeld(this.fusion.toRoom(engine) ??
+              this.intoRoom({ position: this.scale.toRoom(engine.position), orientation: engine.orientation }));
           }
           this.reportStatus();
           if (this.normal) this.report(this.latest!);

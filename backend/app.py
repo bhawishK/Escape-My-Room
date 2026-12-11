@@ -82,7 +82,6 @@ from backend.protocol import (
     CalibrateMessage,
     CancelDrillMessage,
     ClearAlignmentMessage,
-    DesignerHandMessage,
     EntityTransformMessage,
     GripMessage,
     GuideExitMessage,
@@ -144,7 +143,6 @@ type Incoming = (
     | PrepareDrillMessage
     | CancelDrillMessage
     | ResizeFurnitureMessage
-    | DesignerHandMessage
     | GuideExitMessage
 )
 LOG = logging.getLogger(__name__)
@@ -174,7 +172,6 @@ INCOMING: dict[str, type[Incoming]] = {
     "prepare_drill": PrepareDrillMessage,
     "cancel_drill": CancelDrillMessage,
     "resize_furniture": ResizeFurnitureMessage,
-    "designer_hand": DesignerHandMessage,
     "guide_exit": GuideExitMessage,
 }
 
@@ -257,10 +254,6 @@ MANIPULATION_REFUSALS = {
     "no_grip": ("no_grip", "The controller has no grip pose."),
 }
 
-
-# The designer's hand is passed to the phone at most this often, in seconds (#185). The headset
-# sends one every 50 ms; this only stops a flood, never a hand delayed and bunched by the network.
-HAND_SECONDS = 0.025
 
 CARRYING = "Someone is carrying the box. Let go of it before changing the room."
 
@@ -1015,9 +1008,6 @@ def create_app(
         sequence = 0
         presence_sequence = 0
         grip_sequence = 0
-        hand_sequence = 0
-        # When this headset's hand was last passed to the phone (#185), on the loop's clock.
-        hand_passed_at = -math.inf
         outbox = Outbox(socket, room.delivery_delay)
 
         async def reject(code: str, message: str) -> None:
@@ -1043,10 +1033,6 @@ def create_app(
                 if room.manipulation is not None and room.manipulation.owner == role:
                     room.drop()
                 if previous is not None:
-                    # A headset replaced by a new tab takes its hand (#185).
-                    phone = room.outboxes.get("mobile_master")
-                    if role == "vr_solver" and phone is not None:
-                        phone.reply({"type": "designer_hand", "position": None, "length": None})
                     try:
                         await asyncio.wait_for(
                             previous.close(code=1000, reason="Device connected in another tab"),
@@ -1098,38 +1084,6 @@ def create_app(
                         sequence = incoming.sequence
                         room.accept_pose(incoming)
                         await room.broadcast()
-                    elif isinstance(incoming, DesignerHandMessage):
-                        if role != "vr_solver":
-                            await reject("role_forbidden", "Only the headset sends its hand.")
-                            continue
-                        if incoming.sequence <= hand_sequence:
-                            await reject(
-                                "stale_sequence", "Hand sequences must increase on this socket."
-                            )
-                            continue
-                        hand_sequence = incoming.sequence
-                        now = asyncio.get_running_loop().time()
-                        # At most one place every HAND_SECONDS; the hand going always passes.
-                        if incoming.position is not None and now - hand_passed_at < HAND_SECONDS:
-                            continue
-                        hand = incoming.position
-                        session_logs.record(
-                            "hand",
-                            {"position": None if hand is None else hand.model_dump()},
-                            sample=None if hand is None else "hand",
-                        )
-                        phone = room.outboxes.get("mobile_master")
-                        if phone is not None:
-                            position = incoming.position
-                            phone.reply(
-                                {
-                                    "type": "designer_hand",
-                                    "position": None if position is None else position.model_dump(),
-                                    "length": None if position is None else incoming.length,
-                                }
-                            )
-                            if position is not None:
-                                hand_passed_at = now
                     elif isinstance(incoming, GuideExitMessage):
                         if role != "vr_solver":
                             await reject("role_forbidden", "Only the headset guides.")
@@ -1494,10 +1448,6 @@ def create_app(
                     room.disconnect(role)
                     if role == "vr_solver":
                         session_logs.end("headset left")
-                    # The headset gone, so is its hand in the phone's room (#185).
-                    phone = room.outboxes.get("mobile_master")
-                    if role == "vr_solver" and phone is not None:
-                        phone.reply({"type": "designer_hand", "position": None, "length": None})
                     await room.broadcast()
             await outbox.close()
 
