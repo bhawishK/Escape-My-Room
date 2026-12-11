@@ -18,7 +18,7 @@ import { RoomMap, type Spot } from '../room-map';
 import { SessionClient } from '../session';
 import { VoiceCall, voiceLine, voiceNote } from '../voice';
 import {
-  DollhouseCarry, DollhouseScaling, GripSmoother, dollhousePlacement, fromDollhouse,
+  DollhouseCarry, DollhouseScaling, GripSmoother, dollhousePlacement, fromDollhouse, startView,
   throwInRoom, yawOf, orientationFromDollhouse, scaleLabel, velocityFromDollhouse,
 } from './dollhouse';
 import { FloorTouch, refloored, saveFloor, savedFloor, withFloor } from './floor-touch';
@@ -130,6 +130,12 @@ let gestureLine: { text: string; until: number } | null = null;
 /** A fist held up mutes and unmutes the voice call (#175). */
 /** Two pinches shrink the room into a dollhouse and grow it back (#180). Only this headset's view. */
 const scaling = new DollhouseScaling();
+/**
+ * The room starts as a dollhouse in front of the head, not life size around it (#373): once the
+ * headset first sees an alignment, and after lining up once Python has the new one. `true` waits
+ * for any alignment; a calibration waits for that one.
+ */
+let startSmall: CalibrationInput | true | null = true;
 /** One hand holding nothing carries a small room, to move and turn it (#182). */
 const carry = new DollhouseCarry();
 let carrier: XRInputSource | null = null;
@@ -684,6 +690,8 @@ function showPlaced(next: SessionState): void {
 function standOnMap(spot: Spot, heading: number | null): void {
   if (!connected) return;
   lifeSize();
+  // Standing on the map is a life-size place in the room: it never starts as a dollhouse.
+  startSmall = null;
   const now = calibrationNow ?? NO_CALIBRATION;
   const current = aligned();
   // A tap without a drag keeps the way the person faces now.
@@ -982,7 +990,18 @@ function confirmAlignment(): void {
   if (!connected) return;
   pauseNotice = null;
   lifeSize();
-  client.sendCalibration(calibrationNow ?? NO_CALIBRATION);
+  const calibration = calibrationNow ?? NO_CALIBRATION;
+  client.sendCalibration(calibration);
+  startSmall = calibration;
+}
+
+/** Whether `alignment` is the one the room should start small from now (#373). */
+function startsSmall(alignment: AlignmentState): boolean {
+  if (startSmall === null) return false;
+  if (startSmall === true) return true;
+  const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
+  return near(alignment.yaw, startSmall.yaw) && near(alignment.origin.x, startSmall.origin.x) &&
+    near(alignment.origin.y, startSmall.origin.y) && near(alignment.origin.z, startSmall.origin.z);
 }
 
 /**
@@ -1300,6 +1319,10 @@ function frame(xrFrame: XRFrame, time: number): void {
   // First, so the gaze and every hand below reach into the room as it is drawn this frame.
   // The dollhouse is drawn from the alignment: without one, back to life size, carried or not.
   if (!alignment) lifeSize();
+  else if (head && startsSmall(alignment) && !scaling.scaling) {
+    startSmall = null;
+    scaling.startAt(startView(alignment, head));
+  }
   const pinches = sample.inputs
     .filter(input => input.holding && input.source !== holder && input.source !== taking?.source)
     .flatMap(input => input.pinchAt ? [input.pinchAt] : []);

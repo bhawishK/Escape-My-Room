@@ -50,6 +50,38 @@ export function velocityFromDollhouse(view: DollhouseView, velocity: Position): 
   return turned({ x: velocity.x / scale, y: velocity.y / scale, z: velocity.z / scale }, -view.yaw);
 }
 
+/** How big the room first appears after lining up (#373): a 4 m room is 50 cm across. */
+export const START_SCALE = 1 / 8;
+const START_AHEAD_METRES = 0.6;
+const START_BELOW_EYES_METRES = 0.5;
+
+/**
+ * The dollhouse the room starts as after lining up (#373), instead of life size around the head:
+ * its floor centre 60 cm ahead of the head and half a metre below the eyes, turned as the real room.
+ */
+export function startView(alignment: CalibrationInput, head: { position: Position; orientation: Rotation }): DollhouseView {
+  const { x: qx, y: qy, z: qz, w: qw } = head.orientation;
+  // The head's forward along the floor, as `alignmentFromPose` reads it.
+  const forwardX = -2 * (qw * qy + qx * qz);
+  const forwardZ = -1 + 2 * (qx * qx + qy * qy);
+  const along = Math.hypot(forwardX, forwardZ) || 1;
+  const ahead = {
+    x: head.position.x + START_AHEAD_METRES * forwardX / along,
+    y: head.position.y - START_BELOW_EYES_METRES,
+    z: head.position.z + START_AHEAD_METRES * forwardZ / along,
+  };
+  // The room's floor centre in room space: the `local` point `roomPoint` takes to the room's origin.
+  const { yaw, origin } = alignment;
+  const cosine = Math.cos(yaw);
+  const sine = Math.sin(yaw);
+  const centre = { x: -(cosine * origin.x - sine * origin.z), y: -origin.y, z: -(sine * origin.x + cosine * origin.z) };
+  return {
+    scale: START_SCALE,
+    yaw: 0,
+    offset: { x: ahead.x - START_SCALE * centre.x, y: ahead.y - START_SCALE * centre.y, z: ahead.z - START_SCALE * centre.z },
+  };
+}
+
 /** The smallest and largest the room is drawn. */
 export const SMALLEST = 1 / 40;
 const LARGEST = 1;
@@ -100,6 +132,12 @@ export class DollhouseScaling {
     const drawn = toDollhouse({ ...view, scale, offset: { x: 0, y: 0, z: 0 } }, held);
     this.view = { scale, yaw: view.yaw, offset: { x: centre.x - drawn.x, y: centre.y - drawn.y, z: centre.z - drawn.z } };
     return this.view;
+  }
+
+  /** Draws the room as `view`, ending any scaling: the dollhouse it starts as after lining up (#373). */
+  startAt(view: DollhouseView): void {
+    this.start = null;
+    this.view = view;
   }
 
   /** Back to life size, ending any scaling: after a reset, a new session or a lost alignment. */
