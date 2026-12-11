@@ -50,8 +50,6 @@ let roomViewOpen = false;
 let selected: string | null = null;
 /** Whether a finger is holding the selected object; Python decides whether it is picked up. */
 let holding = false;
-/** The commander's verdict last said on the phone (#348), so each is said once. */
-let verdictShown: string | null = null;
 /** The hold this phone has asked to end, so it is asked once. */
 let releasing: number | null = null;
 /** How motion reaches this device, for the diagnostic report. */
@@ -579,14 +577,12 @@ function applyState(next: SessionState): void {
         ? `Put down ${entityLabel(before.entity).toLowerCase()}`
         : `Dropped ${entityLabel(before.entity)}`;
   }
-  // The commander's verdict at a fire (#348), said once as it comes.
-  const verdict = next.room.verdict ?? null;
-  const verdictKey = verdict ? `${verdict.hazard}:${verdict.choice}` : null;
-  if (role === 'mobile_master' && verdictKey !== verdictShown) {
-    const line = verdictLine(verdict);
-    if (line) element('view-status').textContent = line;
-  }
-  verdictShown = verdictKey;
+  // The commander's verdict at a fire (#348), on its own line while it stands.
+  const verdict = role === 'mobile_master' ? verdictLine(next.room.verdict ?? null) : null;
+  const verdictElement = element('verdict-line');
+  verdictElement.hidden = verdict === null;
+  verdictElement.textContent = verdict ?? '';
+  verdictElement.dataset.choice = next.room.verdict?.choice ?? '';
   controls();
   view?.apply(next);
   if (role) view?.applyView(next.alignment[role]);
