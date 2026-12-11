@@ -24,6 +24,12 @@ def placed(headset, phone, item, position, known=frozenset()):
     return next(entity for entity in furniture(state) if entity["id"] not in known)
 
 
+def held_by(event, role):
+    """A state in which `role` holds something."""
+    held = event["type"] == "state" and event["state"]["manipulation"]
+    return bool(held) and held["owner"] == role
+
+
 def carry(phone, entity_id, sequence):
     """The phone selects the entity, stands looking at the floor, picks it up and lets it go."""
     phone.send(json.dumps({"type": "select", "room_version": 1, "id": entity_id}))
@@ -76,3 +82,66 @@ def test_picking_up_and_putting_down_safety_equipment_is_logged_and_furniture_is
     assert [line["event"] for line in logged] == ["placed", "picked_up", "put_down"]
     for line in logged:
         assert line["id"] == extinguisher["id"] and line["item"] == "fire_extinguisher"
+
+
+def test_a_carry_ended_by_lost_tracking_is_logged_and_a_headset_grab_is_not(
+    start_service, tmp_path
+):
+    made_hazard(tmp_path)
+    with (
+        start_service(tmp_path, ESCAPE_ROOM_PREPARED_DIR=str(SPLAT_ROOM)) as url,
+        open_socket(url, "vr_solver") as headset,
+        open_socket(url, "mobile_master") as phone,
+    ):
+        started(headset, phone)
+        extinguisher = placed(headset, phone, "fire_extinguisher", {"x": 0.5, "y": 0.3, "z": 0.5})
+
+        # The headset grabs and lets go: the occupant didn't carry it.
+        headset.send(
+            json.dumps(
+                {
+                    "type": "acquire",
+                    "room_version": 1,
+                    "id": extinguisher["id"],
+                    "position": extinguisher["position"],
+                    "orientation": {"x": 0.0, "y": 0.0, "z": 0.0, "w": 1.0},
+                }
+            )
+        )
+        held = receive_until(headset, lambda event: held_by(event, "vr_solver"))["state"][
+            "manipulation"
+        ]
+        headset.send(json.dumps({"type": "release", "manipulation_id": held["id"]}))
+        receive_until(
+            headset,
+            lambda event: event["type"] == "state" and event["state"]["manipulation"] is None,
+        )
+
+        # The phone picks it up, then loses tracking, which drops it.
+        phone.send(json.dumps({"type": "select", "room_version": 1, "id": extinguisher["id"]}))
+        pose = {
+            "type": "pose",
+            "sequence": 1,
+            "tracking_status": "tracked",
+            "reference_space": "room",
+            "position": {"x": 0.0, "y": 1.5, "z": 0.8},
+            "heading": 0.0,
+            "pitch": -math.pi / 4,
+        }
+        phone.send(json.dumps(pose))
+        phone.send(json.dumps({"type": "acquire", "room_version": 1, "id": extinguisher["id"]}))
+        receive_until(phone, lambda event: held_by(event, "mobile_master"))
+        phone.send(
+            json.dumps(
+                pose
+                | {"sequence": 2, "tracking_status": "lost", "position": None}
+                | {"heading": None, "pitch": None}
+            )
+        )
+        receive_until(
+            phone, lambda event: event["type"] == "state" and event["state"]["manipulation"] is None
+        )
+
+        (run,) = logs(url)
+        logged = [line for line in lines(url, run["id"]) if line["kind"] == "safety"]
+    assert [line["event"] for line in logged] == ["placed", "picked_up", "put_down"]

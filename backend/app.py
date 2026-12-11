@@ -489,6 +489,11 @@ def create_app(
             },
         )
 
+    # The occupant's carrying (#347), however a hold ends: let go, lost tracking or leaving.
+    room.hold_changed = lambda event, held: (
+        log_safety(held.entity, event) if held.owner == "mobile_master" else None
+    )
+
     hazards = HazardGeneration(
         data / "hazards",
         generator,
@@ -1246,13 +1251,8 @@ def create_app(
                                 )
                                 continue
                             result = room.acquire(role, incoming.room_version, incoming.id, grip)
-                            if result == "ok":
-                                log_safety(incoming.id, "picked_up")
                         else:
-                            held = room.manipulation
                             result = room.release(role, incoming.manipulation_id, incoming.velocity)
-                            if result == "ok" and held is not None:
-                                log_safety(held.entity, "put_down")
                         if result == "unavailable":
                             await reject(
                                 "room_unavailable",

@@ -249,6 +249,8 @@ class PrototypeRoom:
     # The one hold in progress, shared with both devices; its id counts up across holds.
     manipulation: Manipulation | None = None
     manipulation_count: int = 0
+    # Told of each hold that starts ("picked_up") or ends ("put_down") by any path (#347).
+    hold_changed: Callable[[str, Manipulation], None] | None = None
     # Placed furniture is numbered furniture_1, furniture_2, ... and a number is never reused.
     furniture_count: int = 0
     # Counts pieces added to the catalogue, so pages reload it when one is made (#187).
@@ -666,6 +668,7 @@ class PrototypeRoom:
             self.physics.hold(entity_id)
         self.carry()
         self.revision += 1
+        self.tell_hold("picked_up")
         return "ok"
 
     def carry_height(self, entity_id: str) -> float:
@@ -710,6 +713,7 @@ class PrototypeRoom:
         if self.physics is not None:
             self.physics.hold(entity_id)
         self.revision += 1
+        self.tell_hold("picked_up")
         return "ok"
 
     def accept_grip(
@@ -993,7 +997,13 @@ class PrototypeRoom:
                 entity.position = spot
         if self.physics is not None:
             self.physics.release(entity, velocity)
+        self.tell_hold("put_down")
         self.manipulation = None
+
+    def tell_hold(self, event: str) -> None:
+        """Tell `hold_changed` that the hold going has started or is ending."""
+        if self.hold_changed is not None and self.manipulation is not None:
+            self.hold_changed(event, self.manipulation)
 
     def disconnect(self, role: Role) -> None:
         self.sockets.pop(role, None)
