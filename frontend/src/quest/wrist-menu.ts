@@ -3,7 +3,8 @@
  *
  * - Drill, open first: the drill's line, one big fire button that moves through Prepare, making,
  *   Start and Stop, with Call off beside it; Hold to speak (say what happens); Guiding · Stop, only
- *   while the phone user is guided; and Mute.
+ *   while the phone user is guided; and Mute. Under them, the Safety row: the safety equipment to
+ *   place (#346).
  * - Room: the furniture catalogue, Hold to speak and Make it (a new piece), and Floor.
  *
  * Exit VR sits small in the top corner on both. Checking the left wrist like a watch shows the menu
@@ -30,6 +31,7 @@ const TAB_ABOVE = 0.315;
 const LINE_ABOVE = 0.26;
 const FIRST_ROW = 0.2;
 const SECOND_ROW = 0.13;
+const SAFETY_ROW = 0.06;
 /** The catalogue's pieces this far apart. */
 const SLOT_METRES = 0.08;
 /**
@@ -53,6 +55,8 @@ export interface WristMenu {
   line: Position;
   /** The catalogue's pieces, on the Room tab; else none. */
   pieces: Position[];
+  /** The safety equipment (#346), on the Drill tab; else none. */
+  safety: Position[];
   /** The tab's buttons by name. */
   buttons: Partial<Record<WristButton, Position>>;
 }
@@ -61,6 +65,7 @@ export interface WristMenu {
 export type WristChoice =
   | { kind: 'tab'; tab: WristTab }
   | { kind: 'piece'; index: number }
+  | { kind: 'safety'; index: number }
   | { kind: 'button'; button: WristButton }
   | null;
 
@@ -68,6 +73,8 @@ export type WristChoice =
 export interface WristOptions {
   /** How many pieces the catalogue has. */
   pieces?: number;
+  /** How many safety items there are to place (#346). */
+  safety?: number;
   /** Whether the phone user is being guided: Guiding · Stop shows only then. */
   guiding?: boolean;
 }
@@ -94,6 +101,7 @@ export function wristMenu(hand: Position, headYaw: number, tab: WristTab, option
     tabs: { drill: at(-TAB_WIDTH / 2 - 0.005, TAB_ABOVE), room: at(TAB_WIDTH / 2 + 0.005, TAB_ABOVE) },
     line: at(0, LINE_ABOVE),
     pieces: tab === 'room' ? row(options.pieces ?? 0, SLOT_METRES, FIRST_ROW) : [],
+    safety: tab === 'drill' ? row(options.safety ?? 0, SLOT_METRES, SAFETY_ROW) : [],
     buttons,
   };
 }
@@ -115,7 +123,7 @@ export function onButton(
   return Math.hypot(along, up, across);
 }
 
-/** What a pinch at `point` is on: a tab, a piece, a button, or nothing. The nearest if several. */
+/** What a pinch at `point` is on: a tab, a piece, a safety item, a button, or nothing. The nearest if several. */
 export function wristChoice(menu: WristMenu, point: Position): WristChoice {
   let best: WristChoice = null;
   let nearest = Infinity;
@@ -125,6 +133,9 @@ export function wristChoice(menu: WristMenu, point: Position): WristChoice {
   for (const tab of WRIST_TABS) consider({ kind: 'tab', tab }, onButton(menu.right, menu.tabs[tab], TAB_WIDTH, point));
   menu.pieces.forEach((piece, index) => {
     consider({ kind: 'piece', index }, onButton(menu.right, piece, SLOT_METRES - 2 * EDGE, point, PIECE_HALF_HEIGHT, PIECE_DEPTH));
+  });
+  menu.safety.forEach((item, index) => {
+    consider({ kind: 'safety', index }, onButton(menu.right, item, SLOT_METRES - 2 * EDGE, point, PIECE_HALF_HEIGHT, PIECE_DEPTH));
   });
   for (const [button, at] of Object.entries(menu.buttons) as [WristButton, Position][]) {
     consider({ kind: 'button', button }, onButton(menu.right, at, BUTTON_WIDTH[button], point));

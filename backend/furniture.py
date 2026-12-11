@@ -14,7 +14,14 @@ from typing import Literal
 
 from pydantic import Field
 
-from backend.prepared_room import EntitySize, Rotation, SceneEntity, floor_bounds, floor_top
+from backend.prepared_room import (
+    EntitySize,
+    Rotation,
+    SceneEntity,
+    floor_bounds,
+    floor_pieces,
+    floor_top,
+)
 from backend.protocol import Position, WireModel
 
 FURNITURE_DIR = Path(__file__).resolve().parents[1] / "assets" / "furniture"
@@ -266,6 +273,60 @@ def free_spot(
             if fits(x, z):
                 return Position(x=x, y=position.y, z=z)
     return None
+
+
+# A hand let go a little below an object's top still means on it: hand tracking is a few
+# centimetres out, and in the dollhouse a centimetre of hand is many in the room (#346).
+SUPPORT_REACH = 0.1
+
+
+def support_under(entities: list[SceneEntity], position: Position) -> SceneEntity | None:
+    """The object that something let go at `position` stands on (#346): the highest upright one,
+    the floor aside, with `position` over its footprint and its top no higher than a little
+    above `position`. None over open floor."""
+    floors = {entity.id for entity in floor_pieces(entities)}
+    best: SceneEntity | None = None
+    for entity in entities:
+        tipped = abs(entity.rotation.x) > UPRIGHT or abs(entity.rotation.z) > UPRIGHT
+        if entity.id in floors or tipped:
+            continue
+        top = entity.position.y + entity.size.height
+        if top > position.y + SUPPORT_REACH:
+            continue
+        # The point in the object's own frame, turned back by its yaw.
+        yaw = 2 * math.atan2(entity.rotation.y, entity.rotation.w)
+        dx, dz = position.x - entity.position.x, position.z - entity.position.z
+        across = math.cos(yaw) * dx - math.sin(yaw) * dz
+        along = math.sin(yaw) * dx + math.cos(yaw) * dz
+        if abs(across) > entity.size.width / 2 or abs(along) > entity.size.depth / 2:
+            continue
+        if best is None or top > best.position.y + best.size.height:
+            best = entity
+    return best
+
+
+def kept_on(support: SceneEntity, position: Position, size: EntitySize, yaw: float) -> Position:
+    """Where a piece of `size` turned by `yaw`, let go over `support` at `position`, stands on
+    it (#346): on its top, moved in just enough that none of it hangs over an edge. A piece
+    wider than the top stands at its middle."""
+    support_yaw = 2 * math.atan2(support.rotation.y, support.rotation.w)
+    # The piece's half extents along the support's own axes.
+    turn = yaw - support_yaw
+    half_across = (abs(math.cos(turn)) * size.width + abs(math.sin(turn)) * size.depth) / 2
+    half_along = (abs(math.sin(turn)) * size.width + abs(math.cos(turn)) * size.depth) / 2
+    dx, dz = position.x - support.position.x, position.z - support.position.z
+    cos, sin = math.cos(support_yaw), math.sin(support_yaw)
+    across = cos * dx - sin * dz
+    along = sin * dx + cos * dz
+    room_across = max(support.size.width / 2 - half_across, 0.0)
+    room_along = max(support.size.depth / 2 - half_along, 0.0)
+    across = min(max(across, -room_across), room_across)
+    along = min(max(along, -room_along), room_along)
+    return Position(
+        x=support.position.x + cos * across + sin * along,
+        y=support.position.y + support.size.height,
+        z=support.position.z - sin * across + cos * along,
+    )
 
 
 def on_floor(
