@@ -67,7 +67,7 @@ export class QuestRoom {
     new THREE.BufferGeometry(),
     new THREE.LineBasicMaterial({ color: WALL_OUTLINE_COLOUR, transparent: true, opacity: WALL_OUTLINE_OPACITY, depthTest: false }),
   );
-  /** The room's exits (#282): an outline round each opening and a ring on the floor inside it. */
+  /** The room's exits (#282): an outline round each opening. */
   private readonly exitGroup = new THREE.Group();
   private exitsDrawn = '';
   /** The phone user's route to the chosen exit (#284), as Python sends it. */
@@ -819,7 +819,8 @@ export class QuestRoom {
     try {
       // Every asset loads before any shows, so a failure never leaves half a room. Placed
       // furniture is drawn by `late` once the room shows: several pieces can share one model.
-      const own = roomOwn(room.entities);
+      // The orange prop box every splat room is built with is not drawn in the headset.
+      const own = roomOwn(room.entities).filter(entity => entity.id !== PROP_BOX);
       const urls = [...new Set(own.map(entity => entity.asset_url))];
       const [scenes, splat] = await Promise.all([
         Promise.all(urls.map(url => this.loader.loadAsync(url).then(
@@ -879,6 +880,7 @@ export class QuestRoom {
     this.entityRoots = roots;
     this.hazardRoom = { group, splat, entities: room.entities, roots };
     this.container.dataset.roomVersion = String(room.room_version);
+    this.container.dataset.drawn = [...roots.keys()].sort().join(',');
     // Shown only once the splat is really in this scene: a second copy of three.js would refuse it.
     this.container.dataset.splat = splat && splat.parent === group ? 'shown' : '';
   }
@@ -962,11 +964,14 @@ function routeLine(): THREE.Line {
   return line;
 }
 
+/** The movable box splat rooms are built with (assets/splat-room/build_room.py). */
+const PROP_BOX = 'box';
+
 /** The offer's label over an exit at life size, in metres; half that in the dollhouse (#282). */
 const OFFER_LABEL_METRES = 0.5;
 const EXIT_COLOURS = { idle: 0xffffff, offered: 0xffc020, chosen: 0x30d080 } as const;
 
-/** An exit's outline round its opening and a ring on the floor at its anchor, in room metres. */
+/** An exit's outline round its opening, in room metres. */
 function exitMarker(exit: RoomExit): THREE.Group {
   const group = new THREE.Group();
   group.name = exit.id;
@@ -984,12 +989,7 @@ function exitMarker(exit: RoomExit): THREE.Group {
     new THREE.LineBasicMaterial({ transparent: true, depthTest: false }),
   );
   line.renderOrder = 6;
-  const ringGeometry = new THREE.RingGeometry(0.18, 0.26, 32);
-  ringGeometry.rotateX(-Math.PI / 2);
-  const ring = new THREE.Mesh(ringGeometry, new THREE.MeshBasicMaterial({ transparent: true, depthTest: false }));
-  ring.position.set(exit.anchor[0], 0.02, exit.anchor[1]);
-  ring.renderOrder = 6;
-  group.add(line, ring);
+  group.add(line);
   return group;
 }
 
