@@ -67,7 +67,7 @@ export class QuestRoom {
     new THREE.BufferGeometry(),
     new THREE.LineBasicMaterial({ color: WALL_OUTLINE_COLOUR, transparent: true, opacity: WALL_OUTLINE_OPACITY, depthTest: false }),
   );
-  /** The room's exits (#282): an outline round each opening. */
+  /** The room's exits (#282): an outline round each opening and a ring on the floor inside it. */
   private readonly exitGroup = new THREE.Group();
   private exitsDrawn = '';
   /** The phone user's route to the chosen exit (#284), as Python sends it. */
@@ -855,8 +855,10 @@ export class QuestRoom {
   /** Draws furniture placed since the room loaded (#181), and takes away what is gone. */
   private drawLate(entities: readonly RoomEntity[]): void {
     if (!this.roomGroup) return;
-    this.late.sync(entities, this.entityRoots, this.roomGroup, furniture => {
+    // The prop box is skipped here too: anything missing from the room's roots is drawn late.
+    this.late.sync(entities.filter(entity => entity.id !== PROP_BOX), this.entityRoots, this.roomGroup, furniture => {
       this.container.dataset.furniture = String(furniture);
+      this.container.dataset.drawn = [...this.entityRoots.keys()].sort().join(',');
     });
   }
 
@@ -971,7 +973,7 @@ const PROP_BOX = 'box';
 const OFFER_LABEL_METRES = 0.5;
 const EXIT_COLOURS = { idle: 0xffffff, offered: 0xffc020, chosen: 0x30d080 } as const;
 
-/** An exit's outline round its opening, in room metres. */
+/** An exit's outline round its opening and a ring on the floor at its anchor, in room metres. */
 function exitMarker(exit: RoomExit): THREE.Group {
   const group = new THREE.Group();
   group.name = exit.id;
@@ -989,7 +991,12 @@ function exitMarker(exit: RoomExit): THREE.Group {
     new THREE.LineBasicMaterial({ transparent: true, depthTest: false }),
   );
   line.renderOrder = 6;
-  group.add(line);
+  const ringGeometry = new THREE.RingGeometry(0.18, 0.26, 32);
+  ringGeometry.rotateX(-Math.PI / 2);
+  const ring = new THREE.Mesh(ringGeometry, new THREE.MeshBasicMaterial({ transparent: true, depthTest: false }));
+  ring.position.set(exit.anchor[0], 0.02, exit.anchor[1]);
+  ring.renderOrder = 6;
+  group.add(line, ring);
   return group;
 }
 
