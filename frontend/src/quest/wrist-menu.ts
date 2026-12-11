@@ -3,9 +3,9 @@
  *
  * - Drill, open first: the drill's line, one big fire button that moves through Prepare, making,
  *   Start and Stop, with Call off beside it; Hold to speak (say what happens); Guiding · Stop, only
- *   while the phone user is guided; and Mute. Under them, the Safety row: the safety equipment to
- *   place (#346).
- * - Room: the furniture catalogue, Hold to speak and Make it (a new piece), and Floor.
+ *   while the phone user is guided; and Mute.
+ * - Room: the furniture catalogue, then the safety equipment to place (#346) in the same row, as
+ *   the room's other objects; Hold to speak and Make it (a new piece), and Floor.
  *
  * Exit VR sits small in the top corner on both. Checking the left wrist like a watch shows the menu
  * (#337). Positions are in the `local` space, laid out across the person's view as the head faces.
@@ -31,7 +31,6 @@ const TAB_ABOVE = 0.315;
 const LINE_ABOVE = 0.26;
 const FIRST_ROW = 0.2;
 const SECOND_ROW = 0.13;
-const SAFETY_ROW = 0.06;
 /** The catalogue's pieces this far apart. */
 const SLOT_METRES = 0.08;
 /**
@@ -55,7 +54,7 @@ export interface WristMenu {
   line: Position;
   /** The catalogue's pieces, on the Room tab; else none. */
   pieces: Position[];
-  /** The safety equipment (#346), on the Drill tab; else none. */
+  /** The safety equipment (#346), on the Room tab after the pieces; else none. */
   safety: Position[];
   /** The tab's buttons by name. */
   buttons: Partial<Record<WristButton, Position>>;
@@ -96,12 +95,15 @@ export function wristMenu(hand: Position, headYaw: number, tab: WristTab, option
   }
   const row = (count: number, apart: number, above: number) =>
     Array.from({ length: count }, (_, index) => at((index - (count - 1) / 2) * apart, above));
+  // The Room tab's row: the catalogue's pieces, then the safety equipment, as one set of objects.
+  const pieceCount = tab === 'room' ? options.pieces ?? 0 : 0;
+  const slots = tab === 'room' ? row(pieceCount + (options.safety ?? 0), SLOT_METRES, FIRST_ROW) : [];
   return {
     tab, right,
     tabs: { drill: at(-TAB_WIDTH / 2 - 0.005, TAB_ABOVE), room: at(TAB_WIDTH / 2 + 0.005, TAB_ABOVE) },
     line: at(0, LINE_ABOVE),
-    pieces: tab === 'room' ? row(options.pieces ?? 0, SLOT_METRES, FIRST_ROW) : [],
-    safety: tab === 'drill' ? row(options.safety ?? 0, SLOT_METRES, SAFETY_ROW) : [],
+    pieces: slots.slice(0, pieceCount),
+    safety: slots.slice(pieceCount),
     buttons,
   };
 }
