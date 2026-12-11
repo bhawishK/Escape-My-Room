@@ -9,7 +9,7 @@ const SPOT = { x: 1.0, z: 0.6 };
 test('carrying the extinguisher, the phone says it is holding it, and letting go puts it down', async ({ browser }) => {
   const headset = await browser.newPage();
   await headset.goto(`${ORIGIN}/api/health`);
-  // The headset places it, as the wrist menu's Safety row does (#346), and takes it away after.
+  // The headset places it, as the wrist menu's Room tab does (#346), and takes it away after.
   const placed = await headset.evaluate(async spot => {
     const socket = new WebSocket(`ws://${location.host}/api/ws?role=vr_solver`);
     (window as unknown as { headset: WebSocket }).headset = socket;

@@ -401,7 +401,7 @@ export class QuestRoom {
    * The wrist menu (#204, #277), or null to hide it: its tabs with one chosen, the line of text,
    * and the tab's catalogue pieces (#184), each fitting a 6.5 cm cube, or its buttons. `busy` turns
    * Hold to speak into Listening and Make it into Stop; `fire` is the fire button's face; `progress`,
-   * from 0 to 1, fills a bar under the line while a fire is made (#335). `safety` are the Drill tab's
+   * from 0 to 1, fills a bar under the line while a fire is made (#335). `safety` are the Room tab's
    * safety equipment (#346), drawn as the pieces are.
    */
   showWristMenu(

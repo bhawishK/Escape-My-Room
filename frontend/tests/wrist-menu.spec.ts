@@ -41,16 +41,18 @@ test('the Drill tab has the big fire button and Call off, Hold to speak and Mute
   close(wristMenu(HAND, 0, 'drill', { guiding: true }).buttons.guide, { x: 0, y: 1.13, z: -0.4 });
 });
 
-test('the Drill tab has a Safety row under its buttons, and a pinch on an item takes it (#346)', () => {
-  const drill = wristMenu(HAND, 0, 'drill', { safety: 3 });
-  expect(drill.safety).toHaveLength(3);
-  close(drill.safety[0], { x: -0.08, y: 1.06, z: -0.4 });
-  close(drill.safety[2], { x: 0.08, y: 1.06, z: -0.4 });
-  expect(wristChoice(drill, { x: 0.005, y: 1.07, z: -0.41 })).toEqual({ kind: 'safety', index: 1 });
-  // Hold to speak, just above, is still pressed where it was.
-  expect(wristChoice(drill, { x: -0.11, y: 1.13, z: -0.4 })).toEqual({ kind: 'button', button: 'speak' });
-  // The Room tab has no Safety row.
-  expect(wristMenu(HAND, 0, 'room', { safety: 3 }).safety).toEqual([]);
+test('the safety equipment sits in the Room tab\'s row after the furniture, and a pinch on it takes it (#346)', () => {
+  // Three pieces and one fire extinguisher: four slots in one row, 8 cm apart.
+  const room = wristMenu(HAND, 0, 'room', { pieces: 3, safety: 1 });
+  expect(room.pieces).toHaveLength(3);
+  expect(room.safety).toHaveLength(1);
+  close(room.pieces[0], { x: -0.12, y: 1.2, z: -0.4 });
+  close(room.pieces[2], { x: 0.04, y: 1.2, z: -0.4 });
+  close(room.safety[0], { x: 0.12, y: 1.2, z: -0.4 });
+  expect(wristChoice(room, { x: 0.125, y: 1.21, z: -0.41 })).toEqual({ kind: 'safety', index: 0 });
+  expect(wristChoice(room, { x: 0.045, y: 1.2, z: -0.4 })).toEqual({ kind: 'piece', index: 2 });
+  // The Drill tab has no Safety row any more.
+  expect(wristMenu(HAND, 0, 'drill', { pieces: 3, safety: 1 }).safety).toEqual([]);
 });
 
 test('the Room tab has the catalogue, Hold to speak, Make it and Floor', () => {
