@@ -410,6 +410,11 @@ function entityLabel(id: string): string {
   return state?.room.entities.find(entity => entity.id === id)?.label ?? id;
 }
 
+/** The catalogue item an object is, if it is placed furniture or safety equipment. */
+function heldItem(id: string): string | null {
+  return state?.room.entities.find(entity => entity.id === id)?.furniture ?? null;
+}
+
 /** Whether the object is safety equipment (#346). */
 function isSafety(id: string): boolean {
   return state?.room.entities.find(entity => entity.id === id)?.safety === true;
@@ -559,6 +564,8 @@ function applyState(next: SessionState): void {
     `${held.owner === 'mobile_master' ? 'Phone' : 'Headset'} is moving ${entityLabel(held.entity)}` :
     'No object is being moved';
   const mine = ownHold();
+  // The torch held lights the way through the smoke (#349).
+  view?.setTorch(role === 'mobile_master' && !!mine && heldItem(mine.entity) === 'torch');
   if (mine && !holding) {
     // The pick-up was accepted after the finger lifted, so drop it at once.
     endHold();

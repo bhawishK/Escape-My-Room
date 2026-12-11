@@ -307,6 +307,48 @@ export function smokeDepth(sources: readonly SmokeSource[], room: SmokeRoom, x: 
   return deepest;
 }
 
+/**
+ * The torch (#349): carried on the phone, it thins the smoke in a cone ahead of the camera, so the
+ * route and the exits stay in sight. Out to this far, within this angle of where the phone looks.
+ */
+export const TORCH_HALF_ANGLE = Math.PI / 6;
+export const TORCH_REACH_METRES = 4;
+/** Straight ahead and close, the smoke keeps this much less than all of its opacity. */
+const TORCH_STRENGTH = 0.8;
+
+const smoothstep = (t: number) => t * t * (3 - 2 * t);
+
+/**
+ * What a splat's opacity is multiplied by, `angle` radians off the torch's beam and `distance`
+ * metres from it: least straight ahead and near, rising to 1 at the cone's edge and its reach.
+ */
+export function torchThinning(angle: number, distance: number): number {
+  if (angle >= TORCH_HALF_ANGLE || distance >= TORCH_REACH_METRES) return 1;
+  const across = smoothstep(Math.max(0, angle) / TORCH_HALF_ANGLE);
+  const along = smoothstep(Math.max(0, distance) / TORCH_REACH_METRES);
+  return 1 - TORCH_STRENGTH * (1 - across) * (1 - along);
+}
+
+/** Where the torch is and the way it points, in the smoke's own (room) frame. */
+export interface TorchBeam {
+  origin: { x: number; y: number; z: number };
+  direction: { x: number; y: number; z: number };
+}
+
+/** The thinning of a splat at (x, y, z) by `torch`; 1 without one. */
+export function torchAt(torch: TorchBeam | null, x: number, y: number, z: number): number {
+  if (!torch) return 1;
+  const dx = x - torch.origin.x;
+  const dy = y - torch.origin.y;
+  const dz = z - torch.origin.z;
+  const distance = Math.hypot(dx, dy, dz);
+  const { direction: d } = torch;
+  const length = Math.hypot(d.x, d.y, d.z);
+  if (distance === 0 || length === 0) return torchThinning(0, 0);
+  const cosine = (dx * d.x + dy * d.y + dz * d.z) / (distance * length);
+  return torchThinning(Math.acos(Math.max(-1, Math.min(1, cosine))), distance);
+}
+
 /** The splats that draw the smoke, a fixed number, shared between the fires burning. */
 export class RoomSmoke {
   private readonly packed: InstanceType<Spark['PackedSplats']>;
@@ -325,8 +367,11 @@ export class RoomSmoke {
     this.mesh.name = 'room-smoke';
   }
 
-  /** Every splat placed for this moment: each fire gets an equal share, in puffs. */
-  update(sources: readonly SmokeSource[], room: SmokeRoom): void {
+  /**
+   * Every splat placed for this moment: each fire gets an equal share, in puffs. With a `torch`
+   * (#349), the splats in its beam are drawn thinner; no splats are added.
+   */
+  update(sources: readonly SmokeSource[], room: SmokeRoom, torch: TorchBeam | null = null): void {
     const share = sources.length ? Math.floor(this.count / sources.length / SPLATS_PER_PUFF) * SPLATS_PER_PUFF : 0;
     const puffs = share / SPLATS_PER_PUFF;
     for (let i = 0; i < this.count; i++) {
@@ -336,7 +381,7 @@ export class RoomSmoke {
       if (source) {
         const k = i - which * share;
         const splat = smokeSplat(source, room, puffs, Math.floor(k / SPLATS_PER_PUFF), k % SPLATS_PER_PUFF, this.splat);
-        opacity = splat.opacity;
+        opacity = splat.opacity * torchAt(torch, splat.x, splat.y, splat.z);
         if (opacity > 0) {
           const g = splat.grey;
           this.packed.setSplat(i, this.centre.set(splat.x, splat.y, splat.z), this.scales.setScalar(splat.size), this.turn, opacity, this.colour.setRGB(g, g * 0.97, g * 0.94));

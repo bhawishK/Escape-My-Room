@@ -28,6 +28,7 @@ export class DiagnosticScene {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(OVERVIEW_FOV, 1, 0.01, 100);
+  private torchOn = false;
   private readonly marker: THREE.Mesh<THREE.SphereGeometry, THREE.MeshStandardMaterial>;
   private readonly people = new Map<Role, THREE.Group>();
   private localRole: Role | null = null;
@@ -341,6 +342,11 @@ export class DiagnosticScene {
     this.outlineSelection();
   }
 
+  /** Whether the occupant holds the torch (#349): its beam thins the smoke ahead of the phone. */
+  setTorch(on: boolean): void {
+    this.torchOn = on;
+  }
+
   /**
    * Glides an object another device holds toward its accepted placements; null ends the glide,
    * and the next placement, the final one, is drawn exactly.
@@ -357,6 +363,8 @@ export class DiagnosticScene {
 
   /** Moves any glide on by `ms` milliseconds of drawing, and hazards on to this moment. */
   tick(ms: number): void {
+    // The torch's beam follows the phone each frame (#349).
+    this.hazards.shineTorch(this.torchOn ? this.camera : null);
     if (this.hazards.tick(this.clock.now(Date.now()))) this.changedAt = performance.now();
     this.hazeOver();
     this.drawRoute();
