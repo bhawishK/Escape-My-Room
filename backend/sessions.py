@@ -15,6 +15,7 @@ from backend.furniture import (
     CatalogueItem,
     free_spot,
     furniture_entity,
+    kept_on,
     on_floor,
     overlapping,
     support_under,
@@ -395,7 +396,7 @@ class PrototypeRoom:
             support = support_under(self.entities, position)
             spot = start
             if support is not None:
-                spot = Position(x=start.x, y=support.position.y + support.size.height, z=start.z)
+                spot = kept_on(support, start, item.size, yaw)
                 if support.kind != "movable" and not support.solid:
                     support.solid = True
                     if self.physics is not None:

@@ -305,6 +305,30 @@ def support_under(entities: list[SceneEntity], position: Position) -> SceneEntit
     return best
 
 
+def kept_on(support: SceneEntity, position: Position, size: EntitySize, yaw: float) -> Position:
+    """Where a piece of `size` turned by `yaw`, let go over `support` at `position`, stands on
+    it (#346): on its top, moved in just enough that none of it hangs over an edge. A piece
+    wider than the top stands at its middle."""
+    support_yaw = 2 * math.atan2(support.rotation.y, support.rotation.w)
+    # The piece's half extents along the support's own axes.
+    turn = yaw - support_yaw
+    half_across = (abs(math.cos(turn)) * size.width + abs(math.sin(turn)) * size.depth) / 2
+    half_along = (abs(math.sin(turn)) * size.width + abs(math.cos(turn)) * size.depth) / 2
+    dx, dz = position.x - support.position.x, position.z - support.position.z
+    cos, sin = math.cos(support_yaw), math.sin(support_yaw)
+    across = cos * dx - sin * dz
+    along = sin * dx + cos * dz
+    room_across = max(support.size.width / 2 - half_across, 0.0)
+    room_along = max(support.size.depth / 2 - half_along, 0.0)
+    across = min(max(across, -room_across), room_across)
+    along = min(max(along, -room_along), room_along)
+    return Position(
+        x=support.position.x + cos * across + sin * along,
+        y=support.position.y + support.size.height,
+        z=support.position.z - sin * across + cos * along,
+    )
+
+
 def on_floor(
     entities: list[SceneEntity], position: Position, size: EntitySize, yaw: float
 ) -> Position | None:
