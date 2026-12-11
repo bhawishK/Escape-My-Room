@@ -46,10 +46,12 @@ test('carrying the extinguisher, the phone says it is holding it, and letting go
   await phone.mouse.up();
   await expect(phone.getByTestId('view-status')).toHaveText('Put down fire extinguisher');
 
+  // Earlier furniture tests on this server may have left pieces, so count from what is there.
+  const before = Number(await phone.locator('#scene').getAttribute('data-furniture'));
   await headset.evaluate(id => {
     (window as unknown as { headset: WebSocket }).headset.send(JSON.stringify({ type: 'remove_furniture', room_version: 1, id }));
   }, placed);
-  await expect(phone.locator('#scene')).toHaveAttribute('data-furniture', '0');
+  await expect(phone.locator('#scene')).toHaveAttribute('data-furniture', String(before - 1));
   await phone.close();
   await headset.close();
 });
