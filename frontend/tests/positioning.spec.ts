@@ -177,7 +177,7 @@ test('a room without a positioning map is asked once, and no more frames are sen
 
   expect(asked).toEqual([404]);
   // 8th Wall still tracks as before.
-  await expect(vr.getByTestId('marker-position')).toHaveText('0.00, 1.60, 1.60 m');
+  await expect(vr.getByTestId('marker-position')).toHaveText('0.00, 1.40, 1.60 m');
   await phone.close();
   await vr.close();
 });

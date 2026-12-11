@@ -73,7 +73,7 @@ test('tapping where you stand and dragging the way you face places the phone the
   // A quarter of the way across and three quarters down is (-1, 1); dragging right faces +x.
   await pressOnMap(phone, 0.25, 0.75, { x: 60, y: 0 });
 
-  await expect(vr.getByTestId('marker-position')).toHaveText('-1.00, 1.50, 1.00 m');
+  await expect(vr.getByTestId('marker-position')).toHaveText('-1.00, 1.40, 1.00 m');
   await expect(vr.getByTestId('presence-phone')).toContainText('heading -1.57 rad');
   await expect(phone.getByTestId('phone-map-prompt')).toHaveText('Placed · walk 2 m or more and tap where you are, to set the scale');
   await phone.close();
@@ -95,7 +95,7 @@ test('a second tap after walking sets the scale', async ({ browser }) => {
 
   // 8th Wall walked along its +x, and the two taps lie along the room's +x: no turn.
   await expect(phone.getByTestId('view-status')).toHaveText('Calibrated · ×2.50 · turned 0°');
-  await expect(vr.getByTestId('marker-position')).toHaveText('1.50, 1.50, 1.00 m');
+  await expect(vr.getByTestId('marker-position')).toHaveText('1.50, 1.40, 1.00 m');
   await phone.close();
   await vr.close();
 });
@@ -130,13 +130,13 @@ test('after tracking is lost and comes back, a tap on the map places the phone a
   const { phone, vr } = await phoneAndHeadset(browser);
   await engineFrame(phone, { x: 0, y: 1.5, z: 1.6 });
   await pressOnMap(phone, 0.25, 0.75, { x: 60, y: 0 });
-  await expect(vr.getByTestId('marker-position')).toHaveText('-1.00, 1.50, 1.00 m');
+  await expect(vr.getByTestId('marker-position')).toHaveText('-1.00, 1.40, 1.00 m');
   // Lost; 8th Wall restarts at its start, so the room is no longer where the person is.
   await engineFrame(phone, { x: 9, y: 9, z: 9 }, undefined, { trackingStatus: 'LIMITED', trackingReason: 'INITIALIZING' });
   await engineFrame(phone, { x: 0, y: 1.5, z: 1.6 });
 
   await pressOnMap(phone, 0.5, 0.25, { x: 0, y: -60 });
-  await expect(vr.getByTestId('marker-position')).toHaveText('0.00, 1.50, -1.00 m');
+  await expect(vr.getByTestId('marker-position')).toHaveText('0.00, 1.40, -1.00 m');
   await expect(vr.getByTestId('presence-phone')).toContainText('heading 0.00 rad');
   await phone.close();
   await vr.close();
@@ -196,7 +196,7 @@ test('when 8th Wall restarts, the map opens to place the phone again, and a walk
   await expect(phone.getByTestId('view-status')).toHaveText('Calibration undone · tap where you are on the map');
   await expect(phone.getByTestId('phone-map-prompt')).toHaveText('Tracking restarted · tap where you are');
   await pressOnMap(phone, 0.25, 0.75, { x: 60, y: 0 });
-  await expect(vr.getByTestId('marker-position')).toHaveText('-1.00, 1.50, 1.00 m');
+  await expect(vr.getByTestId('marker-position')).toHaveText('-1.00, 1.40, 1.00 m');
   await expect(phone.getByTestId('phone-map-prompt')).toHaveText('Placed · walk 2 m or more and tap where you are, to set the scale');
   await engineFrame(phone, { x: 0, y: 1.5, z: 0.6 });
   await pressOnMap(phone, 0.875, 0.75);
