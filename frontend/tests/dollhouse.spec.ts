@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { alignmentFromPose } from '../src/alignment';
 import { pinchPoint } from '../src/quest/gestures';
 import {
-  DollhouseCarry, DollhouseScaling, GripSmoother, LIFE_SIZE, dollhousePlacement, fromDollhouse, paletteSlots, residentFigure, scaleLabel, slotAt, throwInRoom, orientationFromDollhouse, orientationToDollhouse, toDollhouse,
+  DollhouseCarry, DollhouseScaling, GripSmoother, LIFE_SIZE, dollhousePlacement, fromDollhouse, paletteSlots, residentFigure, scaleLabel, slotAt, startView, throwInRoom, orientationFromDollhouse, orientationToDollhouse, toDollhouse,
   velocityFromDollhouse, velocityToDollhouse, type DollhouseView,
 } from '../src/quest/dollhouse';
 
@@ -343,4 +344,26 @@ test('a pinch within 3.5 cm of a slot takes that piece; anywhere else takes none
   expect(slotAt(slots, { x: 0.07, y: 1.13, z: -0.41 })).toBe(2);
   expect(slotAt(slots, { x: 0.01, y: 1.12, z: -0.4 })).toBe(1);
   expect(slotAt(slots, { x: 0.03, y: 1.2, z: -0.4 })).toBeNull();
+});
+
+test('after lining up, the room starts as a 1:8 dollhouse 60 cm ahead and half a metre below the eyes (#373)', () => {
+  // Lined up standing at (1, 1.6, 2) facing -x: the room's floor centre is under the head.
+  const head = { position: { x: 1, y: 1.6, z: 2 }, orientation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 } };
+  const view = startView(alignmentFromPose(head.position, head.orientation, true), head);
+  expect(scaleLabel(view.scale)).toBe('1:8');
+  expect(view.yaw).toBe(0);
+  // The room's floor centre, at life size under the head, is drawn ahead of it.
+  close(toDollhouse(view, { x: 1, y: 0, z: 2 }), { x: 0.4, y: 1.1, z: 2 });
+  // A point 2 m ahead of the person in the room is 25 cm further ahead in the dollhouse.
+  close(toDollhouse(view, { x: -1, y: 0, z: 2 }), { x: 0.15, y: 1.1, z: 2 });
+});
+
+test('the starting dollhouse grows back to life size onto the real room (#373)', () => {
+  const head = { position: { x: 0, y: 1.5, z: 0 }, orientation: { x: 0, y: 0, z: 0, w: 1 } };
+  const scaling = new DollhouseScaling();
+  scaling.startAt(startView(alignmentFromPose(head.position, head.orientation, true), head));
+  scaling.update([{ x: -0.03, y: 1, z: -0.6 }, { x: 0.03, y: 1, z: -0.6 }], true);
+  scaling.update([{ x: -0.3, y: 1, z: -0.6 }, { x: 0.3, y: 1, z: -0.6 }], true);
+  scaling.update([], true);
+  expect(scaling.view).toEqual(LIFE_SIZE);
 });
