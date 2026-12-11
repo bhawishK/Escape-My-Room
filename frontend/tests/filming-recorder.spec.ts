@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// #100: the filming coach records the room video in the page, on the browser's fake camera, and
+// #100: the filming coach records the room video in the page, on a painted camera, and
 // the recording becomes the video to upload. Its checks are tested on real frames in
 // filming-coach.spec.ts; here, that they reach the screen.
 
@@ -39,6 +39,8 @@ async function paintedCamera(page: Page, colour: string) {
 }
 
 test('the coach records the room in the page and the recording is the video to upload', async ({ page }) => {
+  // Edge's own fake camera is sometimes dark enough that the coach won't stop.
+  await paintedCamera(page, '#c8b89a');
   const video = await openVideo(page);
   await video.getByRole('button', { name: 'Film with coach' }).click();
   const coach = page.getByRole('dialog', { name: 'Filming coach' });
