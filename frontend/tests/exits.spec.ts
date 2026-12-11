@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { RoomExit } from '../src/protocol';
-import { EXIT_FLOOR_METRES, EXIT_MARGIN_METRES, exitAlongRay, exitName, guidingLine } from '../src/quest/exits';
+import { EXIT_FLOOR_METRES, EXIT_MARGIN_METRES, exitAlongRay, exitLook, exitName, guidingLine } from '../src/quest/exits';
 
 // Pointing at an exit (#282): which door or window a ray is on, in room metres.
 
@@ -65,4 +65,14 @@ test('while guiding, the headset says how far the phone user has to go, until th
   expect(guidingLine({ ...routing, status: 'waiting', route: null, length: null }, EXITS)).toBe('Guiding to the door · waiting to see the phone user');
   expect(guidingLine({ ...routing, status: 'no_route', route: null, length: null }, EXITS)).toMatch(/^No clear way to the door/);
   expect(guidingLine({ ...routing, status: 'arrived', route: null, length: null }, EXITS)).toBe('The phone user is out, by the door');
+});
+
+test('a door\'s outline stays drawn at the door at life size, not only while a ray points at it', () => {
+  // At life size, unpointed: still shown, steady and white.
+  expect(exitLook('door_main', null, null, false)).toEqual({ look: 'idle', visible: true, opacity: 0.7 });
+  // In the dollhouse it stays faint.
+  expect(exitLook('door_main', null, null, true)).toEqual({ look: 'idle', visible: true, opacity: 0.35 });
+  // Pointed at, then chosen: as before.
+  expect(exitLook('door_main', 'door_main', null, false)).toEqual({ look: 'offered', visible: true, opacity: 0.95 });
+  expect(exitLook('door_main', null, 'door_main', false)).toEqual({ look: 'chosen', visible: true, opacity: 0.95 });
 });

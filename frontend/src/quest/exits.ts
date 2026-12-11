@@ -77,3 +77,18 @@ export function guidingLine(guidance: RoomGuidance | null, exits: readonly RoomE
   if (guidance.status === 'waiting' || guidance.length === null) return `Guiding to ${to} · waiting to see the phone user`;
   return `Guiding to ${to} · the phone user is ${guidance.length.toFixed(1)} m away`;
 }
+
+export type ExitLook = 'idle' | 'offered' | 'chosen';
+
+/**
+ * How an exit's outline is drawn: always at its door, in the dollhouse and at life size, so it
+ * stays put while the commander looks round; yellow while a ray offers it, green once chosen.
+ * Fainter in the dollhouse, where it is small and close.
+ */
+export function exitLook(
+  id: string, offered: string | null, chosen: string | null, dollhouse: boolean,
+): { look: ExitLook; visible: boolean; opacity: number } {
+  const look: ExitLook = id === offered ? 'offered' : id === chosen ? 'chosen' : 'idle';
+  const opacity = look !== 'idle' ? 0.95 : dollhouse ? 0.35 : 0.7;
+  return { look, visible: true, opacity };
+}
