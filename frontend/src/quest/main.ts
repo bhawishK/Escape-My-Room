@@ -33,6 +33,7 @@ import { Hud } from './hud';
 import { PieceResize, TAP_MS, isTap, sizeLabel } from './piece-resize';
 import { CUE_TEXT, modeBanner, pinchCue } from './pinch-cue';
 import { READY_FIRES, isReadyFire, pointChoice, pointMenu, type PointAction, type PointMenu } from './point-menu';
+import { updateJointPinches } from './joint-pinch';
 import { QuestRoom, type DrawnRay } from './room-view';
 import { ThrowVelocity } from './throw';
 import { WatchToggle, wristChoice, wristMenu, type WristMenu, type WristTab } from './wrist-menu';
@@ -96,6 +97,8 @@ let head: Pose | null = null;
 let tracking: FrameSample['tracking'] = 'lost';
 /** The hands whose pinch the session has selected. */
 const pinching = new Set<XRInputSource>();
+/** The Vision Pro page (/vision/) reads pinches from the hands' joints instead (`joint-pinch.ts`). */
+const PINCH_FROM_JOINTS = document.body.dataset.pinch === 'joints';
 /** The input holding an object, and the offset that keeps the object from jumping to it. */
 let holder: XRInputSource | null = null;
 let grabOffset: { x: number; y: number; z: number } | null = null;
@@ -1278,6 +1281,7 @@ function frame(xrFrame: XRFrame, time: number): void {
   frameTimes.push(performance.now());
   // The page's own animation frames stop in VR, so the glide moves on here.
   glide();
+  if (PINCH_FROM_JOINTS) updateJointPinches(xrFrame, reference, xrFrame.session.inputSources, pinching);
   const sample = readFrame(xrFrame, reference, pinching);
   if (sample.tracking !== tracking) {
     tracking = sample.tracking;
@@ -1750,8 +1754,10 @@ async function start(): Promise<void> {
       room?.setFloor(floorNow());
       report();
     }, () => undefined);
-    session?.addEventListener('selectstart', event => { if (event.inputSource.hand) pinching.add(event.inputSource); });
-    session?.addEventListener('selectend', event => { pinching.delete(event.inputSource); });
+    if (!PINCH_FROM_JOINTS) {
+      session?.addEventListener('selectstart', event => { if (event.inputSource.hand) pinching.add(event.inputSource); });
+      session?.addEventListener('selectend', event => { pinching.delete(event.inputSource); });
+    }
     session?.addEventListener('inputsourceschange', () => { controls(); report(); });
     // three.js has the reference space before it says the session started.
     world?.xrReferenceSpace?.addEventListener('reset', () => {

@@ -30,6 +30,7 @@ export default defineConfig({
   build: {
     // Beside the phone's build, which empties `dist` first: this one must not.
     emptyOutDir: false,
-    rolldownOptions: { input: { quest: 'quest/index.html' } },
+    // The Vision Pro page (/vision/) is the same page, reading pinches from the hands' joints.
+    rolldownOptions: { input: { quest: 'quest/index.html', vision: 'vision/index.html' } },
   },
 });
