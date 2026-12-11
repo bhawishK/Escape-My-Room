@@ -12,6 +12,7 @@ import {
 import { FireSound } from '../fire-sound';
 import { SMOKE_SPLATS } from '../smoke';
 import { HazardFrames, type HazardRoom } from '../hazard-frames';
+import { exitLook } from './exits';
 import { cutAway, wallBox, wallOutline, type WallSegment } from './walls';
 import type { FireStep } from './drill';
 import { POINT_BUTTON_METRES, POINT_NAMES, type PointAction, type PointMenu } from './point-menu';
@@ -242,8 +243,8 @@ export class QuestRoom {
 
   /** Draws the phone user where Python last placed them; faded while their tracking is stale. */
   /**
-   * The room's exits (#282): each outlined, faintly in the dollhouse; the one a ray offers in
-   * yellow with "Exit · guide here" over it; the one guided to in green, in the room too.
+   * The room's exits (#282): each outlined at its door, faintly in the dollhouse and steadily at
+   * life size; the one a ray offers in yellow with "Exit · guide here" over it; the one guided to in green.
    */
   showExits(exits: readonly RoomExit[], offered: string | null, chosen: string | null): void {
     const key = JSON.stringify(exits);
@@ -261,13 +262,13 @@ export class QuestRoom {
     }
     const small = this.view.scale < LIFE_SIZE_SCALE;
     for (const marker of this.exitGroup.children) {
-      const look = marker.name === offered ? 'offered' : marker.name === chosen ? 'chosen' : 'idle';
-      marker.visible = look !== 'idle' || small;
+      const { look, visible, opacity } = exitLook(marker.name, offered, chosen, small);
+      marker.visible = visible;
       marker.traverse(part => {
         const material = (part as THREE.Mesh).material as THREE.MeshBasicMaterial | undefined;
         if (!material) return;
         material.color.set(EXIT_COLOURS[look]);
-        material.opacity = look === 'idle' ? 0.35 : 0.95;
+        material.opacity = opacity;
       });
     }
     const exit = exits.find(candidate => candidate.id === offered);
