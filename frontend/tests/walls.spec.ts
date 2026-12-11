@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { cutAway, wallBox, wallsMiddle, type WallSegment } from '../src/quest/walls';
+import { cutAway, wallBox, wallOutline, wallsMiddle, type WallSegment } from '../src/quest/walls';
 
 // The room's walls in the dollhouse (#269): the cut-away, and each wall's place.
 
@@ -35,4 +35,15 @@ test('each wall\'s box lies along it', () => {
   // Running along +z: a quarter turn, local x to +z.
   expect(Math.cos(across.yaw)).toBeCloseTo(0, 9);
   expect(-Math.sin(across.yaw)).toBeCloseTo(1, 9);
+});
+
+test('a wall\'s outline is its floor line, its top line and the corner at each end, as line pairs', () => {
+  // The lounge's walls run at an angle to the room's axes.
+  const outline = wallOutline(wall([1.806, -3.715], [3.592, 1.126]));
+  expect(outline).toEqual([
+    1.806, 0, -3.715, 3.592, 0, 1.126,
+    1.806, 2.5, -3.715, 3.592, 2.5, 1.126,
+    1.806, 0, -3.715, 1.806, 2.5, -3.715,
+    3.592, 0, 1.126, 3.592, 2.5, 1.126,
+  ]);
 });

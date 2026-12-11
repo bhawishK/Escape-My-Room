@@ -98,3 +98,28 @@ def test_a_room_s_walls_reach_the_devices_with_the_room(start_service, tmp_path)
     with start_service(tmp_path / "data2", ESCAPE_ROOM_PREPARED_DIR=str(copy)) as url:
         walls = httpx.get(f"{url}/api/room", timeout=5).json()["walls"]
         assert len(walls) == 5 and walls[0]["height"] == 2.52
+
+
+# The lounge (room 20): its walls measured from the splat, a 5.16 x 6.16 m rectangle turned
+# 69.75 degrees, given as corners going round.
+LOUNGE = {
+    "walls": {
+        "corners": [[1.806, -3.715], [3.592, 1.126], [-2.187, 3.258], [-3.973, -1.583]],
+        "height": 2.6,
+    },
+    "openings": [],
+}
+
+
+def test_a_turned_room_given_by_its_corners_gets_a_wall_between_each_pair_going_round():
+    walls = walls_from_layout(LOUNGE)
+    corners = [tuple(c) for c in LOUNGE["walls"]["corners"]]
+    assert [(w.start, w.end) for w in walls] == list(zip(corners, corners[1:] + corners[:1]))
+    assert all(w.height == 2.6 for w in walls)
+    assert sorted(round(length(w), 2) for w in walls) == [5.16, 5.16, 6.16, 6.16]
+
+
+def test_corners_that_enclose_nothing_give_no_walls():
+    assert walls_from_layout({"walls": {"corners": [[0, 0], [1, 1]], "height": 2.6}}) == []
+    assert walls_from_layout({"walls": {"corners": [[0, 0], [1, 0], [2, 0]], "height": 2.6}}) == []
+    assert walls_from_layout({"walls": {"corners": "no", "height": 2.6}}) == []

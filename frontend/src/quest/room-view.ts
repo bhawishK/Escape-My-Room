@@ -12,7 +12,7 @@ import {
 import { FireSound } from '../fire-sound';
 import { SMOKE_SPLATS } from '../smoke';
 import { HazardFrames, type HazardRoom } from '../hazard-frames';
-import { cutAway, wallBox, type WallSegment } from './walls';
+import { cutAway, wallBox, wallOutline, type WallSegment } from './walls';
 import type { FireStep } from './drill';
 import { POINT_BUTTON_METRES, POINT_NAMES, type PointAction, type PointMenu } from './point-menu';
 import { BUTTON_WIDTH, LINE_WIDTH, TAB_NAMES, TAB_WIDTH, WRIST_TABS, type WristButton, type WristMenu } from './wrist-menu';
@@ -59,8 +59,13 @@ export class QuestRoom {
   private readonly phone: THREE.Group;
   private readonly highlight = new THREE.BoxHelper(new THREE.Object3D(), 0xffcc00);
   /** The commander's pointed spot on the room's floor, in room metres (#248). */
-  /** The room's walls (#269), in room metres, drawn only while the room is a dollhouse. */
+  /** The room's walls (#269), in room metres: see-through panels only while the room is a dollhouse. */
   private readonly wallGroup = new THREE.Group();
+  /** The walls' outlines: floor line, top line and corners, drawn at every scale over the splat. */
+  private readonly wallOutlines = new THREE.LineSegments(
+    new THREE.BufferGeometry(),
+    new THREE.LineBasicMaterial({ color: WALL_OUTLINE_COLOUR, transparent: true, opacity: WALL_OUTLINE_OPACITY, depthTest: false }),
+  );
   /** The room's exits (#282): an outline round each opening and a ring on the floor inside it. */
   private readonly exitGroup = new THREE.Group();
   private exitsDrawn = '';
@@ -182,6 +187,11 @@ export class QuestRoom {
     this.wallGroup.name = 'walls';
     this.wallGroup.visible = false;
     this.anchor.add(this.wallGroup);
+    this.wallOutlines.name = 'wall-outlines';
+    // Over the splat, which writes no depth the lines could hide behind reliably.
+    this.wallOutlines.renderOrder = 2;
+    this.wallOutlines.frustumCulled = false;
+    this.anchor.add(this.wallOutlines);
     this.exitGroup.name = 'exits';
     this.anchor.add(this.exitGroup);
     this.anchor.add(this.routeLine);
@@ -635,6 +645,11 @@ export class QuestRoom {
       panel.rotation.y = box.yaw;
       this.wallGroup.add(panel);
     }
+    this.wallOutlines.geometry.dispose();
+    this.wallOutlines.geometry = new THREE.BufferGeometry().setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute(walls.flatMap(wallOutline), 3),
+    );
     this.wallsCut = '';
     this.container.dataset.walls = String(walls.length);
   }
@@ -920,7 +935,10 @@ const fileName = (url: string) => url.split('/').pop() ?? url;
 /** A standing figure facing -z: a body, a head and a nose for the way they face. */
 /** The room's walls in the dollhouse (#269): drawn below this scale, this see-through. */
 const LIFE_SIZE_SCALE = 0.999;
-const WALL_OPACITY = 0.35;
+const WALL_OPACITY = 0.2;
+/** The walls' outlines, at every scale: light enough to read over the splat without hiding it. */
+const WALL_OUTLINE_COLOUR = 0xfff4d6;
+const WALL_OUTLINE_OPACITY = 0.85;
 
 /** The phone user's view cone (#248): how far it reaches, how wide, and how faint. */
 const VIEW_CONE = 'phone-view-cone';
