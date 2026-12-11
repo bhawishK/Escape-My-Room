@@ -41,7 +41,7 @@ from backend.env_file import load_env_file
 from backend.errors import Refusal
 from backend.filmed_object import aligner, film_object, filmed_cameras
 from backend.filming_check import CheckRequest, FilmingChecks
-from backend.furniture import Catalogue, CatalogueItem
+from backend.furniture import Catalogue, CatalogueItem, CatalogueRole
 from backend.furniture_generation import (
     FurnitureGeneration,
     GenerationError,
@@ -755,11 +755,12 @@ def create_app(
             return live_rooms.describe(loaded).model_dump()
 
     @app.get("/api/furniture")
-    async def furniture_catalogue() -> dict[str, Any]:
-        """The pieces the designer can place, with their true sizes and models (#181)."""
-        items = catalogue.listed()
+    async def furniture_catalogue(role: CatalogueRole = "furniture") -> dict[str, Any]:
+        """The pieces the designer can place, with their true sizes and models (#181); with
+        `role=safety`, the drill's safety equipment instead (#345)."""
+        items = catalogue.listed(role)
         # Without the built-in file, pieces made from descriptions (#186) are still listed.
-        if catalogue.error is not None and not items:
+        if role == "furniture" and catalogue.error is not None and not items:
             raise HTTPException(503, catalogue.error)
         return {"items": [item.model_dump() for item in items]}
 
@@ -929,6 +930,13 @@ def create_app(
         if path is None:
             raise HTTPException(404, "That hazard frame does not exist.")
         return FileResponse(path, media_type="application/octet-stream")
+
+    @app.get("/api/safety/{name}")
+    async def safety_model(name: str) -> FileResponse:
+        path = catalogue.safety_file(name)
+        if path is None:
+            raise HTTPException(404, "That safety model does not exist.")
+        return FileResponse(path, media_type="model/gltf-binary")
 
     @app.get("/api/furniture/{name}")
     async def furniture_model(name: str) -> FileResponse:
