@@ -7,7 +7,6 @@ has `t`, the milliseconds since the run started, and a `kind`:
 - `presence`: a person's tracking, position and facing, at most five times a second each;
 - `guide`: the exit the commander chose, or null when they stopped guiding (#284);
 - `route`: each new route to that exit and its status, `arrived` when the occupant is out (#284);
-- `hand`: the giant hand's position, or null, at most five times a second (#185);
 - `hazard`: a fire `started`, `stopped` or `removed`.
 
 Positions and guidance only: no pictures, sound or video. `ESCAPE_ROOM_SESSION_LOGS=0` turns it
@@ -26,7 +25,7 @@ from pathlib import Path
 from typing import Any, TextIO
 
 RUN_ID = re.compile(r"\d{8}T\d{6}Z-[0-9a-f]{6}")
-# Presence and the hand are logged at most this often, per person.
+# Presence is logged at most this often, per person.
 SAMPLE_SECONDS = 0.2
 
 
@@ -83,7 +82,7 @@ class SessionLogs:
 
     def record(self, kind: str, fields: dict[str, Any], sample: str | None = None) -> None:
         """Logs a line in the run going, if any. Lines given a `sample` key are kept at most every
-        SAMPLE_SECONDS for that key; lines without one, such as a hand or a spot going, always."""
+        SAMPLE_SECONDS for that key; lines without one, such as a spot going, always."""
         if self.file is None:
             return
         if sample is not None:

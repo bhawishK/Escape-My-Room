@@ -14,12 +14,11 @@ import { RAY_REACH_METERS, grabbedPosition, offsetOf, rayForward, targetAlongRay
 import type {
   AlignmentState, CatalogueItem, FurnitureJob, Position, PresenceInput, RoomEntity, Rotation, SessionState,
 } from '../protocol';
-import { floorPieces } from '../room';
 import { RoomMap, type Spot } from '../room-map';
 import { SessionClient } from '../session';
 import { VoiceCall, voiceLine, voiceNote } from '../voice';
 import {
-  DollhouseCarry, DollhouseScaling, GripSmoother, HAND_METRES, dollhousePlacement, fromDollhouse, handInDollhouse,
+  DollhouseCarry, DollhouseScaling, GripSmoother, dollhousePlacement, fromDollhouse,
   throwInRoom, yawOf, orientationFromDollhouse, scaleLabel, velocityFromDollhouse,
 } from './dollhouse';
 import { FloorTouch, refloored, saveFloor, savedFloor, withFloor } from './floor-touch';
@@ -354,8 +353,6 @@ const client = new SessionClient({
       rejoinSoon();
       if (xrActive) gesture('Connection lost · reconnecting…', performance.now());
     }
-    // A new connection has shown the phone no hand yet (#185).
-    handShown = false;
     if (!value) {
       voice.connectionLost();
       state = null;
@@ -1566,10 +1563,6 @@ function frame(xrFrame: XRFrame, time: number): void {
   const carrying = sample.inputs.find(input => input.source.handedness === 'left') ?? sample.inputs[0];
   room?.placeCard(carrying?.pinchAt ?? carrying?.grip?.position ?? null, head?.position ?? null);
 
-  // A hand inside the small room shows on the phone as a giant hand coming down (#185).
-  const reaching = alignment && scaling.view.scale < 1
-    ? handInDollhouse(scaling.view, alignment, handPoints(sample.inputs), floor()) : null;
-  publishHand(reaching, time);
   // The dollhouse's walls are cut away where they would stand between the viewer and the room (#269).
   if (alignment && head) {
     const at = inRoom(alignment, head.position);
@@ -1612,18 +1605,6 @@ function showCue(inputs: readonly InputSample[], menu: WristMenu | null, wristHa
   room?.showCue(cue ? CUE_TEXT[cue] : null, at);
 }
 
-/** Where each hand or controller pinches or grips, in the `local` space. */
-const handPoints = (inputs: readonly InputSample[]): Position[] =>
-  inputs.flatMap(input => input.pinchAt ? [input.pinchAt] : input.grip ? [input.grip.position] : []);
-
-/** The room's floor pieces, worked out once per room version. */
-let floorCache: { version: number | null; pieces: RoomEntity[] } = { version: null, pieces: [] };
-function floor(): RoomEntity[] {
-  const version = state?.room.room_version ?? null;
-  if (floorCache.version !== version) floorCache = { version, pieces: floorPieces(entities()) };
-  return floorCache.pieces;
-}
-
 /** The exit a ray points at and when it last did (#282): "Exit · guide here" shows there. */
 let exitOffer: { exit: string; seen: number } | null = null;
 
@@ -1645,22 +1626,6 @@ function chooseExit(exit: string | null, time: number): void {
   const version = state?.room.room_version;
   if (version === null || version === undefined || !client.sendGuideExit(version, exit)) return;
   gesture(exit ? `Guiding the phone user to ${exitName(state?.room.exits ?? [], exit)}` : 'Guiding stopped', time);
-}
-
-/** Sends the hand in the dollhouse at most as often as presence, and says once when it leaves. */
-let lastHand = -Infinity;
-let handShown = false;
-function publishHand(reaching: Position | null, time: number): void {
-  if (!connected) return;
-  if (reaching) {
-    // As long as a real hand times how many times smaller the room is drawn.
-    const length = HAND_METRES / scaling.view.scale;
-    if (time - lastHand < PRESENCE_MS || !client.sendDesignerHand(reaching, length)) return;
-    lastHand = time;
-    handShown = true;
-  } else if (handShown && client.sendDesignerHand(null, null)) {
-    handShown = false;
-  }
 }
 
 function publishPresence(time: number): void {
@@ -1768,8 +1733,6 @@ async function start(): Promise<void> {
   });
   renderer.xr.addEventListener('sessionend', () => {
     xrActive = false;
-    // Out of VR the hand is no longer in the dollhouse (#185).
-    if (handShown && client.sendDesignerHand(null, null)) handShown = false;
     pinching.clear();
     pause('ended');
     room?.setPresenting(false);

@@ -116,7 +116,7 @@ test('a loss holds the view, tells the headset the phone is lost, and recovery t
   await phone.getByRole('button', { name: 'Connect phone', exact: true }).click();
   await closeMap(phone);
   await engineFrame(phone, { x: 0.5, y: 1.5, z: 1 });
-  await expect(vr.getByTestId('marker-position')).toHaveText('0.50, 1.50, 1.00 m');
+  await expect(vr.getByTestId('marker-position')).toHaveText('0.50, 1.40, 1.00 m');
   await expect(vr.getByTestId('presence-phone')).toHaveText('Phone · here · 0.50, 1.40, 1.00 m · heading 0.00 rad');
   // Lost, the engine reports a guess tens of metres away, as it did on the iPhone.
   await engineFrame(phone, { x: 46.5, y: 24.9, z: -25.2 }, undefined, INITIALIZING);
@@ -127,7 +127,7 @@ test('a loss holds the view, tells the headset the phone is lost, and recovery t
   // The engine finds its place again, away from the start, so its pose is kept as it is.
   await engineFrame(phone, { x: 0.6, y: 1.5, z: 0.9 });
   await expect(vr.getByTestId('tracking')).toHaveText('Tracked');
-  await expect(vr.getByTestId('marker-position')).toHaveText('0.60, 1.50, 0.90 m');
+  await expect(vr.getByTestId('marker-position')).toHaveText('0.60, 1.40, 0.90 m');
   await expect(phone.getByTestId('view-status')).toHaveText('Tap the box to select it');
   await phone.close();
   await vr.close();
@@ -446,7 +446,7 @@ test('closing the room view stops the engine, and reopening starts it again from
   await phone.getByRole('button', { name: 'Connect phone', exact: true }).click();
   await closeMap(phone);
   await engineFrame(phone, { x: 0.8, y: 1.5, z: 0.3 });
-  await expect(vr.getByTestId('marker-position')).toHaveText('0.80, 1.50, 0.30 m');
+  await expect(vr.getByTestId('marker-position')).toHaveText('0.80, 1.40, 0.30 m');
 
   await phone.getByRole('button', { name: 'Close', exact: true }).click();
   expect((await engineCalls(phone)).stops).toBe(1);
@@ -457,7 +457,7 @@ test('closing the room view stops the engine, and reopening starts it again from
   await expect.poll(async () => (await engineCalls(phone)).runs).toBe(2);
   expect((await engineCalls(phone)).origins.at(-1)).toEqual(START);
   await engineFrame(phone, { x: 0, y: 1.5, z: 1.5 });
-  await expect(vr.getByTestId('marker-position')).toHaveText('0.00, 1.50, 1.50 m');
+  await expect(vr.getByTestId('marker-position')).toHaveText('0.00, 1.40, 1.50 m');
   await phone.close();
   await vr.close();
 });

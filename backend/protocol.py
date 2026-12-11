@@ -184,17 +184,6 @@ class CancelDrillMessage(WireModel):
     room_version: int = Field(ge=1)
 
 
-class DesignerHandMessage(WireModel):
-    """The headset's hand inside the dollhouse, in room metres, for the phone to draw as a giant
-    hand (#185); null when no hand is in it. Passed to the phone only, never kept as room state."""
-
-    type: Literal["designer_hand"]
-    sequence: int = Field(ge=1)
-    position: Position | None
-    # How long the hand is drawn in the room, in metres: a real hand over the dollhouse's size.
-    length: float | None = Field(default=None, gt=0, le=100)
-
-
 class GuideExitMessage(WireModel):
     """Guide the occupant to one of the room's exits (#281), or stop guiding with null. Headset
     only. Python then keeps the occupant's route to it in the shared state."""

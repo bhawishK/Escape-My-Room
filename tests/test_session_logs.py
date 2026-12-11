@@ -119,7 +119,7 @@ def test_a_drill_run_is_logged_from_start_to_stop_and_summarised(start_service, 
         hazards = [line["event"] for line in logged if line["kind"] == "hazard"]
         assert hazards == ["started", "stopped"]
         # Positions and guidance only: no pictures, sound or video.
-        kinds = {"run", "presence", "guide", "route", "hand", "hazard"}
+        kinds = {"run", "presence", "guide", "route", "hazard"}
         assert {line["kind"] for line in logged} <= kinds
 
 
