@@ -98,6 +98,7 @@ from backend.protocol import (
     ResizeFurnitureMessage,
     Role,
     RoomLoadedMessage,
+    SafetyVerdictMessage,
     SelectMessage,
     VoiceMuteMessage,
     VoiceReadyMessage,
@@ -136,6 +137,7 @@ type Incoming = (
     | VoiceMuteMessage
     | VoiceSignalMessage
     | AddFurnitureMessage
+    | SafetyVerdictMessage
     | RemoveFurnitureMessage
     | AddHazardMessage
     | HazardControlMessage
@@ -163,6 +165,7 @@ INCOMING: dict[str, type[Incoming]] = {
     "voice_mute": VoiceMuteMessage,
     "voice_signal": VoiceSignalMessage,
     "add_furniture": AddFurnitureMessage,
+    "safety_verdict": SafetyVerdictMessage,
     "remove_furniture": RemoveFurnitureMessage,
     "add_hazard": AddHazardMessage,
     "start_hazard": HazardControlMessage,
@@ -195,6 +198,11 @@ SELECTION_REFUSALS = {
     "held": ("selection_held", "Let go of the object before changing the selection."),
 }
 
+# Why a verdict at a fire was refused (#348).
+VERDICT_REFUSALS = {
+    "mismatch": ROOM_VERSION_MISMATCH,
+    "no_offer": ("no_verdict_offer", "No fire is offered for a verdict now."),
+}
 # Why a piece of furniture was not placed (#181).
 FURNITURE_REFUSALS = {
     "mismatch": ROOM_VERSION_MISMATCH,
@@ -526,6 +534,9 @@ def create_app(
         session_logs.end("room changed")
         room.hazards = []
         room.drill = None
+        room.verdict_offer = None
+        room.verdict = None
+        room.verdicts_given = set()
         physics.load(loaded.room_version, room.entities)
         positioning.use(live_rooms.directory, loaded.splat_placement, loaded.room_version)
 
@@ -1404,6 +1415,38 @@ def create_app(
                             continue
                         if isinstance(incoming, HazardControlMessage):
                             log_hazard(incoming.type, incoming.id)
+                        await room.broadcast()
+                    elif isinstance(incoming, SafetyVerdictMessage):
+                        if role != "vr_solver":
+                            await reject("role_forbidden", "Only the headset gives a verdict.")
+                            continue
+                        offer = room.verdict_offer
+                        result = room.give_verdict(
+                            incoming.room_version, incoming.hazard, incoming.choice
+                        )
+                        if result == "unavailable":
+                            await reject(
+                                "room_unavailable",
+                                room.load_error or "Prepared room is unavailable.",
+                            )
+                            continue
+                        if result != "ok":
+                            await reject(*VERDICT_REFUSALS[result])
+                            continue
+                        if offer is not None:
+                            session_logs.record(
+                                "safety",
+                                {
+                                    "event": "verdict",
+                                    "item": offer["item"],
+                                    "id": offer["entity"],
+                                    "hazard": incoming.hazard,
+                                    "choice": incoming.choice,
+                                },
+                            )
+                        if incoming.choice == "put_out":
+                            # Put out, the fire is stopped, which ends the drill's run (#259).
+                            log_hazard("stop_hazard", incoming.hazard)
                         await room.broadcast()
                     elif isinstance(incoming, SelectMessage):
                         if role != "mobile_master":

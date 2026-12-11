@@ -30,6 +30,8 @@ export interface SessionHazard {
   placement: HazardPlacement | null;
   hide: string | null;
   playing: boolean;
+  /** Put out by the occupant (#348): stopped, its object left hidden, burnt. */
+  out?: boolean;
   /** Milliseconds on the server's clock; null when stopped. */
   started_at: number | null;
 }

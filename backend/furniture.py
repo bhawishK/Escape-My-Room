@@ -330,6 +330,17 @@ def kept_on(support: SceneEntity, position: Position, size: EntitySize, yaw: flo
     )
 
 
+def distance_to(entity: SceneEntity, x: float, z: float) -> float:
+    """How far (x, z) is, across the floor, from the entity's turned footprint; 0 over it."""
+    yaw = 2 * math.atan2(entity.rotation.y, entity.rotation.w)
+    dx, dz = x - entity.position.x, z - entity.position.z
+    across = math.cos(yaw) * dx - math.sin(yaw) * dz
+    along = math.sin(yaw) * dx + math.cos(yaw) * dz
+    out_across = max(0.0, abs(across) - entity.size.width / 2)
+    out_along = max(0.0, abs(along) - entity.size.depth / 2)
+    return math.hypot(out_across, out_along)
+
+
 def on_floor(
     entities: list[SceneEntity], position: Position, size: EntitySize, yaw: float
 ) -> Position | None:

@@ -1128,11 +1128,25 @@ function openPointMenu(id: string | null, time: number, ray: Ray | null = null):
 /** The menu's object's name, and whether its fire is ready (#235). */
 function pointTitle(menu: PointMenu): string {
   const name = label(menu.id);
+  const offer = state?.room.verdict_offer;
+  if (menu.kind === 'verdict' && offer) return `Occupant has the ${label(offer.entity).toLowerCase()} here`;
   return menu.kind === 'object' && readyFires.has(menu.id) ? `${name} · fire ready` : name;
 }
 
 /** The menu at an object, and the chosen piece's name above it, until its time is up or the object goes. */
 function showPointed(time: number): void {
+  // A fire the occupant brought the extinguisher or blanket to (#348): the verdict waits by it, over
+  // any other menu, until it is given or the occupant moves away.
+  const offer = state?.room.verdict_offer ?? null;
+  if (pointed?.menu.kind === 'verdict' && (!offer || offer.object !== pointed.menu.id)) pointed = null;
+  if (offer && pointed?.menu.kind !== 'verdict' && head) {
+    // Its drawn top; a splat room draws no shape for its own objects, so else the top of its box.
+    const burning = entities().find(entity => entity.id === offer.object);
+    const top = room?.pieceTop(offer.object) ?? (burning ? room?.inScene({
+      x: burning.position.x, y: burning.position.y + burning.size.height, z: burning.position.z,
+    }) : null);
+    if (top) pointed = { menu: pointMenu(offer.object, 'verdict', head.position, top), until: Infinity };
+  }
   if (pointed && (time > pointed.until || !entities().some(entity => entity.id === pointed?.menu.id) || phoneHolds(pointed.menu.id))) {
     pointed = null;
   }
@@ -1146,6 +1160,12 @@ function pointAction(input: InputSample, action: PointAction, time: number): voi
   const object = entities().find(entity => entity.id === id);
   const version = state?.room.room_version;
   if (!object || version === null || version === undefined) return;
+  if (action === 'put_out' || action === 'too_big') {
+    const offer = state?.room.verdict_offer;
+    if (offer) client.sendSafetyVerdict(version, offer.hazard, action);
+    gesture(action === 'put_out' ? 'Put out · the occupant is told the fire is out' : 'Too big · the occupant is told to get out', time);
+    return;
+  }
   if (isReadyFire(action)) {
     // A new object beside this one, set on fire (#233, #277): no speaking or typing needed.
     const description = READY_FIRES[action];

@@ -112,6 +112,16 @@ class AddFurnitureMessage(WireModel):
     yaw: float = Field(ge=-3.141592653589793, le=3.141592653589793)
 
 
+class SafetyVerdictMessage(WireModel):
+    """The commander's verdict on a fire the occupant reached with the extinguisher or blanket
+    (#348): put it out, or too big to fight, get out."""
+
+    type: Literal["safety_verdict"]
+    room_version: int = Field(ge=1)
+    hazard: str = Field(max_length=64)
+    choice: Literal["put_out", "too_big"]
+
+
 class ResizeFurnitureMessage(WireModel):
     """Resize a placed piece evenly to `scale` times its catalogue size (#202), kept within a
     quarter and three times. `final` ends the resize: a piece grown into another moves beside it."""

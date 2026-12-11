@@ -23,6 +23,7 @@ import { DiagnosticScene } from './scene';
 import { STEP_LENGTHS } from './step-walk';
 import { floorplan, type Floorplan } from './steps';
 import { VoiceCall, voiceLine } from './voice';
+import { verdictLine } from './verdict';
 import { XRDiagnostic, xrError, type ControllerSample } from './xr';
 
 const phoneButton = element<HTMLButtonElement>('connect-phone');
@@ -576,6 +577,12 @@ function applyState(next: SessionState): void {
         ? `Put down ${entityLabel(before.entity).toLowerCase()}`
         : `Dropped ${entityLabel(before.entity)}`;
   }
+  // The commander's verdict at a fire (#348), on its own line while it stands.
+  const verdict = role === 'mobile_master' ? verdictLine(next.room.verdict ?? null) : null;
+  const verdictElement = element('verdict-line');
+  verdictElement.hidden = verdict === null;
+  verdictElement.textContent = verdict ?? '';
+  verdictElement.dataset.choice = next.room.verdict?.choice ?? '';
   controls();
   view?.apply(next);
   if (role) view?.applyView(next.alignment[role]);

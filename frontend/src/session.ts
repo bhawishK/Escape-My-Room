@@ -157,6 +157,12 @@ export class SessionClient {
     this.socket.send(JSON.stringify({ type: 'select', room_version: roomVersion, id }));
   }
 
+  /** The commander's verdict on the fire offered (#348). */
+  sendSafetyVerdict(roomVersion: number, hazard: string, choice: 'put_out' | 'too_big'): void {
+    if (this.socket?.readyState !== WebSocket.OPEN) return;
+    this.socket.send(JSON.stringify({ type: 'safety_verdict', room_version: roomVersion, hazard, choice }));
+  }
+
   /** Place a catalogue piece (#181) at a room-frame position, turned `yaw` radians to the left. */
   sendAddFurniture(roomVersion: number, item: string, position: Position, yaw: number): void {
     if (this.socket?.readyState !== WebSocket.OPEN) return;
