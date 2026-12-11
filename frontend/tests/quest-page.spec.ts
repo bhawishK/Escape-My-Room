@@ -51,7 +51,10 @@ test('a splat room is drawn by Spark inside the IWSDK scene, on one three.js', a
 test("the headset does not draw the splat room's orange prop box", async ({ page }) => {
   await connectHeadset(page, 'http://127.0.0.1:8774');
   await expect(page.getByTestId('quest-scene')).toHaveAttribute('data-splat', 'shown', { timeout: 30_000 });
-  // The room has a floor and a box; only the floor is drawn.
+  // The room has a floor and a box; only the floor is drawn, also after objects that arrive late
+  // are drawn, which is where the box once came back.
+  await expect(page.getByTestId('quest-scene')).toHaveAttribute('data-drawn', 'floor');
+  await page.waitForTimeout(3000);
   await expect(page.getByTestId('quest-scene')).toHaveAttribute('data-drawn', 'floor');
 });
 
