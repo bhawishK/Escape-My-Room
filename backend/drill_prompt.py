@@ -85,13 +85,17 @@ class Candidate(WireModel):
 
 
 class Understood(WireModel):
-    """How the commander's words were understood (#378), for them to see: the kind of object, the
-    side read from the words, Qwen's own pick, the object chosen, and where it is from them."""
+    """How the commander's words were understood (#378), for them to see."""
 
+    # The kind of object Qwen took the words to mean.
     kind: str | None = None
+    # The side read from the words, as "in front of you".
     side: str | None = None
-    qwen: str | None = None
+    # The object Qwen picked itself, before the side was worked out here.
+    first_pick: str | None = None
+    # The object chosen in the end; none while the commander is asked which.
     chosen: str | None = None
+    # Where the chosen object is from the commander, as "2.0 m in front of you".
     where: str | None = None
 
 
@@ -220,7 +224,7 @@ def reader(entities: list[SceneEntity], said: str, speaker: Speaker | None = Non
             seen = Understood(
                 kind=entity.label,
                 side=SIDE_WORDS[side] if side is not None and speaker is not None else None,
-                qwen=entity.id,
+                first_pick=entity.id,
             )
             if isinstance(which, list):
                 # The commander is asked which (#375).

@@ -35,7 +35,8 @@ export function voiceLines(status: VoiceStatus): string[] {
   if (status.working) lines.push('Working out what that means…');
   // The reason says what went wrong and what to do, in its own words.
   else if (status.failed) lines.push(status.failed);
-  else if (status.question) lines.push(status.question);
+  // Asked which (#375): what was understood (#378), then the question.
+  else if (status.question) lines.push(...(status.understood ? [`Understood: ${status.understood}`] : []), status.question);
   else if (status.understood) lines.push(`Understood: ${status.understood}`);
   if (status.drill) lines.push(status.drill);
   if (lines.length === 0) lines.push(VOICE_HINT);
@@ -49,7 +50,7 @@ export interface DrillUnderstood {
   /** The side read from the words, as "in front of you". */
   side?: string | null;
   /** The object Qwen picked itself, before the side was worked out here. */
-  qwen?: string | null;
+  first_pick?: string | null;
   /** The object chosen in the end, if one was. */
   chosen?: string | null;
   /** Where the chosen object is from the commander, as "2.0 m in front of you". */
@@ -58,13 +59,21 @@ export interface DrillUnderstood {
 
 /** What /api/drill/plan answers: a room object, a new one, or the objects to ask between. */
 export interface DrillPlanReply {
-  kind: string;
+  /** A room object to set on fire, a new one to make (#233), or several to ask between (#375). */
+  kind: 'room_object' | 'new_object' | 'ask';
+  /** The room object's id, for a room object. */
   entity: string | null;
+  /** The room object's name, for a room object. */
   label: string | null;
+  /** What the new object is, for a new one. */
   description: string | null;
+  /** The hazard's words, as "catches fire". */
   hazard: string;
+  /** The room object a new one stands by, if one was named. */
   near: string | null;
+  /** The objects to ask between, when asking. */
   candidates?: DrillCandidate[];
+  /** How the words were understood (#378). */
   understood?: DrillUnderstood;
 }
 
@@ -76,17 +85,19 @@ export function understoodLine(plan: DrillPlanReply, entities: readonly { id: st
     const what = plan.description.charAt(0).toUpperCase() + plan.description.slice(1);
     return `${what}, new, ${by ? `by the ${by.toLowerCase()}` : 'in the middle of the room'}`;
   }
-  const kind = seen.kind ?? plan.label ?? plan.entity ?? 'Something';
+  const kind = seen.kind ?? plan.label ?? plan.entity ?? 'An object';
   const heard = seen.side ? `${kind}, ${seen.side}` : kind;
   if (plan.kind === 'ask') return `${heard}, but which?`;
   if (!seen.where) return heard;
-  const changed = seen.qwen && seen.chosen && seen.qwen !== seen.chosen ? ', not Qwen\'s first pick' : '';
+  const changed = seen.first_pick && seen.chosen && seen.first_pick !== seen.chosen ? ', not Qwen\'s first pick' : '';
   return `${heard} → ${plan.label ?? kind} ${seen.where}${changed}`;
 }
 
 /** An object to outline in the room (#378), with its label. */
 export interface RoomMark {
+  /** The object's id. */
   id: string;
+  /** Its label, as "Sofa · 2.0 m in front of you". */
   text: string;
 }
 

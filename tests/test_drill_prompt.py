@@ -59,7 +59,7 @@ def test_the_bed_by_the_wall_catching_fire_is_the_room_s_bed(service: str, fake:
         "understood": {
             "kind": "Bed",
             "side": None,
-            "qwen": "layout_bed_2",
+            "first_pick": "layout_bed_2",
             "chosen": "layout_bed_2",
             "where": None,
         },
@@ -297,7 +297,7 @@ def test_the_plan_says_how_the_words_were_understood(sofas: str, fake: FakeOpenR
     assert body["understood"] == {
         "kind": "Sofa",
         "side": "in front of you",
-        "qwen": "layout_sofa_2",
+        "first_pick": "layout_sofa_2",
         "chosen": "layout_sofa_1",
         "where": "2.0 m in front of you",
     }
@@ -308,5 +308,5 @@ def test_asking_which_still_says_what_was_understood(sofas: str, fake: FakeOpenR
     body = plan_from(sofas, "set the sofa on fire", 0, 0, 0).json()
     assert body["kind"] == "ask"
     assert body["understood"] == {
-        "kind": "Sofa", "side": None, "qwen": "layout_sofa_2", "chosen": None, "where": None,
+        "kind": "Sofa", "side": None, "first_pick": "layout_sofa_2", "chosen": None, "where": None,
     }
