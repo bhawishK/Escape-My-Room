@@ -160,6 +160,8 @@ export class QuestRoom {
   private entityRoots = new Map<string, THREE.Object3D>();
   /** A flame over each room object with a fire already made (#339), by the object's id. */
   private readonly fireMarks = new Map<string, THREE.Sprite>();
+  /** The spoken drill's objects (#378): each outlined, with its label above, by id. */
+  private readonly spokenMarks = new Map<string, { box: THREE.BoxHelper; label: THREE.Sprite; text: string }>();
   private loadedVersion: number | null = null;
   private loadingVersion: number | null = null;
   private loadToken = 0;
@@ -753,6 +755,48 @@ export class QuestRoom {
     this.container.dataset.fireMarks = [...this.fireMarks.keys()].sort().join(',');
   }
 
+  /**
+   * Outlines each of `marks`, the objects a spoken drill chose or asks between (#378), with its
+   * label above its top, facing the commander at `eye`. The label keeps the same size to the eye
+   * however far, at life size and in the dollhouse. The rest lose theirs.
+   */
+  showSpokenMarks(marks: readonly { id: string; text: string }[], eye: Position | null): void {
+    const wanted = new Map(marks.map(mark => [mark.id, mark.text]));
+    for (const [id, mark] of this.spokenMarks) {
+      if (wanted.get(id) === mark.text) continue;
+      mark.box.removeFromParent();
+      mark.label.removeFromParent();
+      mark.label.material.map?.dispose();
+      mark.label.material.dispose();
+      this.spokenMarks.delete(id);
+    }
+    for (const [id, text] of wanted) {
+      let mark = this.spokenMarks.get(id);
+      if (!mark) {
+        const box = new THREE.BoxHelper(new THREE.Object3D(), SPOKEN_MARK_COLOUR);
+        box.name = `spoken-mark:${id}`;
+        const label = textSprite(text);
+        label.name = `spoken-label:${id}`;
+        mark = { box, label, text };
+        this.scene.add(box, label);
+        this.spokenMarks.set(id, mark);
+      }
+      const root = this.entityRoots.get(id);
+      const box = root ? this.unmarked(root, () => new THREE.Box3().setFromObject(root)) : null;
+      const shown = root !== undefined && box !== null && !box.isEmpty();
+      mark.box.visible = shown;
+      mark.label.visible = shown;
+      if (!shown || !root || !box) continue;
+      this.unmarked(root, () => mark.box.setFromObject(root));
+      const top = new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2);
+      const away = eye ? Math.hypot(eye.x - top.x, eye.y - top.y, eye.z - top.z) : 2;
+      const width = Math.min(SPOKEN_LABEL_MOST, Math.max(SPOKEN_LABEL_LEAST, away * SPOKEN_LABEL_PER_METRE));
+      mark.label.scale.set(width, width / 6, 1);
+      mark.label.position.set(top.x, top.y + width / 12 + SPOKEN_LABEL_ABOVE * Math.min(1, away), top.z);
+    }
+    this.container.dataset.spokenMarks = [...wanted.keys()].sort().join(',');
+  }
+
   /** Puts `box` around an object, or hides it; whether the object is here to outline. */
   private outline(box: THREE.BoxHelper, id: string | null): boolean {
     const root = id ? this.entityRoots.get(id) : undefined;
@@ -1149,6 +1193,15 @@ function drawPanel(sprite: THREE.Sprite, lines: readonly string[], bar: number |
   if (bar !== null) drawBar(context, canvas, bar);
   texture.needsUpdate = true;
 }
+
+/** The spoken drill's outlines (#378): blue, apart from the pointed-at yellow and the held orange. */
+const SPOKEN_MARK_COLOUR = 0x3fa9ff;
+/** Its labels' width per metre from the eye, so they read the same near and far, within these. */
+const SPOKEN_LABEL_PER_METRE = 0.3;
+const SPOKEN_LABEL_LEAST = 0.12;
+const SPOKEN_LABEL_MOST = 1.2;
+/** The gap between an object's top and its label, at most this. */
+const SPOKEN_LABEL_ABOVE = 0.04;
 
 /** A flame mark's height, and its gap above its object's top, in metres at life size (#339). */
 const FIRE_MARK_METRES = 0.14;

@@ -4,6 +4,7 @@
  * working it out, what it understood or asks, why it failed, and the drill's own line. The last
  * command's lines stay until the next one starts.
  */
+import type { DrillCandidate } from './drill';
 
 /** What the headset knows of the spoken drill now. */
 export interface VoiceStatus {
@@ -39,4 +40,66 @@ export function voiceLines(status: VoiceStatus): string[] {
   if (status.drill) lines.push(status.drill);
   if (lines.length === 0) lines.push(VOICE_HINT);
   return lines;
+}
+
+/** How the server understood the words (#378); all empty for a new object. */
+export interface DrillUnderstood {
+  /** The kind of object Qwen took the words to mean. */
+  kind?: string | null;
+  /** The side read from the words, as "in front of you". */
+  side?: string | null;
+  /** The object Qwen picked itself, before the side was worked out here. */
+  qwen?: string | null;
+  /** The object chosen in the end, if one was. */
+  chosen?: string | null;
+  /** Where the chosen object is from the commander, as "2.0 m in front of you". */
+  where?: string | null;
+}
+
+/** What /api/drill/plan answers: a room object, a new one, or the objects to ask between. */
+export interface DrillPlanReply {
+  kind: string;
+  entity: string | null;
+  label: string | null;
+  description: string | null;
+  hazard: string;
+  near: string | null;
+  candidates?: DrillCandidate[];
+  understood?: DrillUnderstood;
+}
+
+/** The Voice tab's line for how the words were understood (#378). */
+export function understoodLine(plan: DrillPlanReply, entities: readonly { id: string; label: string }[]): string {
+  const seen = plan.understood ?? {};
+  if (plan.kind === 'new_object' && plan.description) {
+    const by = entities.find(entity => entity.id === plan.near)?.label;
+    const what = plan.description.charAt(0).toUpperCase() + plan.description.slice(1);
+    return `${what}, new, ${by ? `by the ${by.toLowerCase()}` : 'in the middle of the room'}`;
+  }
+  const kind = seen.kind ?? plan.label ?? plan.entity ?? 'Something';
+  const heard = seen.side ? `${kind}, ${seen.side}` : kind;
+  if (plan.kind === 'ask') return `${heard}, but which?`;
+  if (!seen.where) return heard;
+  const changed = seen.qwen && seen.chosen && seen.qwen !== seen.chosen ? ', not Qwen\'s first pick' : '';
+  return `${heard} → ${plan.label ?? kind} ${seen.where}${changed}`;
+}
+
+/** An object to outline in the room (#378), with its label. */
+export interface RoomMark {
+  id: string;
+  text: string;
+}
+
+/** The objects to outline and label in the room for `plan` (#378): the one chosen, or each asked between. */
+export function roomMarks(plan: DrillPlanReply): RoomMark[] {
+  if (plan.kind === 'ask') {
+    return (plan.candidates ?? []).map((candidate, index) => ({
+      id: candidate.entity,
+      text: `${candidate.where ? `${candidate.label} · ${candidate.where}` : `${candidate.label} ${index + 1}`} · tap to choose`,
+    }));
+  }
+  if (plan.kind !== 'room_object' || !plan.entity) return [];
+  const where = plan.understood?.where;
+  const label = plan.label ?? plan.entity;
+  return [{ id: plan.entity, text: where ? `${label} · ${where}` : label }];
 }

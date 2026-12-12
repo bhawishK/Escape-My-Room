@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { voiceLines, type VoiceStatus } from '../src/quest/voice-status';
+import { roomMarks, understoodLine, voiceLines, type DrillPlanReply, type VoiceStatus } from '../src/quest/voice-status';
 
 // The wrist menu's Voice tab (#377): the spoken drill's state, always shown, one line each.
 
@@ -36,4 +36,45 @@ test('what was understood, the question, or why it failed stays, with the drill\
     .toEqual(['Listening…', 'Nothing heard yet. Speak up, or move closer.']);
   // A drill chosen without speaking shows its line alone.
   expect(voiceLines({ ...IDLE, drill: 'Bed catches fire · running, Stop to end' })).toEqual(['Bed catches fire · running, Stop to end']);
+});
+
+// How the words were understood (#378): the plan as the server gives it.
+const PLAN: DrillPlanReply = {
+  kind: 'room_object', entity: 'layout_sofa_1', label: 'Sofa', description: null, hazard: 'catches fire', near: null,
+  candidates: [],
+  understood: { kind: 'Sofa', side: 'in front of you', qwen: 'layout_sofa_2', chosen: 'layout_sofa_1', where: '2.0 m in front of you' },
+};
+const ROOM = [{ id: 'layout_sofa_1', label: 'Sofa' }, { id: 'layout_sofa_2', label: 'Sofa' }, { id: 'layout_table_1', label: 'Table' }];
+
+test('the Voice tab says the kind, the side heard, and the object chosen, and when the side changed Qwen\'s pick', () => {
+  expect(understoodLine(PLAN, ROOM)).toBe('Sofa, in front of you → Sofa 2.0 m in front of you, not Qwen\'s first pick');
+  const same = { ...PLAN, understood: { ...PLAN.understood, qwen: 'layout_sofa_1' } };
+  expect(understoodLine(same, ROOM)).toBe('Sofa, in front of you → Sofa 2.0 m in front of you');
+  // Without where the commander stands, just the object.
+  const plain = { ...PLAN, understood: { kind: 'Sofa', side: null, qwen: 'layout_sofa_1', chosen: 'layout_sofa_1', where: null } };
+  expect(understoodLine(plain, ROOM)).toBe('Sofa');
+  // A new object (#233): what it is and what it stands by.
+  const made = { ...PLAN, kind: 'new_object', entity: null, label: null, description: 'a small bin', near: 'layout_table_1', understood: {} };
+  expect(understoodLine(made, ROOM)).toBe('A small bin, new, by the table');
+  expect(understoodLine({ ...made, near: null }, ROOM)).toBe('A small bin, new, in the middle of the room');
+  // Asked which: the kind it heard.
+  const ask = { ...PLAN, kind: 'ask', entity: null, label: null, understood: { kind: 'Sofa', side: null, qwen: 'layout_sofa_2', chosen: null, where: null } };
+  expect(understoodLine(ask, ROOM)).toBe('Sofa, but which?');
+});
+
+test('the room marks the chosen object, or every object the plan asks between, each labelled', () => {
+  expect(roomMarks(PLAN)).toEqual([{ id: 'layout_sofa_1', text: 'Sofa · 2.0 m in front of you' }]);
+  const ask: DrillPlanReply = {
+    ...PLAN, kind: 'ask', entity: null, label: null,
+    candidates: [
+      { entity: 'layout_sofa_1', label: 'Sofa', where: '2.0 m in front of you' },
+      { entity: 'layout_sofa_2', label: 'Sofa', where: null },
+    ],
+  };
+  expect(roomMarks(ask)).toEqual([
+    { id: 'layout_sofa_1', text: 'Sofa · 2.0 m in front of you · tap to choose' },
+    { id: 'layout_sofa_2', text: 'Sofa 2 · tap to choose' },
+  ]);
+  // A new object isn't in the room yet: nothing to mark.
+  expect(roomMarks({ ...PLAN, kind: 'new_object', entity: null, understood: {} })).toEqual([]);
 });

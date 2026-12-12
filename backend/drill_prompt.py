@@ -84,6 +84,26 @@ class Candidate(WireModel):
     where: str | None
 
 
+class Understood(WireModel):
+    """How the commander's words were understood (#378), for them to see: the kind of object, the
+    side read from the words, Qwen's own pick, the object chosen, and where it is from them."""
+
+    kind: str | None = None
+    side: str | None = None
+    qwen: str | None = None
+    chosen: str | None = None
+    where: str | None = None
+
+
+# A side read from the words, as the commander is told it.
+SIDE_WORDS: dict[Direction, str] = {
+    "front": "in front of you",
+    "behind": "behind you",
+    "left": "to your left",
+    "right": "to your right",
+}
+
+
 class DrillPlan(WireModel):
     """What the commander asked for, checked: a room object or a new one, and the hazard's words;
     or, when the words fit several objects, which ones, so the commander is asked (#375)."""
@@ -96,6 +116,7 @@ class DrillPlan(WireModel):
     # The room object a new object stands by (#233), if one was named.
     near: str | None = None
     candidates: list[Candidate] = Field(default_factory=list[Candidate])
+    understood: Understood = Field(default_factory=Understood)
 
 
 class NotUnderstood(Exception):
@@ -196,6 +217,11 @@ def reader(entities: list[SceneEntity], said: str, speaker: Speaker | None = Non
             elif len(alike) > 1 and only_the_kind(said, entity.label):
                 # "The sofa" among three sofas.
                 which = alike
+            seen = Understood(
+                kind=entity.label,
+                side=SIDE_WORDS[side] if side is not None and speaker is not None else None,
+                qwen=entity.id,
+            )
             if isinstance(which, list):
                 # The commander is asked which (#375).
                 return DrillPlan(
@@ -205,14 +231,20 @@ def reader(entities: list[SceneEntity], said: str, speaker: Speaker | None = Non
                     description=None,
                     hazard=words,
                     candidates=[candidate(other, speaker) for other in which],
+                    understood=seen,
                 )
-            entity = which
             return DrillPlan(
                 kind="room_object",
-                entity=entity.id,
-                label=entity.label,
+                entity=which.id,
+                label=which.label,
                 description=None,
                 hazard=words,
+                understood=seen.model_copy(
+                    update={
+                        "chosen": which.id,
+                        "where": bearing_of(speaker, which).words if speaker is not None else None,
+                    }
+                ),
             )
         description = (answer.description or "").strip()
         if not description or len(description) > MAX_DESCRIPTION:

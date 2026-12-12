@@ -23,8 +23,8 @@ import {
 } from './dollhouse';
 import { FloorTouch, refloored, saveFloor, savedFloor, withFloor } from './floor-touch';
 import { Dictation } from './dictation';
-import { voiceLines, type VoiceStatus } from './voice-status';
-import { askLine, drillLine, drillObjects, drillPlaying, fireMarks, fireStep, type DrillCandidate, type DrillState } from './drill';
+import { roomMarks, understoodLine, voiceLines, type DrillPlanReply, type RoomMark, type VoiceStatus } from './voice-status';
+import { askLine, drillLine, drillObjects, drillPlaying, fireMarks, fireStep, type DrillState } from './drill';
 import { pieceLine, progressFraction, ticked, type JobProgress } from './progress';
 import { OFFER_GRACE_MS, exitAlongRay, exitName, guidingLine } from './exits';
 import { Dwell, unmuteHint, watchFacing } from './gestures';
@@ -438,8 +438,11 @@ let voiceWords = '';
 let voiceUnderstood: string | null = null;
 /** Why the last spoken drill couldn't be made, or nothing was heard (#377); kept until the next. */
 let voiceFailed: string | null = null;
+/** The objects the last spoken drill chose or asks between, outlined and labelled in the room (#378). */
+let spokenMarks: RoomMark[] = [];
 /** Forgets the last spoken command (#377), as when a drill is chosen by tapping instead. */
 function forgetSpoken(): void {
+  spokenMarks = [];
   voiceWords = '';
   voiceUnderstood = null;
   voiceFailed = null;
@@ -604,10 +607,10 @@ async function planDrill(said: string): Promise<void> {
       drillStatus.textContent = voiceFailed;
       return;
     }
-    const plan = (await response.json()) as {
-      kind: string; entity: string | null; label: string | null; description: string | null; hazard: string; near: string | null;
-      candidates?: DrillCandidate[];
-    };
+    const plan = (await response.json()) as DrillPlanReply;
+    // How it was understood, shown on the Voice tab and in the room (#378).
+    voiceUnderstood = understoodLine(plan, entities());
+    spokenMarks = roomMarks(plan);
     const version = state?.room.room_version;
     if (plan.kind === 'ask' && plan.candidates?.length) {
       // The words fit several objects (#375): the commander says it again or taps one.
@@ -615,14 +618,11 @@ async function planDrill(said: string): Promise<void> {
       drillQuestion = askLine(plan.candidates);
       drillStatus.textContent = drillQuestion;
     } else if (plan.kind === 'room_object' && plan.entity) {
-      voiceUnderstood = plan.label ?? plan.entity;
       drillObject.value = plan.entity;
       prepareDrill(plan.entity);
       drillStatus.textContent = (plan.label ?? plan.entity) + ' ' + plan.hazard + ' · preparing';
     } else if (plan.description && version !== null && version !== undefined) {
       // Not in the room (#233): it is drawn, given a body and set on fire where it's asked for.
-      const by = entities().find(entity => entity.id === plan.near)?.label;
-      voiceUnderstood = `${plan.description}, new${by ? `, by the ${by.toLowerCase()}` : ''}`;
       drillChosen = null;
       drillJob = null;
       client.sendPrepareDrill(version, { description: plan.description, near: plan.near });
@@ -713,6 +713,8 @@ function floorTouched(height: number, time: number): void {
 
 /** Calls the drill off: its fire leaves the room. */
 function cancelDrill(): void {
+  // Called off: its object is no longer marked (#378).
+  spokenMarks = [];
   const version = state?.room.room_version;
   if (version !== null && version !== undefined) client.sendCancelDrill(version);
 }
@@ -1198,6 +1200,19 @@ function pointedAt(ray: Ray | null): string | null {
  * Remove for a placed piece. A tap on nothing, or on what the phone holds, closes it.
  */
 function openPointMenu(id: string | null, time: number, ray: Ray | null = null): void {
+  // A tap on one of the objects a spoken drill asks between chooses it (#378).
+  const asked = drillQuestion !== null && spokenMarks.find(mark => mark.id === id);
+  if (asked && id) {
+    const words = voiceWords;
+    forgetSpoken();
+    voiceWords = words;
+    voiceUnderstood = `${label(id)}, chosen by tapping`;
+    spokenMarks = [{ id, text: label(id) }];
+    wristTab = 'voice';
+    prepareDrill(id);
+    gesture(`Preparing a fire on ${label(id)}`, time);
+    return;
+  }
   const object = entities().find(entity => entity.id === id);
   // Its drawn top, else, for an object a splat room draws no shape for, a point along the ray.
   const along = ray ? Math.hypot(ray.direction.x, ray.direction.y, ray.direction.z) : 0;
@@ -1417,6 +1432,8 @@ function frame(xrFrame: XRFrame, time: number): void {
       : progressFraction(pieceProgress()),
     flooring: touchingFloor, muted: voice.on && voice.status.muted,
   }, safetyItems, wristTab === 'voice' ? voiceLines(voiceStatus()) : []);
+  // The spoken drill's objects, outlined and labelled where they stand (#378).
+  room?.showSpokenMarks(spokenMarks, head?.position ?? null);
 
   // Touching the floor (#218): a hand resting flat on the real floor sets the room's floor there.
   if (touchingFloor) {
