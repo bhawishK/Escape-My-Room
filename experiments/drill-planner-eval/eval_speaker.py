@@ -126,10 +126,10 @@ raw = threading.local()
 original_side = drill_prompt.on_the_side
 
 
-def recording(chosen, side, speaker, objs):
+def recording(chosen, side, *rest):
     raw.qwen = chosen.id
     raw.side = side
-    return original_side(chosen, side, speaker, objs)
+    return original_side(chosen, side, *rest)
 
 
 drill_prompt.on_the_side = recording
@@ -176,13 +176,16 @@ jobs = []
 live = next(iter(ROOMS))
 for case in relative_cases(ROOM_ENTS[live], int(os.environ.get("RELATIVE", 72)), rng):
     jobs += [(live, case, ROOM_ENTS[live], i) for i in range(max(RUNS, 1))]
+# RELATIVE_ONLY=1 runs only the speaker-relative cases, the only ones a change to the pick by
+# side can move; analyse_speaker.py's --merge puts them into an earlier full run.
+EARLIER = not os.environ.get("RELATIVE_ONLY")
 # The earlier set, without a pose, on the new code (regression), in every room.
-for room, ents in ROOM_ENTS.items():
+for room, ents in (ROOM_ENTS.items() if EARLIER else []):
     for case in cases(ents):
         jobs += [(room, {**case, "set": "earlier, no pose"}, ents, i) for i in range(max(RUNS, 1))]
 # The earlier set in the live room with a pose, as the headset now always sends one.
 centre = poses(ROOM_ENTS[live])[0]
-for case in cases(ROOM_ENTS[live]):
+for case in (cases(ROOM_ENTS[live]) if EARLIER else []):
     if case["category"] == "speaker-relative":
         continue
     with_pose = {**case, "set": "earlier, with pose",

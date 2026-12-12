@@ -3,6 +3,11 @@ server's own pick by side, asking back, and the earlier set again on the new cod
 import collections, json, statistics, sys
 
 rows = json.load(open(sys.argv[1]))["results"]
+if len(sys.argv) > 3 and sys.argv[2] == "--merge":
+    # Speaker-relative trials run again (RELATIVE_ONLY=1) replace those of the full run.
+    again = json.load(open(sys.argv[3]))["results"]
+    rows = [r for r in rows if not r["category"].startswith("speaker-relative (")
+            and r["category"] != "type only, with pose"] + again
 NEW = ("speaker-relative (", "type only, with pose")
 for r in rows:
     # Trials run again after a rate limit lost their set in the first runs of eval_speaker.py.

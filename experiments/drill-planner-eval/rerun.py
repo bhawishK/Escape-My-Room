@@ -1,3 +1,6 @@
+"""One-off for the first evaluation (#232's baseline, 2026-12-12): runs again, one at a time, the
+trials of /tmp/drill-eval/results.json on the GPU server that OpenRouter rate-limited, using
+eval.py's loaders and cases."""
 import json, sys, time
 src = open("/tmp/drill-eval/eval.py").read(); src = src[:src.index("results = []")]
 sys.argv = ["x", "/dev/null"]; g = {"__file__": "/tmp/drill-eval/eval.py", "__name__": "x"}; exec(src, g)

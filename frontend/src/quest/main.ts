@@ -544,9 +544,11 @@ function showDrill(next: SessionState): void {
   drillRun.textContent = running ? 'Stop' : 'Start';
   drillCancel.disabled = drill === null;
   if (drill?.state !== 'preparing') drillJob = null;
+  // A drill under way answers the question of which object (#375): it is not asked again after.
+  if (drill) drillQuestion = null;
   // The same line as in VR, where buttons are pinched; on the page they are pressed.
-  drillStatus.textContent = drillLine(drill, next.room.entities, next.room.hazards ?? [], null, drillProgress())
-    .replace('pinch ', 'press ');
+  drillStatus.textContent = drillQuestion
+    ?? drillLine(drill, next.room.entities, next.room.hazards ?? [], null, drillProgress()).replace('pinch ', 'press ');
   showFireMarks();
   const fraction = drill?.state === 'preparing' ? progressFraction(drillProgress()) : null;
   drillProgressBar.hidden = fraction === null;
@@ -1194,6 +1196,7 @@ function pointAction(input: InputSample, action: PointAction, time: number): voi
     const description = READY_FIRES[action];
     wristTab = 'drill';
     drillChosen = null;
+    drillQuestion = null;
     drillJob = null;
     client.sendPrepareDrill(version, { description, near: object.id });
     gesture(`Making ${description} beside ${object.label}, on fire · a few minutes`, time);

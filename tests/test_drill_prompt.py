@@ -241,3 +241,43 @@ def test_only_the_kind_of_object_among_several_asks_which(
 def test_anything_more_than_the_kind_is_qwen_s_to_read(sofas: str, fake: FakeOpenRouter):
     fake.answer(room_object("layout_sofa_3"))
     assert plan(sofas, "the long sofa catches fire").json()["entity"] == "layout_sofa_3"
+
+
+@pytest.fixture
+def two_ahead(start_service: StartService, tmp_path: Path, fake: FakeOpenRouter) -> Iterator[str]:
+    """Two sofas both in front of a commander at the origin facing -z, neither clearly nearer."""
+    pieces = []
+    for id_, label, x, z in (
+        ("layout_sofa_1", "Sofa", 0.0, -2.0),
+        ("layout_sofa_2", "Sofa", -1.0, -2.4),
+        ("layout_table_1", "Table", -1.0, -3.4),
+    ):
+        piece = entity(id_, x, z, 1.0, 0.6, 0.6)
+        piece["label"] = label
+        piece["asset"] = f"{id_}.glb"
+        pieces.append(piece)
+    room = room_with(tmp_path, *pieces)
+    with start_service(
+        tmp_path / "data",
+        ESCAPE_ROOM_PREPARED_DIR=str(room),
+        ESCAPE_ROOM_OPENROUTER_URL=fake.url,
+        OPENROUTER_API_KEY="test-key",
+        ESCAPE_ROOM_OPENROUTER_MAX_REPAIRS="1",
+    ) as url:
+        yield url
+
+
+def test_two_sofas_in_front_neither_nearer_asks_which_of_those(two_ahead: str, fake: FakeOpenRouter):
+    fake.answer(room_object("layout_sofa_1"))
+    body = plan_from(two_ahead, "put the sofa in front of me on fire", 0, 0, 0).json()
+    assert body["kind"] == "ask"
+    assert [c["entity"] for c in body["candidates"]] == ["layout_sofa_1", "layout_sofa_2"]
+
+
+def test_more_words_than_the_side_keep_qwen_s_object_on_that_side(
+    two_ahead: str, fake: FakeOpenRouter
+):
+    # Both sofas are in front; the words also say which one, and Qwen read that.
+    fake.answer(room_object("layout_sofa_2"))
+    body = plan_from(two_ahead, "the sofa next to the table in front of me", 0, 0, 0).json()
+    assert body["kind"] == "room_object" and body["entity"] == "layout_sofa_2"

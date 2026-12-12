@@ -1,0 +1,7084 @@
+{
+ "results": [
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the chair behind me catches fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 0,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.506
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the chair behind me catches fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 1,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.266
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the chair behind me catches fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 2,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.154
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the chair behind me catches fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 3,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.164
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the chair behind me catches fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 4,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 0.761
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the table behind me",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -2.19,
+    "z": 1.89,
+    "heading": 3.141592653589793
+   },
+   "run": 0,
+   "got": "layout_table_3",
+   "qwen": "layout_table_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.015
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the table behind me",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -2.19,
+    "z": 1.89,
+    "heading": 3.141592653589793
+   },
+   "run": 1,
+   "got": "layout_table_3",
+   "qwen": "layout_table_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 2.103
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the table behind me",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -2.19,
+    "z": 1.89,
+    "heading": 3.141592653589793
+   },
+   "run": 2,
+   "got": "layout_table_3",
+   "qwen": "layout_table_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.16
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the table behind me",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -2.19,
+    "z": 1.89,
+    "heading": 3.141592653589793
+   },
+   "run": 3,
+   "got": "layout_table_3",
+   "qwen": "layout_table_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.27
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the table behind me",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -2.19,
+    "z": 1.89,
+    "heading": 3.141592653589793
+   },
+   "run": 4,
+   "got": "layout_table_3",
+   "qwen": "layout_table_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 0.842
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "the sofa in front of me catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -4.69,
+    "z": -1.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 0,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 0.829
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "the sofa in front of me catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -4.69,
+    "z": -1.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 1,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.209
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "the sofa in front of me catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -4.69,
+    "z": -1.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 2,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.063
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "the sofa in front of me catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -4.69,
+    "z": -1.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 3,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.311
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "the sofa in front of me catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -4.69,
+    "z": -1.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 4,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 0.862
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "the table on my left catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": 1.31,
+    "z": -0.11,
+    "heading": 0.0
+   },
+   "run": 0,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.659
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "the table on my left catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": 1.31,
+    "z": -0.11,
+    "heading": 0.0
+   },
+   "run": 1,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.623
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "the table on my left catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": 1.31,
+    "z": -0.11,
+    "heading": 0.0
+   },
+   "run": 2,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.675
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "the table on my left catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": 1.31,
+    "z": -0.11,
+    "heading": 0.0
+   },
+   "run": 3,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.619
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "the table on my left catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": 1.31,
+    "z": -0.11,
+    "heading": 0.0
+   },
+   "run": 4,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.233
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "put the chair right to me on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -1.19,
+    "z": 0.39,
+    "heading": 3.141592653589793
+   },
+   "run": 0,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.878
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "put the chair right to me on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -1.19,
+    "z": 0.39,
+    "heading": 3.141592653589793
+   },
+   "run": 1,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.501
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "put the chair right to me on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -1.19,
+    "z": 0.39,
+    "heading": 3.141592653589793
+   },
+   "run": 2,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.81
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "put the chair right to me on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -1.19,
+    "z": 0.39,
+    "heading": 3.141592653589793
+   },
+   "run": 3,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.682
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "put the chair right to me on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -1.19,
+    "z": 0.39,
+    "heading": 3.141592653589793
+   },
+   "run": 4,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.805
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "set the table to my right on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -0.69,
+    "z": -0.11,
+    "heading": 3.141592653589793
+   },
+   "run": 0,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.808
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "set the table to my right on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -0.69,
+    "z": -0.11,
+    "heading": 3.141592653589793
+   },
+   "run": 1,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.779
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "set the table to my right on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -0.69,
+    "z": -0.11,
+    "heading": 3.141592653589793
+   },
+   "run": 2,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.704
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "set the table to my right on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -0.69,
+    "z": -0.11,
+    "heading": 3.141592653589793
+   },
+   "run": 3,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.147
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "set the table to my right on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -0.69,
+    "z": -0.11,
+    "heading": 3.141592653589793
+   },
+   "run": 4,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.846
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the chair behind me catches fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -2.19,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 0,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 0.819
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the chair behind me catches fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -2.19,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 1,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 0.809
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the chair behind me catches fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -2.19,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 2,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 20.735
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the chair behind me catches fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -2.19,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 3,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 20.406
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the chair behind me catches fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -2.19,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 4,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 20.792
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the table on fire in front of me",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.61,
+    "heading": 3.141592653589793
+   },
+   "run": 0,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 20.996
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the table on fire in front of me",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.61,
+    "heading": 3.141592653589793
+   },
+   "run": 1,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.274
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the table on fire in front of me",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.61,
+    "heading": 3.141592653589793
+   },
+   "run": 2,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 3.363
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the table on fire in front of me",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.61,
+    "heading": 3.141592653589793
+   },
+   "run": 3,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 0.913
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the table on fire in front of me",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.61,
+    "heading": 3.141592653589793
+   },
+   "run": 4,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 2.022
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the table to my left on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -5.19,
+    "z": -0.61,
+    "heading": 3.141592653589793
+   },
+   "run": 0,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.985
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the table to my left on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -5.19,
+    "z": -0.61,
+    "heading": 3.141592653589793
+   },
+   "run": 1,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.893
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the table to my left on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -5.19,
+    "z": -0.61,
+    "heading": 3.141592653589793
+   },
+   "run": 2,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.934
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the table to my left on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -5.19,
+    "z": -0.61,
+    "heading": 3.141592653589793
+   },
+   "run": 3,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.842
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the table to my left on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -5.19,
+    "z": -0.61,
+    "heading": 3.141592653589793
+   },
+   "run": 4,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.209
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the sofa in front of me on fire",
+   "want": "layout_sofa_3",
+   "speaker": {
+    "x": 1.81,
+    "z": -1.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 0,
+   "got": "layout_sofa_3",
+   "qwen": "layout_sofa_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.825
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the sofa in front of me on fire",
+   "want": "layout_sofa_3",
+   "speaker": {
+    "x": 1.81,
+    "z": -1.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 1,
+   "got": "layout_sofa_3",
+   "qwen": "layout_sofa_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.995
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the sofa in front of me on fire",
+   "want": "layout_sofa_3",
+   "speaker": {
+    "x": 1.81,
+    "z": -1.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 2,
+   "got": "layout_sofa_3",
+   "qwen": "layout_sofa_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.227
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the sofa in front of me on fire",
+   "want": "layout_sofa_3",
+   "speaker": {
+    "x": 1.81,
+    "z": -1.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 3,
+   "got": "layout_sofa_3",
+   "qwen": "layout_sofa_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.211
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the sofa in front of me on fire",
+   "want": "layout_sofa_3",
+   "speaker": {
+    "x": 1.81,
+    "z": -1.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 4,
+   "got": "layout_sofa_3",
+   "qwen": "layout_sofa_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 2.55
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the chair on fire in front of me",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": 2.31,
+    "z": -1.11,
+    "heading": 0.0
+   },
+   "run": 0,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.635
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the chair on fire in front of me",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": 2.31,
+    "z": -1.11,
+    "heading": 0.0
+   },
+   "run": 1,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.434
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the chair on fire in front of me",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": 2.31,
+    "z": -1.11,
+    "heading": 0.0
+   },
+   "run": 2,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.052
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the chair on fire in front of me",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": 2.31,
+    "z": -1.11,
+    "heading": 0.0
+   },
+   "run": 3,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.071
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the chair on fire in front of me",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": 2.31,
+    "z": -1.11,
+    "heading": 0.0
+   },
+   "run": 4,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 0.863
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "set the table to my right on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.19,
+    "z": 1.39,
+    "heading": 1.5707963267948966
+   },
+   "run": 0,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.67
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "set the table to my right on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.19,
+    "z": 1.39,
+    "heading": 1.5707963267948966
+   },
+   "run": 1,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.831
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "set the table to my right on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.19,
+    "z": 1.39,
+    "heading": 1.5707963267948966
+   },
+   "run": 2,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.557
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "set the table to my right on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.19,
+    "z": 1.39,
+    "heading": 1.5707963267948966
+   },
+   "run": 3,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.167
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "set the table to my right on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.19,
+    "z": 1.39,
+    "heading": 1.5707963267948966
+   },
+   "run": 4,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.929
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the table behind me catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -0.69,
+    "z": -1.61,
+    "heading": -1.5707963267948966
+   },
+   "run": 0,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 0.9
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the table behind me catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -0.69,
+    "z": -1.61,
+    "heading": -1.5707963267948966
+   },
+   "run": 1,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 0.833
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the table behind me catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -0.69,
+    "z": -1.61,
+    "heading": -1.5707963267948966
+   },
+   "run": 2,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 0.753
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the table behind me catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -0.69,
+    "z": -1.61,
+    "heading": -1.5707963267948966
+   },
+   "run": 3,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 2.257
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the table behind me catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -0.69,
+    "z": -1.61,
+    "heading": -1.5707963267948966
+   },
+   "run": 4,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 2.34
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the sofa behind me",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -1.19,
+    "z": -2.11,
+    "heading": 0.0
+   },
+   "run": 0,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.976
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the sofa behind me",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -1.19,
+    "z": -2.11,
+    "heading": 0.0
+   },
+   "run": 1,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.828
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the sofa behind me",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -1.19,
+    "z": -2.11,
+    "heading": 0.0
+   },
+   "run": 2,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.213
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the sofa behind me",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -1.19,
+    "z": -2.11,
+    "heading": 0.0
+   },
+   "run": 3,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 0.997
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the sofa behind me",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -1.19,
+    "z": -2.11,
+    "heading": 0.0
+   },
+   "run": 4,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 0.917
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the sofa to my left on fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -2.69,
+    "z": -1.11,
+    "heading": 3.141592653589793
+   },
+   "run": 0,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.091
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the sofa to my left on fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -2.69,
+    "z": -1.11,
+    "heading": 3.141592653589793
+   },
+   "run": 1,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.063
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the sofa to my left on fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -2.69,
+    "z": -1.11,
+    "heading": 3.141592653589793
+   },
+   "run": 2,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.777
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the sofa to my left on fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -2.69,
+    "z": -1.11,
+    "heading": 3.141592653589793
+   },
+   "run": 3,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.292
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the sofa to my left on fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -2.69,
+    "z": -1.11,
+    "heading": 3.141592653589793
+   },
+   "run": 4,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.733
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "the table on my left catches fire",
+   "want": "layout_table_1",
+   "speaker": {
+    "x": -0.19,
+    "z": -1.61,
+    "heading": 3.141592653589793
+   },
+   "run": 0,
+   "got": "layout_table_1",
+   "qwen": "layout_table_1",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.735
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "the table on my left catches fire",
+   "want": "layout_table_1",
+   "speaker": {
+    "x": -0.19,
+    "z": -1.61,
+    "heading": 3.141592653589793
+   },
+   "run": 1,
+   "got": "layout_table_1",
+   "qwen": "layout_table_1",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.367
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "the table on my left catches fire",
+   "want": "layout_table_1",
+   "speaker": {
+    "x": -0.19,
+    "z": -1.61,
+    "heading": 3.141592653589793
+   },
+   "run": 2,
+   "got": "layout_table_1",
+   "qwen": "layout_table_1",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 2.418
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "the table on my left catches fire",
+   "want": "layout_table_1",
+   "speaker": {
+    "x": -0.19,
+    "z": -1.61,
+    "heading": 3.141592653589793
+   },
+   "run": 3,
+   "got": "layout_table_1",
+   "qwen": "layout_table_1",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 2.202
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "the table on my left catches fire",
+   "want": "layout_table_1",
+   "speaker": {
+    "x": -0.19,
+    "z": -1.61,
+    "heading": 3.141592653589793
+   },
+   "run": 4,
+   "got": "layout_table_1",
+   "qwen": "layout_table_1",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.212
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the table on fire in front of me",
+   "want": "layout_table_1",
+   "speaker": {
+    "x": -0.19,
+    "z": -0.61,
+    "heading": 0.0
+   },
+   "run": 0,
+   "got": "layout_table_1",
+   "qwen": "layout_table_1",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.232
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the table on fire in front of me",
+   "want": "layout_table_1",
+   "speaker": {
+    "x": -0.19,
+    "z": -0.61,
+    "heading": 0.0
+   },
+   "run": 1,
+   "got": "layout_table_1",
+   "qwen": "layout_table_1",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.275
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the table on fire in front of me",
+   "want": "layout_table_1",
+   "speaker": {
+    "x": -0.19,
+    "z": -0.61,
+    "heading": 0.0
+   },
+   "run": 2,
+   "got": "layout_table_1",
+   "qwen": "layout_table_1",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 3.57
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the table on fire in front of me",
+   "want": "layout_table_1",
+   "speaker": {
+    "x": -0.19,
+    "z": -0.61,
+    "heading": 0.0
+   },
+   "run": 3,
+   "got": "layout_table_1",
+   "qwen": "layout_table_1",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.107
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the table on fire in front of me",
+   "want": "layout_table_1",
+   "speaker": {
+    "x": -0.19,
+    "z": -0.61,
+    "heading": 0.0
+   },
+   "run": 4,
+   "got": "layout_table_1",
+   "qwen": "layout_table_1",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 0.619
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "put the chair behind me on fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": 1.81,
+    "z": 0.89,
+    "heading": 3.141592653589793
+   },
+   "run": 0,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.305
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "put the chair behind me on fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": 1.81,
+    "z": 0.89,
+    "heading": 3.141592653589793
+   },
+   "run": 1,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.458
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "put the chair behind me on fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": 1.81,
+    "z": 0.89,
+    "heading": 3.141592653589793
+   },
+   "run": 2,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 2.501
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "put the chair behind me on fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": 1.81,
+    "z": 0.89,
+    "heading": 3.141592653589793
+   },
+   "run": 3,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.13
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "put the chair behind me on fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": 1.81,
+    "z": 0.89,
+    "heading": 3.141592653589793
+   },
+   "run": 4,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.674
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "the sofa on my left catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": 1.31,
+    "z": -1.61,
+    "heading": 0.0
+   },
+   "run": 0,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 2.176
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "the sofa on my left catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": 1.31,
+    "z": -1.61,
+    "heading": 0.0
+   },
+   "run": 1,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.605
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "the sofa on my left catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": 1.31,
+    "z": -1.61,
+    "heading": 0.0
+   },
+   "run": 2,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.395
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "the sofa on my left catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": 1.31,
+    "z": -1.61,
+    "heading": 0.0
+   },
+   "run": 3,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 3.558
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "the sofa on my left catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": 1.31,
+    "z": -1.61,
+    "heading": 0.0
+   },
+   "run": 4,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.746
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the sofa on fire in front of me",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -2.19,
+    "z": 1.39,
+    "heading": 0.0
+   },
+   "run": 0,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 0.827
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the sofa on fire in front of me",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -2.19,
+    "z": 1.39,
+    "heading": 0.0
+   },
+   "run": 1,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 0.641
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the sofa on fire in front of me",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -2.19,
+    "z": 1.39,
+    "heading": 0.0
+   },
+   "run": 2,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.99
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the sofa on fire in front of me",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -2.19,
+    "z": 1.39,
+    "heading": 0.0
+   },
+   "run": 3,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.779
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the sofa on fire in front of me",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -2.19,
+    "z": 1.39,
+    "heading": 0.0
+   },
+   "run": 4,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.191
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "the table in front of me catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.19,
+    "z": -2.61,
+    "heading": 3.141592653589793
+   },
+   "run": 0,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.086
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "the table in front of me catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.19,
+    "z": -2.61,
+    "heading": 3.141592653589793
+   },
+   "run": 1,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.968
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "the table in front of me catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.19,
+    "z": -2.61,
+    "heading": 3.141592653589793
+   },
+   "run": 2,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.511
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "the table in front of me catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.19,
+    "z": -2.61,
+    "heading": 3.141592653589793
+   },
+   "run": 3,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.09
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "the table in front of me catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.19,
+    "z": -2.61,
+    "heading": 3.141592653589793
+   },
+   "run": 4,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.014
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the table behind me catches fire",
+   "want": "layout_table_1",
+   "speaker": {
+    "x": 0.31,
+    "z": -2.61,
+    "heading": 0.0
+   },
+   "run": 0,
+   "got": "layout_table_1",
+   "qwen": "layout_table_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 2.483
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the table behind me catches fire",
+   "want": "layout_table_1",
+   "speaker": {
+    "x": 0.31,
+    "z": -2.61,
+    "heading": 0.0
+   },
+   "run": 1,
+   "got": "layout_table_1",
+   "qwen": "layout_table_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.03
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the table behind me catches fire",
+   "want": "layout_table_1",
+   "speaker": {
+    "x": 0.31,
+    "z": -2.61,
+    "heading": 0.0
+   },
+   "run": 2,
+   "got": "layout_table_1",
+   "qwen": "layout_table_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 0.935
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the table behind me catches fire",
+   "want": "layout_table_1",
+   "speaker": {
+    "x": 0.31,
+    "z": -2.61,
+    "heading": 0.0
+   },
+   "run": 3,
+   "got": "layout_table_1",
+   "qwen": "layout_table_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.007
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the table behind me catches fire",
+   "want": "layout_table_1",
+   "speaker": {
+    "x": 0.31,
+    "z": -2.61,
+    "heading": 0.0
+   },
+   "run": 4,
+   "got": "layout_table_1",
+   "qwen": "layout_table_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.1
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the sofa behind me",
+   "want": "layout_sofa_1",
+   "speaker": {
+    "x": 2.31,
+    "z": 0.39,
+    "heading": 3.141592653589793
+   },
+   "run": 0,
+   "got": "layout_sofa_1",
+   "qwen": "layout_sofa_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.041
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the sofa behind me",
+   "want": "layout_sofa_1",
+   "speaker": {
+    "x": 2.31,
+    "z": 0.39,
+    "heading": 3.141592653589793
+   },
+   "run": 1,
+   "got": "layout_sofa_1",
+   "qwen": "layout_sofa_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 0.936
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the sofa behind me",
+   "want": "layout_sofa_1",
+   "speaker": {
+    "x": 2.31,
+    "z": 0.39,
+    "heading": 3.141592653589793
+   },
+   "run": 2,
+   "got": "layout_sofa_1",
+   "qwen": "layout_sofa_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.729
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the sofa behind me",
+   "want": "layout_sofa_1",
+   "speaker": {
+    "x": 2.31,
+    "z": 0.39,
+    "heading": 3.141592653589793
+   },
+   "run": 3,
+   "got": "layout_sofa_1",
+   "qwen": "layout_sofa_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.031
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the sofa behind me",
+   "want": "layout_sofa_1",
+   "speaker": {
+    "x": 2.31,
+    "z": 0.39,
+    "heading": 3.141592653589793
+   },
+   "run": 4,
+   "got": "layout_sofa_1",
+   "qwen": "layout_sofa_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 2.085
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "the chair in front of me catches fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -5.69,
+    "z": -1.61,
+    "heading": -1.5707963267948966
+   },
+   "run": 0,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_1",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 0.935
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "the chair in front of me catches fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -5.69,
+    "z": -1.61,
+    "heading": -1.5707963267948966
+   },
+   "run": 1,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_1",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 0.993
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "the chair in front of me catches fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -5.69,
+    "z": -1.61,
+    "heading": -1.5707963267948966
+   },
+   "run": 2,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_1",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 0.841
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "the chair in front of me catches fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -5.69,
+    "z": -1.61,
+    "heading": -1.5707963267948966
+   },
+   "run": 3,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_1",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 0.692
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "the chair in front of me catches fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -5.69,
+    "z": -1.61,
+    "heading": -1.5707963267948966
+   },
+   "run": 4,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_1",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.953
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the sofa in front of me on fire",
+   "want": "layout_sofa_1",
+   "speaker": {
+    "x": 2.31,
+    "z": 0.39,
+    "heading": 0.0
+   },
+   "run": 0,
+   "got": "layout_sofa_1",
+   "qwen": "layout_sofa_1",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 2.1
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the sofa in front of me on fire",
+   "want": "layout_sofa_1",
+   "speaker": {
+    "x": 2.31,
+    "z": 0.39,
+    "heading": 0.0
+   },
+   "run": 1,
+   "got": "layout_sofa_1",
+   "qwen": "layout_sofa_1",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.021
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the sofa in front of me on fire",
+   "want": "layout_sofa_1",
+   "speaker": {
+    "x": 2.31,
+    "z": 0.39,
+    "heading": 0.0
+   },
+   "run": 2,
+   "got": "layout_sofa_1",
+   "qwen": "layout_sofa_1",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.423
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the sofa in front of me on fire",
+   "want": "layout_sofa_1",
+   "speaker": {
+    "x": 2.31,
+    "z": 0.39,
+    "heading": 0.0
+   },
+   "run": 3,
+   "got": "layout_sofa_1",
+   "qwen": "layout_sofa_1",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.245
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the sofa in front of me on fire",
+   "want": "layout_sofa_1",
+   "speaker": {
+    "x": 2.31,
+    "z": 0.39,
+    "heading": 0.0
+   },
+   "run": 4,
+   "got": "layout_sofa_1",
+   "qwen": "layout_sofa_1",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.022
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the chair behind me",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": 2.31,
+    "z": -1.11,
+    "heading": 3.141592653589793
+   },
+   "run": 0,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 0.63
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the chair behind me",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": 2.31,
+    "z": -1.11,
+    "heading": 3.141592653589793
+   },
+   "run": 1,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.186
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the chair behind me",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": 2.31,
+    "z": -1.11,
+    "heading": 3.141592653589793
+   },
+   "run": 2,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.046
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the chair behind me",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": 2.31,
+    "z": -1.11,
+    "heading": 3.141592653589793
+   },
+   "run": 3,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 2.049
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the chair behind me",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": 2.31,
+    "z": -1.11,
+    "heading": 3.141592653589793
+   },
+   "run": 4,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 0.961
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the chair to my left on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -5.19,
+    "z": -1.61,
+    "heading": 3.141592653589793
+   },
+   "run": 0,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_4",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.693
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the chair to my left on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -5.19,
+    "z": -1.61,
+    "heading": 3.141592653589793
+   },
+   "run": 1,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_4",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.692
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the chair to my left on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -5.19,
+    "z": -1.61,
+    "heading": 3.141592653589793
+   },
+   "run": 2,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_4",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.01
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the chair to my left on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -5.19,
+    "z": -1.61,
+    "heading": 3.141592653589793
+   },
+   "run": 3,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_4",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.887
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the chair to my left on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -5.19,
+    "z": -1.61,
+    "heading": 3.141592653589793
+   },
+   "run": 4,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_4",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.814
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "the sofa on my right catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -0.19,
+    "z": -1.11,
+    "heading": 3.141592653589793
+   },
+   "run": 0,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.047
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "the sofa on my right catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -0.19,
+    "z": -1.11,
+    "heading": 3.141592653589793
+   },
+   "run": 1,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.489
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "the sofa on my right catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -0.19,
+    "z": -1.11,
+    "heading": 3.141592653589793
+   },
+   "run": 2,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.162
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "the sofa on my right catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -0.19,
+    "z": -1.11,
+    "heading": 3.141592653589793
+   },
+   "run": 3,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.447
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "the sofa on my right catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -0.19,
+    "z": -1.11,
+    "heading": 3.141592653589793
+   },
+   "run": 4,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.875
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "put the table left to me on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -0.19,
+    "z": -1.11,
+    "heading": 0.0
+   },
+   "run": 0,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.067
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "put the table left to me on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -0.19,
+    "z": -1.11,
+    "heading": 0.0
+   },
+   "run": 1,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.261
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "put the table left to me on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -0.19,
+    "z": -1.11,
+    "heading": 0.0
+   },
+   "run": 2,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.186
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "put the table left to me on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -0.19,
+    "z": -1.11,
+    "heading": 0.0
+   },
+   "run": 3,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.918
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "put the table left to me on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -0.19,
+    "z": -1.11,
+    "heading": 0.0
+   },
+   "run": 4,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.759
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the table to my left on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.69,
+    "z": 1.39,
+    "heading": -1.5707963267948966
+   },
+   "run": 0,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.78
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the table to my left on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.69,
+    "z": 1.39,
+    "heading": -1.5707963267948966
+   },
+   "run": 1,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.647
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the table to my left on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.69,
+    "z": 1.39,
+    "heading": -1.5707963267948966
+   },
+   "run": 2,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.762
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the table to my left on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.69,
+    "z": 1.39,
+    "heading": -1.5707963267948966
+   },
+   "run": 3,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.679
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the table to my left on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.69,
+    "z": 1.39,
+    "heading": -1.5707963267948966
+   },
+   "run": 4,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 2.203
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "the table on my right catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -4.69,
+    "z": -1.11,
+    "heading": 0.0
+   },
+   "run": 0,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.897
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "the table on my right catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -4.69,
+    "z": -1.11,
+    "heading": 0.0
+   },
+   "run": 1,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.185
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "the table on my right catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -4.69,
+    "z": -1.11,
+    "heading": 0.0
+   },
+   "run": 2,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.63
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "the table on my right catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -4.69,
+    "z": -1.11,
+    "heading": 0.0
+   },
+   "run": 3,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.223
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "the table on my right catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -4.69,
+    "z": -1.11,
+    "heading": 0.0
+   },
+   "run": 4,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.028
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the chair behind me",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -2.69,
+    "z": -3.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 0,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 2.2
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the chair behind me",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -2.69,
+    "z": -3.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 1,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 0.945
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the chair behind me",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -2.69,
+    "z": -3.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 2,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 2.143
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the chair behind me",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -2.69,
+    "z": -3.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 3,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.953
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the chair behind me",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -2.69,
+    "z": -3.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 4,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.165
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "the table in front of me catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -2.69,
+    "z": -2.61,
+    "heading": 3.141592653589793
+   },
+   "run": 0,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 0.924
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "the table in front of me catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -2.69,
+    "z": -2.61,
+    "heading": 3.141592653589793
+   },
+   "run": 1,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.317
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "the table in front of me catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -2.69,
+    "z": -2.61,
+    "heading": 3.141592653589793
+   },
+   "run": 2,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.584
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "the table in front of me catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -2.69,
+    "z": -2.61,
+    "heading": 3.141592653589793
+   },
+   "run": 3,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.273
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "the table in front of me catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -2.69,
+    "z": -2.61,
+    "heading": 3.141592653589793
+   },
+   "run": 4,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 2.389
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the table behind me catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -2.69,
+    "z": 0.89,
+    "heading": 3.141592653589793
+   },
+   "run": 0,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.184
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the table behind me catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -2.69,
+    "z": 0.89,
+    "heading": 3.141592653589793
+   },
+   "run": 1,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 0.958
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the table behind me catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -2.69,
+    "z": 0.89,
+    "heading": 3.141592653589793
+   },
+   "run": 2,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 0.945
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the table behind me catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -2.69,
+    "z": 0.89,
+    "heading": 3.141592653589793
+   },
+   "run": 3,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 0.804
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the table behind me catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -2.69,
+    "z": 0.89,
+    "heading": 3.141592653589793
+   },
+   "run": 4,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.139
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the sofa behind me",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -4.69,
+    "z": -0.61,
+    "heading": 1.5707963267948966
+   },
+   "run": 0,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_3",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 0.906
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the sofa behind me",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -4.69,
+    "z": -0.61,
+    "heading": 1.5707963267948966
+   },
+   "run": 1,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_3",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 3.721
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the sofa behind me",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -4.69,
+    "z": -0.61,
+    "heading": 1.5707963267948966
+   },
+   "run": 2,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_3",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.103
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the sofa behind me",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -4.69,
+    "z": -0.61,
+    "heading": 1.5707963267948966
+   },
+   "run": 3,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_3",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 0.894
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the sofa behind me",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -4.69,
+    "z": -0.61,
+    "heading": 1.5707963267948966
+   },
+   "run": 4,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_3",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 3.009
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the table to my left on fire",
+   "want": "layout_table_1",
+   "speaker": {
+    "x": 0.31,
+    "z": -1.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 0,
+   "got": "layout_table_1",
+   "qwen": "layout_table_1",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 2.25
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the table to my left on fire",
+   "want": "layout_table_1",
+   "speaker": {
+    "x": 0.31,
+    "z": -1.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 1,
+   "got": "layout_table_1",
+   "qwen": "layout_table_1",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 2.425
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the table to my left on fire",
+   "want": "layout_table_1",
+   "speaker": {
+    "x": 0.31,
+    "z": -1.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 2,
+   "got": "layout_table_1",
+   "qwen": "layout_table_1",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.888
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the table to my left on fire",
+   "want": "layout_table_1",
+   "speaker": {
+    "x": 0.31,
+    "z": -1.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 3,
+   "got": "layout_table_1",
+   "qwen": "layout_table_1",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.899
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the table to my left on fire",
+   "want": "layout_table_1",
+   "speaker": {
+    "x": 0.31,
+    "z": -1.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 4,
+   "got": "layout_table_1",
+   "qwen": "layout_table_1",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.93
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "the sofa on my left catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -1.69,
+    "z": -0.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 0,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.03
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "the sofa on my left catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -1.69,
+    "z": -0.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 1,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.996
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "the sofa on my left catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -1.69,
+    "z": -0.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 2,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.178
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "the sofa on my left catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -1.69,
+    "z": -0.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 3,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.236
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "the sofa on my left catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -1.69,
+    "z": -0.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 4,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.001
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "put the table right to me on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.61,
+    "heading": -1.5707963267948966
+   },
+   "run": 0,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.672
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "put the table right to me on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.61,
+    "heading": -1.5707963267948966
+   },
+   "run": 1,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.868
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "put the table right to me on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.61,
+    "heading": -1.5707963267948966
+   },
+   "run": 2,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 2.954
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "put the table right to me on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.61,
+    "heading": -1.5707963267948966
+   },
+   "run": 3,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.953
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "put the table right to me on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.61,
+    "heading": -1.5707963267948966
+   },
+   "run": 4,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.216
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "set the chair to my right on fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.61,
+    "heading": 0.0
+   },
+   "run": 0,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.208
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "set the chair to my right on fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.61,
+    "heading": 0.0
+   },
+   "run": 1,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 2.188
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "set the chair to my right on fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.61,
+    "heading": 0.0
+   },
+   "run": 2,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.14
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "set the chair to my right on fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.61,
+    "heading": 0.0
+   },
+   "run": 3,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.066
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "set the chair to my right on fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.61,
+    "heading": 0.0
+   },
+   "run": 4,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.996
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "the table on my right catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.69,
+    "z": -0.11,
+    "heading": 0.0
+   },
+   "run": 0,
+   "got": "layout_table_3",
+   "qwen": "layout_table_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.182
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "the table on my right catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.69,
+    "z": -0.11,
+    "heading": 0.0
+   },
+   "run": 1,
+   "got": "layout_table_3",
+   "qwen": "layout_table_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.278
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "the table on my right catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.69,
+    "z": -0.11,
+    "heading": 0.0
+   },
+   "run": 2,
+   "got": "layout_table_3",
+   "qwen": "layout_table_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.221
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "the table on my right catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.69,
+    "z": -0.11,
+    "heading": 0.0
+   },
+   "run": 3,
+   "got": "layout_table_3",
+   "qwen": "layout_table_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 2.738
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "the table on my right catches fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.69,
+    "z": -0.11,
+    "heading": 0.0
+   },
+   "run": 4,
+   "got": "layout_table_3",
+   "qwen": "layout_table_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.61
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the table on fire in front of me",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.69,
+    "z": 1.39,
+    "heading": 0.0
+   },
+   "run": 0,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.286
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the table on fire in front of me",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.69,
+    "z": 1.39,
+    "heading": 0.0
+   },
+   "run": 1,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 0.868
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the table on fire in front of me",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.69,
+    "z": 1.39,
+    "heading": 0.0
+   },
+   "run": 2,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 0.936
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the table on fire in front of me",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.69,
+    "z": 1.39,
+    "heading": 0.0
+   },
+   "run": 3,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 0.759
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the table on fire in front of me",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.69,
+    "z": 1.39,
+    "heading": 0.0
+   },
+   "run": 4,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.094
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "the chair in front of me catches fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -5.19,
+    "z": -1.61,
+    "heading": -1.5707963267948966
+   },
+   "run": 0,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_1",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 0.769
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "the chair in front of me catches fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -5.19,
+    "z": -1.61,
+    "heading": -1.5707963267948966
+   },
+   "run": 1,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_1",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.179
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "the chair in front of me catches fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -5.19,
+    "z": -1.61,
+    "heading": -1.5707963267948966
+   },
+   "run": 2,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_1",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.287
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "the chair in front of me catches fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -5.19,
+    "z": -1.61,
+    "heading": -1.5707963267948966
+   },
+   "run": 3,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_1",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 0.622
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "the chair in front of me catches fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -5.19,
+    "z": -1.61,
+    "heading": -1.5707963267948966
+   },
+   "run": 4,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_1",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.851
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "the sofa on my right catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -1.69,
+    "z": 0.39,
+    "heading": 1.5707963267948966
+   },
+   "run": 0,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.232
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "the sofa on my right catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -1.69,
+    "z": 0.39,
+    "heading": 1.5707963267948966
+   },
+   "run": 1,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.819
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "the sofa on my right catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -1.69,
+    "z": 0.39,
+    "heading": 1.5707963267948966
+   },
+   "run": 2,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.711
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "the sofa on my right catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -1.69,
+    "z": 0.39,
+    "heading": 1.5707963267948966
+   },
+   "run": 3,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.703
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "the sofa on my right catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -1.69,
+    "z": 0.39,
+    "heading": 1.5707963267948966
+   },
+   "run": 4,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.694
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the table on fire in front of me",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.69,
+    "z": 1.89,
+    "heading": 0.0
+   },
+   "run": 0,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 0.725
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the table on fire in front of me",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.69,
+    "z": 1.89,
+    "heading": 0.0
+   },
+   "run": 1,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 0.659
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the table on fire in front of me",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.69,
+    "z": 1.89,
+    "heading": 0.0
+   },
+   "run": 2,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.007
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the table on fire in front of me",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.69,
+    "z": 1.89,
+    "heading": 0.0
+   },
+   "run": 3,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 0.948
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the table on fire in front of me",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.69,
+    "z": 1.89,
+    "heading": 0.0
+   },
+   "run": 4,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 0.961
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the chair to my left on fire",
+   "want": "layout_chair_3",
+   "speaker": {
+    "x": -1.19,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 0,
+   "got": "layout_chair_3",
+   "qwen": "layout_chair_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.047
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the chair to my left on fire",
+   "want": "layout_chair_3",
+   "speaker": {
+    "x": -1.19,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 1,
+   "got": "layout_chair_3",
+   "qwen": "layout_chair_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 2.934
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the chair to my left on fire",
+   "want": "layout_chair_3",
+   "speaker": {
+    "x": -1.19,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 2,
+   "got": "layout_chair_3",
+   "qwen": "layout_chair_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 2.075
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the chair to my left on fire",
+   "want": "layout_chair_3",
+   "speaker": {
+    "x": -1.19,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 3,
+   "got": "layout_chair_3",
+   "qwen": "layout_chair_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.902
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the chair to my left on fire",
+   "want": "layout_chair_3",
+   "speaker": {
+    "x": -1.19,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 4,
+   "got": "layout_chair_3",
+   "qwen": "layout_chair_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.05
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "the sofa on my right catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": 1.31,
+    "z": -1.61,
+    "heading": 3.141592653589793
+   },
+   "run": 0,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.06
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "the sofa on my right catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": 1.31,
+    "z": -1.61,
+    "heading": 3.141592653589793
+   },
+   "run": 1,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.097
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "the sofa on my right catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": 1.31,
+    "z": -1.61,
+    "heading": 3.141592653589793
+   },
+   "run": 2,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.769
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "the sofa on my right catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": 1.31,
+    "z": -1.61,
+    "heading": 3.141592653589793
+   },
+   "run": 3,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.008
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "the sofa on my right catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": 1.31,
+    "z": -1.61,
+    "heading": 3.141592653589793
+   },
+   "run": 4,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 2.133
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "put the sofa left to me on fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -4.19,
+    "z": -2.61,
+    "heading": 3.141592653589793
+   },
+   "run": 0,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.753
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "put the sofa left to me on fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -4.19,
+    "z": -2.61,
+    "heading": 3.141592653589793
+   },
+   "run": 1,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.151
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "put the sofa left to me on fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -4.19,
+    "z": -2.61,
+    "heading": 3.141592653589793
+   },
+   "run": 2,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.372
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "put the sofa left to me on fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -4.19,
+    "z": -2.61,
+    "heading": 3.141592653589793
+   },
+   "run": 3,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.54
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "put the sofa left to me on fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -4.19,
+    "z": -2.61,
+    "heading": 3.141592653589793
+   },
+   "run": 4,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.094
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "the sofa in front of me catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -4.69,
+    "z": -0.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 0,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.258
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "the sofa in front of me catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -4.69,
+    "z": -0.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 1,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.377
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "the sofa in front of me catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -4.69,
+    "z": -0.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 2,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 0.958
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "the sofa in front of me catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -4.69,
+    "z": -0.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 3,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.024
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "the sofa in front of me catches fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -4.69,
+    "z": -0.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 4,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.958
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the sofa in front of me on fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -1.69,
+    "z": 0.89,
+    "heading": 0.0
+   },
+   "run": 0,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.106
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the sofa in front of me on fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -1.69,
+    "z": 0.89,
+    "heading": 0.0
+   },
+   "run": 1,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 0.885
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the sofa in front of me on fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -1.69,
+    "z": 0.89,
+    "heading": 0.0
+   },
+   "run": 2,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.055
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the sofa in front of me on fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -1.69,
+    "z": 0.89,
+    "heading": 0.0
+   },
+   "run": 3,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 0.703
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the sofa in front of me on fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -1.69,
+    "z": 0.89,
+    "heading": 0.0
+   },
+   "run": 4,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 0.62
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "put the chair left to me on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -2.69,
+    "z": -1.11,
+    "heading": 0.0
+   },
+   "run": 0,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_2",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.617
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "put the chair left to me on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -2.69,
+    "z": -1.11,
+    "heading": 0.0
+   },
+   "run": 1,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_2",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.784
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "put the chair left to me on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -2.69,
+    "z": -1.11,
+    "heading": 0.0
+   },
+   "run": 2,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_2",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.984
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "put the chair left to me on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -2.69,
+    "z": -1.11,
+    "heading": 0.0
+   },
+   "run": 3,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_2",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 2.103
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "put the chair left to me on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -2.69,
+    "z": -1.11,
+    "heading": 0.0
+   },
+   "run": 4,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_2",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.921
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "set the sofa to my right on fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -0.19,
+    "z": -1.61,
+    "heading": 3.141592653589793
+   },
+   "run": 0,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.029
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "set the sofa to my right on fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -0.19,
+    "z": -1.61,
+    "heading": 3.141592653589793
+   },
+   "run": 1,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.504
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "set the sofa to my right on fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -0.19,
+    "z": -1.61,
+    "heading": 3.141592653589793
+   },
+   "run": 2,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.024
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "set the sofa to my right on fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -0.19,
+    "z": -1.61,
+    "heading": 3.141592653589793
+   },
+   "run": 3,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.188
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "set the sofa to my right on fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -0.19,
+    "z": -1.61,
+    "heading": 3.141592653589793
+   },
+   "run": 4,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.327
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the sofa behind me catches fire",
+   "want": "layout_sofa_3",
+   "speaker": {
+    "x": -0.69,
+    "z": -0.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 0,
+   "got": "layout_sofa_3",
+   "qwen": "layout_sofa_3",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.186
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the sofa behind me catches fire",
+   "want": "layout_sofa_3",
+   "speaker": {
+    "x": -0.69,
+    "z": -0.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 1,
+   "got": "layout_sofa_3",
+   "qwen": "layout_sofa_3",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.101
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the sofa behind me catches fire",
+   "want": "layout_sofa_3",
+   "speaker": {
+    "x": -0.69,
+    "z": -0.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 2,
+   "got": "layout_sofa_3",
+   "qwen": "layout_sofa_3",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.079
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the sofa behind me catches fire",
+   "want": "layout_sofa_3",
+   "speaker": {
+    "x": -0.69,
+    "z": -0.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 3,
+   "got": "layout_sofa_3",
+   "qwen": "layout_sofa_3",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 0.974
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the sofa behind me catches fire",
+   "want": "layout_sofa_3",
+   "speaker": {
+    "x": -0.69,
+    "z": -0.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 4,
+   "got": "layout_sofa_3",
+   "qwen": "layout_sofa_3",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 0.729
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "put the chair left to me on fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.61,
+    "heading": 3.141592653589793
+   },
+   "run": 0,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.761
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "put the chair left to me on fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.61,
+    "heading": 3.141592653589793
+   },
+   "run": 1,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.68
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "put the chair left to me on fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.61,
+    "heading": 3.141592653589793
+   },
+   "run": 2,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 3.789
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "put the chair left to me on fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.61,
+    "heading": 3.141592653589793
+   },
+   "run": 3,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.667
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "put the chair left to me on fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.61,
+    "heading": 3.141592653589793
+   },
+   "run": 4,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.591
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "put the sofa behind me on fire",
+   "want": "layout_sofa_3",
+   "speaker": {
+    "x": 1.31,
+    "z": 1.39,
+    "heading": 3.141592653589793
+   },
+   "run": 0,
+   "got": "layout_sofa_3",
+   "qwen": "layout_sofa_3",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 3.286
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "put the sofa behind me on fire",
+   "want": "layout_sofa_3",
+   "speaker": {
+    "x": 1.31,
+    "z": 1.39,
+    "heading": 3.141592653589793
+   },
+   "run": 1,
+   "got": "layout_sofa_3",
+   "qwen": "layout_sofa_3",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 0.786
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "put the sofa behind me on fire",
+   "want": "layout_sofa_3",
+   "speaker": {
+    "x": 1.31,
+    "z": 1.39,
+    "heading": 3.141592653589793
+   },
+   "run": 2,
+   "got": "layout_sofa_3",
+   "qwen": "layout_sofa_3",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 0.923
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "put the sofa behind me on fire",
+   "want": "layout_sofa_3",
+   "speaker": {
+    "x": 1.31,
+    "z": 1.39,
+    "heading": 3.141592653589793
+   },
+   "run": 3,
+   "got": "layout_sofa_3",
+   "qwen": "layout_sofa_3",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.232
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "put the sofa behind me on fire",
+   "want": "layout_sofa_3",
+   "speaker": {
+    "x": 1.31,
+    "z": 1.39,
+    "heading": 3.141592653589793
+   },
+   "run": 4,
+   "got": "layout_sofa_3",
+   "qwen": "layout_sofa_3",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 2.314
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "the chair on my right catches fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.11,
+    "heading": 0.0
+   },
+   "run": 0,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.04
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "the chair on my right catches fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.11,
+    "heading": 0.0
+   },
+   "run": 1,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.637
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "the chair on my right catches fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.11,
+    "heading": 0.0
+   },
+   "run": 2,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.224
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "the chair on my right catches fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.11,
+    "heading": 0.0
+   },
+   "run": 3,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.784
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "the chair on my right catches fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.11,
+    "heading": 0.0
+   },
+   "run": 4,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.711
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the sofa behind me",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.61,
+    "heading": 0.0
+   },
+   "run": 0,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 0.818
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the sofa behind me",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.61,
+    "heading": 0.0
+   },
+   "run": 1,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.153
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the sofa behind me",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.61,
+    "heading": 0.0
+   },
+   "run": 2,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.742
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the sofa behind me",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.61,
+    "heading": 0.0
+   },
+   "run": 3,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 0.796
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the sofa behind me",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.61,
+    "heading": 0.0
+   },
+   "run": 4,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_2",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.211
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the sofa to my left on fire",
+   "want": "layout_sofa_3",
+   "speaker": {
+    "x": -1.19,
+    "z": -0.11,
+    "heading": 3.141592653589793
+   },
+   "run": 0,
+   "got": "layout_sofa_3",
+   "qwen": "layout_sofa_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.817
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the sofa to my left on fire",
+   "want": "layout_sofa_3",
+   "speaker": {
+    "x": -1.19,
+    "z": -0.11,
+    "heading": 3.141592653589793
+   },
+   "run": 1,
+   "got": "layout_sofa_3",
+   "qwen": "layout_sofa_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.9
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the sofa to my left on fire",
+   "want": "layout_sofa_3",
+   "speaker": {
+    "x": -1.19,
+    "z": -0.11,
+    "heading": 3.141592653589793
+   },
+   "run": 2,
+   "got": "layout_sofa_3",
+   "qwen": "layout_sofa_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.079
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the sofa to my left on fire",
+   "want": "layout_sofa_3",
+   "speaker": {
+    "x": -1.19,
+    "z": -0.11,
+    "heading": 3.141592653589793
+   },
+   "run": 3,
+   "got": "layout_sofa_3",
+   "qwen": "layout_sofa_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.541
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the sofa to my left on fire",
+   "want": "layout_sofa_3",
+   "speaker": {
+    "x": -1.19,
+    "z": -0.11,
+    "heading": 3.141592653589793
+   },
+   "run": 4,
+   "got": "layout_sofa_3",
+   "qwen": "layout_sofa_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.256
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the chair behind me catches fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -5.69,
+    "z": -1.61,
+    "heading": 1.5707963267948966
+   },
+   "run": 0,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_2",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.163
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the chair behind me catches fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -5.69,
+    "z": -1.61,
+    "heading": 1.5707963267948966
+   },
+   "run": 1,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_2",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.773
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the chair behind me catches fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -5.69,
+    "z": -1.61,
+    "heading": 1.5707963267948966
+   },
+   "run": 2,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_2",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.514
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the chair behind me catches fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -5.69,
+    "z": -1.61,
+    "heading": 1.5707963267948966
+   },
+   "run": 3,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_2",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 0.697
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "the chair behind me catches fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -5.69,
+    "z": -1.61,
+    "heading": 1.5707963267948966
+   },
+   "run": 4,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_2",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 0.738
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "put the sofa right to me on fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -4.69,
+    "z": -1.11,
+    "heading": 0.0
+   },
+   "run": 0,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_3",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.847
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "put the sofa right to me on fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -4.69,
+    "z": -1.11,
+    "heading": 0.0
+   },
+   "run": 1,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_3",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.887
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "put the sofa right to me on fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -4.69,
+    "z": -1.11,
+    "heading": 0.0
+   },
+   "run": 2,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_3",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.225
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "put the sofa right to me on fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -4.69,
+    "z": -1.11,
+    "heading": 0.0
+   },
+   "run": 3,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_3",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.991
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "put the sofa right to me on fire",
+   "want": "layout_sofa_2",
+   "speaker": {
+    "x": -4.69,
+    "z": -1.11,
+    "heading": 0.0
+   },
+   "run": 4,
+   "got": "layout_sofa_2",
+   "qwen": "layout_sofa_3",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.061
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "set the table to my right on fire",
+   "want": "layout_table_1",
+   "speaker": {
+    "x": -0.19,
+    "z": -0.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 0,
+   "got": "layout_table_1",
+   "qwen": "layout_table_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.879
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "set the table to my right on fire",
+   "want": "layout_table_1",
+   "speaker": {
+    "x": -0.19,
+    "z": -0.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 1,
+   "got": "layout_table_1",
+   "qwen": "layout_table_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 2.455
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "set the table to my right on fire",
+   "want": "layout_table_1",
+   "speaker": {
+    "x": -0.19,
+    "z": -0.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 2,
+   "got": "layout_table_1",
+   "qwen": "layout_table_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.938
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "set the table to my right on fire",
+   "want": "layout_table_1",
+   "speaker": {
+    "x": -0.19,
+    "z": -0.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 3,
+   "got": "layout_table_1",
+   "qwen": "layout_table_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.915
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "set the table to my right on fire",
+   "want": "layout_table_1",
+   "speaker": {
+    "x": -0.19,
+    "z": -0.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 4,
+   "got": "layout_table_1",
+   "qwen": "layout_table_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.402
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "the chair on my left catches fire",
+   "want": "layout_chair_3",
+   "speaker": {
+    "x": -0.69,
+    "z": -0.61,
+    "heading": 0.0
+   },
+   "run": 0,
+   "got": "layout_chair_3",
+   "qwen": "layout_chair_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.872
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "the chair on my left catches fire",
+   "want": "layout_chair_3",
+   "speaker": {
+    "x": -0.69,
+    "z": -0.61,
+    "heading": 0.0
+   },
+   "run": 1,
+   "got": "layout_chair_3",
+   "qwen": "layout_chair_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.968
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "the chair on my left catches fire",
+   "want": "layout_chair_3",
+   "speaker": {
+    "x": -0.69,
+    "z": -0.61,
+    "heading": 0.0
+   },
+   "run": 2,
+   "got": "layout_chair_3",
+   "qwen": "layout_chair_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.155
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "the chair on my left catches fire",
+   "want": "layout_chair_3",
+   "speaker": {
+    "x": -0.69,
+    "z": -0.61,
+    "heading": 0.0
+   },
+   "run": 3,
+   "got": "layout_chair_3",
+   "qwen": "layout_chair_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.866
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "the chair on my left catches fire",
+   "want": "layout_chair_3",
+   "speaker": {
+    "x": -0.69,
+    "z": -0.61,
+    "heading": 0.0
+   },
+   "run": 4,
+   "got": "layout_chair_3",
+   "qwen": "layout_chair_3",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.047
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the table behind me",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.69,
+    "z": 1.89,
+    "heading": 3.141592653589793
+   },
+   "run": 0,
+   "got": "layout_table_3",
+   "qwen": "layout_table_2",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 0.732
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the table behind me",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.69,
+    "z": 1.89,
+    "heading": 3.141592653589793
+   },
+   "run": 1,
+   "got": "layout_table_3",
+   "qwen": "layout_table_2",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.592
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the table behind me",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.69,
+    "z": 1.89,
+    "heading": 3.141592653589793
+   },
+   "run": 2,
+   "got": "layout_table_3",
+   "qwen": "layout_table_2",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.64
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the table behind me",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.69,
+    "z": 1.89,
+    "heading": 3.141592653589793
+   },
+   "run": 3,
+   "got": "layout_table_3",
+   "qwen": "layout_table_2",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 0.749
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "set fire to the table behind me",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -3.69,
+    "z": 1.89,
+    "heading": 3.141592653589793
+   },
+   "run": 4,
+   "got": "layout_table_3",
+   "qwen": "layout_table_2",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 0.769
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "put the table behind me on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -2.19,
+    "z": -3.11,
+    "heading": 0.0
+   },
+   "run": 0,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.809
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "put the table behind me on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -2.19,
+    "z": -3.11,
+    "heading": 0.0
+   },
+   "run": 1,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 0.62
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "put the table behind me on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -2.19,
+    "z": -3.11,
+    "heading": 0.0
+   },
+   "run": 2,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 0.922
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "put the table behind me on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -2.19,
+    "z": -3.11,
+    "heading": 0.0
+   },
+   "run": 3,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.116
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (behind)",
+   "said": "put the table behind me on fire",
+   "want": "layout_table_3",
+   "speaker": {
+    "x": -2.19,
+    "z": -3.11,
+    "heading": 0.0
+   },
+   "run": 4,
+   "got": "layout_table_3",
+   "qwen": "layout_table_3",
+   "side_said": "behind",
+   "candidates": [],
+   "seconds": 1.265
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the chair in front of me on fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -3.19,
+    "z": -3.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 0,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 0.953
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the chair in front of me on fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -3.19,
+    "z": -3.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 1,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 2.242
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the chair in front of me on fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -3.19,
+    "z": -3.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 2,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 0.921
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the chair in front of me on fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -3.19,
+    "z": -3.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 3,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 0.984
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the chair in front of me on fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": -3.19,
+    "z": -3.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 4,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 2.588
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "put the chair right to me on fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": 0.31,
+    "z": -2.61,
+    "heading": 0.0
+   },
+   "run": 0,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.148
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "put the chair right to me on fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": 0.31,
+    "z": -2.61,
+    "heading": 0.0
+   },
+   "run": 1,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.849
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "put the chair right to me on fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": 0.31,
+    "z": -2.61,
+    "heading": 0.0
+   },
+   "run": 2,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.363
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "put the chair right to me on fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": 0.31,
+    "z": -2.61,
+    "heading": 0.0
+   },
+   "run": 3,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.825
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "put the chair right to me on fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": 0.31,
+    "z": -2.61,
+    "heading": 0.0
+   },
+   "run": 4,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.204
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the chair to my left on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -3.19,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 0,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_2",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.247
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the chair to my left on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -3.19,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 1,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_2",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.172
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the chair to my left on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -3.19,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 2,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_2",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.028
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the chair to my left on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -3.19,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 3,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_2",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.552
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the chair to my left on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -3.19,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 4,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_2",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 1.53
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the chair in front of me on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -4.19,
+    "z": -2.11,
+    "heading": 3.141592653589793
+   },
+   "run": 0,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_2",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.781
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the chair in front of me on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -4.19,
+    "z": -2.11,
+    "heading": 3.141592653589793
+   },
+   "run": 1,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_2",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.249
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the chair in front of me on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -4.19,
+    "z": -2.11,
+    "heading": 3.141592653589793
+   },
+   "run": 2,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_2",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.855
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the chair in front of me on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -4.19,
+    "z": -2.11,
+    "heading": 3.141592653589793
+   },
+   "run": 3,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_2",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.198
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the chair in front of me on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -4.19,
+    "z": -2.11,
+    "heading": 3.141592653589793
+   },
+   "run": 4,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_2",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.843
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "put the sofa right to me on fire",
+   "want": "layout_sofa_1",
+   "speaker": {
+    "x": 0.31,
+    "z": -2.61,
+    "heading": 0.0
+   },
+   "run": 0,
+   "got": "layout_sofa_1",
+   "qwen": "layout_sofa_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.001
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "put the sofa right to me on fire",
+   "want": "layout_sofa_1",
+   "speaker": {
+    "x": 0.31,
+    "z": -2.61,
+    "heading": 0.0
+   },
+   "run": 1,
+   "got": "layout_sofa_1",
+   "qwen": "layout_sofa_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 2.075
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "put the sofa right to me on fire",
+   "want": "layout_sofa_1",
+   "speaker": {
+    "x": 0.31,
+    "z": -2.61,
+    "heading": 0.0
+   },
+   "run": 2,
+   "got": "layout_sofa_1",
+   "qwen": "layout_sofa_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.92
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "put the sofa right to me on fire",
+   "want": "layout_sofa_1",
+   "speaker": {
+    "x": 0.31,
+    "z": -2.61,
+    "heading": 0.0
+   },
+   "run": 3,
+   "got": "layout_sofa_1",
+   "qwen": "layout_sofa_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 2.061
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "put the sofa right to me on fire",
+   "want": "layout_sofa_1",
+   "speaker": {
+    "x": 0.31,
+    "z": -2.61,
+    "heading": 0.0
+   },
+   "run": 4,
+   "got": "layout_sofa_1",
+   "qwen": "layout_sofa_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.023
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "set the chair to my right on fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": 0.31,
+    "z": -1.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 0,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.85
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "set the chair to my right on fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": 0.31,
+    "z": -1.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 1,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 2.089
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "set the chair to my right on fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": 0.31,
+    "z": -1.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 2,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.757
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "set the chair to my right on fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": 0.31,
+    "z": -1.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 3,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.777
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "set the chair to my right on fire",
+   "want": "layout_chair_1",
+   "speaker": {
+    "x": 0.31,
+    "z": -1.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 4,
+   "got": "layout_chair_1",
+   "qwen": "layout_chair_1",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.017
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the chair in front of me on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -4.69,
+    "z": -0.61,
+    "heading": -1.5707963267948966
+   },
+   "run": 0,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 0.887
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the chair in front of me on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -4.69,
+    "z": -0.61,
+    "heading": -1.5707963267948966
+   },
+   "run": 1,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 1.67
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the chair in front of me on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -4.69,
+    "z": -0.61,
+    "heading": -1.5707963267948966
+   },
+   "run": 2,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 0.931
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the chair in front of me on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -4.69,
+    "z": -0.61,
+    "heading": -1.5707963267948966
+   },
+   "run": 3,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 0.737
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (front)",
+   "said": "put the chair in front of me on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -4.69,
+    "z": -0.61,
+    "heading": -1.5707963267948966
+   },
+   "run": 4,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_3",
+   "side_said": "front",
+   "candidates": [],
+   "seconds": 0.677
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "put the chair right to me on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -4.19,
+    "z": 0.89,
+    "heading": 1.5707963267948966
+   },
+   "run": 0,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_4",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 1.731
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "put the chair right to me on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -4.19,
+    "z": 0.89,
+    "heading": 1.5707963267948966
+   },
+   "run": 1,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_2",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.804
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "put the chair right to me on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -4.19,
+    "z": 0.89,
+    "heading": 1.5707963267948966
+   },
+   "run": 2,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_4",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.798
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "put the chair right to me on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -4.19,
+    "z": 0.89,
+    "heading": 1.5707963267948966
+   },
+   "run": 3,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_4",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.811
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (right)",
+   "said": "put the chair right to me on fire",
+   "want": "layout_chair_2",
+   "speaker": {
+    "x": -4.19,
+    "z": 0.89,
+    "heading": 1.5707963267948966
+   },
+   "run": 4,
+   "got": "layout_chair_2",
+   "qwen": "layout_chair_4",
+   "side_said": "right",
+   "candidates": [],
+   "seconds": 0.723
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the sofa to my left on fire",
+   "want": "layout_sofa_1",
+   "speaker": {
+    "x": 2.31,
+    "z": -0.61,
+    "heading": -1.5707963267948966
+   },
+   "run": 0,
+   "got": "layout_sofa_1",
+   "qwen": "layout_sofa_1",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.704
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the sofa to my left on fire",
+   "want": "layout_sofa_1",
+   "speaker": {
+    "x": 2.31,
+    "z": -0.61,
+    "heading": -1.5707963267948966
+   },
+   "run": 1,
+   "got": "layout_sofa_1",
+   "qwen": "layout_sofa_1",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.865
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the sofa to my left on fire",
+   "want": "layout_sofa_1",
+   "speaker": {
+    "x": 2.31,
+    "z": -0.61,
+    "heading": -1.5707963267948966
+   },
+   "run": 2,
+   "got": "layout_sofa_1",
+   "qwen": "layout_sofa_1",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.714
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the sofa to my left on fire",
+   "want": "layout_sofa_1",
+   "speaker": {
+    "x": 2.31,
+    "z": -0.61,
+    "heading": -1.5707963267948966
+   },
+   "run": 3,
+   "got": "layout_sofa_1",
+   "qwen": "layout_sofa_1",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.842
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "speaker-relative (left)",
+   "said": "set the sofa to my left on fire",
+   "want": "layout_sofa_1",
+   "speaker": {
+    "x": 2.31,
+    "z": -0.61,
+    "heading": -1.5707963267948966
+   },
+   "run": 4,
+   "got": "layout_sofa_1",
+   "qwen": "layout_sofa_1",
+   "side_said": "left",
+   "candidates": [],
+   "seconds": 0.779
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the sofa catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 0,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_sofa_1",
+    "layout_sofa_2",
+    "layout_sofa_3"
+   ],
+   "seconds": 0.946
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the sofa catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 1,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_sofa_1",
+    "layout_sofa_2",
+    "layout_sofa_3"
+   ],
+   "seconds": 0.732
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the sofa catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 2,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_sofa_1",
+    "layout_sofa_2",
+    "layout_sofa_3"
+   ],
+   "seconds": 1.232
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the sofa catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 3,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_sofa_1",
+    "layout_sofa_2",
+    "layout_sofa_3"
+   ],
+   "seconds": 1.213
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the sofa catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 4,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_sofa_1",
+    "layout_sofa_2",
+    "layout_sofa_3"
+   ],
+   "seconds": 1.333
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the sofa catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -2.19,
+    "z": 1.89,
+    "heading": 3.141592653589793
+   },
+   "run": 0,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_sofa_1",
+    "layout_sofa_2",
+    "layout_sofa_3"
+   ],
+   "seconds": 1.11
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the sofa catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -2.19,
+    "z": 1.89,
+    "heading": 3.141592653589793
+   },
+   "run": 1,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_sofa_1",
+    "layout_sofa_2",
+    "layout_sofa_3"
+   ],
+   "seconds": 0.877
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the sofa catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -2.19,
+    "z": 1.89,
+    "heading": 3.141592653589793
+   },
+   "run": 2,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_sofa_1",
+    "layout_sofa_2",
+    "layout_sofa_3"
+   ],
+   "seconds": 1.126
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the sofa catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -2.19,
+    "z": 1.89,
+    "heading": 3.141592653589793
+   },
+   "run": 3,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_sofa_1",
+    "layout_sofa_2",
+    "layout_sofa_3"
+   ],
+   "seconds": 0.849
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the sofa catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -2.19,
+    "z": 1.89,
+    "heading": 3.141592653589793
+   },
+   "run": 4,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_sofa_1",
+    "layout_sofa_2",
+    "layout_sofa_3"
+   ],
+   "seconds": 1.073
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the sofa catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -4.69,
+    "z": -1.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 0,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_sofa_1",
+    "layout_sofa_2",
+    "layout_sofa_3"
+   ],
+   "seconds": 1.107
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the sofa catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -4.69,
+    "z": -1.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 1,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_sofa_1",
+    "layout_sofa_2",
+    "layout_sofa_3"
+   ],
+   "seconds": 1.321
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the sofa catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -4.69,
+    "z": -1.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 2,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_sofa_1",
+    "layout_sofa_2",
+    "layout_sofa_3"
+   ],
+   "seconds": 1.214
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the sofa catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -4.69,
+    "z": -1.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 3,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_sofa_1",
+    "layout_sofa_2",
+    "layout_sofa_3"
+   ],
+   "seconds": 0.92
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the sofa catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -4.69,
+    "z": -1.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 4,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_sofa_1",
+    "layout_sofa_2",
+    "layout_sofa_3"
+   ],
+   "seconds": 1.026
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the chair catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 0,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_chair_1",
+    "layout_chair_2",
+    "layout_chair_3",
+    "layout_chair_4"
+   ],
+   "seconds": 0.693
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the chair catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 1,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_chair_1",
+    "layout_chair_2",
+    "layout_chair_3",
+    "layout_chair_4"
+   ],
+   "seconds": 2.819
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the chair catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 2,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_chair_1",
+    "layout_chair_2",
+    "layout_chair_3",
+    "layout_chair_4"
+   ],
+   "seconds": 0.973
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the chair catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 3,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_chair_1",
+    "layout_chair_2",
+    "layout_chair_3",
+    "layout_chair_4"
+   ],
+   "seconds": 0.993
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the chair catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 4,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_chair_1",
+    "layout_chair_2",
+    "layout_chair_3",
+    "layout_chair_4"
+   ],
+   "seconds": 0.669
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the chair catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -2.19,
+    "z": 1.89,
+    "heading": 3.141592653589793
+   },
+   "run": 0,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_chair_1",
+    "layout_chair_2",
+    "layout_chair_3",
+    "layout_chair_4"
+   ],
+   "seconds": 1.096
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the chair catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -2.19,
+    "z": 1.89,
+    "heading": 3.141592653589793
+   },
+   "run": 1,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_chair_1",
+    "layout_chair_2",
+    "layout_chair_3",
+    "layout_chair_4"
+   ],
+   "seconds": 0.651
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the chair catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -2.19,
+    "z": 1.89,
+    "heading": 3.141592653589793
+   },
+   "run": 2,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_chair_1",
+    "layout_chair_2",
+    "layout_chair_3",
+    "layout_chair_4"
+   ],
+   "seconds": 1.034
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the chair catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -2.19,
+    "z": 1.89,
+    "heading": 3.141592653589793
+   },
+   "run": 3,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_chair_1",
+    "layout_chair_2",
+    "layout_chair_3",
+    "layout_chair_4"
+   ],
+   "seconds": 1.7
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the chair catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -2.19,
+    "z": 1.89,
+    "heading": 3.141592653589793
+   },
+   "run": 4,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_chair_1",
+    "layout_chair_2",
+    "layout_chair_3",
+    "layout_chair_4"
+   ],
+   "seconds": 1.101
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the chair catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -4.69,
+    "z": -1.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 0,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_chair_1",
+    "layout_chair_2",
+    "layout_chair_3",
+    "layout_chair_4"
+   ],
+   "seconds": 0.976
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the chair catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -4.69,
+    "z": -1.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 1,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_chair_1",
+    "layout_chair_2",
+    "layout_chair_3",
+    "layout_chair_4"
+   ],
+   "seconds": 1.766
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the chair catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -4.69,
+    "z": -1.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 2,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_chair_1",
+    "layout_chair_2",
+    "layout_chair_3",
+    "layout_chair_4"
+   ],
+   "seconds": 1.05
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the chair catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -4.69,
+    "z": -1.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 3,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_chair_1",
+    "layout_chair_2",
+    "layout_chair_3",
+    "layout_chair_4"
+   ],
+   "seconds": 0.833
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the chair catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -4.69,
+    "z": -1.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 4,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_chair_1",
+    "layout_chair_2",
+    "layout_chair_3",
+    "layout_chair_4"
+   ],
+   "seconds": 1.184
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the table catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 0,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_table_1",
+    "layout_table_2",
+    "layout_table_3"
+   ],
+   "seconds": 0.666
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the table catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 1,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_table_1",
+    "layout_table_2",
+    "layout_table_3"
+   ],
+   "seconds": 1.911
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the table catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 2,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_table_1",
+    "layout_table_2",
+    "layout_table_3"
+   ],
+   "seconds": 1.363
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the table catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 3,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_table_1",
+    "layout_table_2",
+    "layout_table_3"
+   ],
+   "seconds": 0.785
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the table catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -1.69,
+    "z": -2.11,
+    "heading": 1.5707963267948966
+   },
+   "run": 4,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_table_1",
+    "layout_table_2",
+    "layout_table_3"
+   ],
+   "seconds": 1.028
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the table catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -2.19,
+    "z": 1.89,
+    "heading": 3.141592653589793
+   },
+   "run": 0,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_table_1",
+    "layout_table_2",
+    "layout_table_3"
+   ],
+   "seconds": 1.862
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the table catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -2.19,
+    "z": 1.89,
+    "heading": 3.141592653589793
+   },
+   "run": 1,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_table_1",
+    "layout_table_2",
+    "layout_table_3"
+   ],
+   "seconds": 1.059
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the table catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -2.19,
+    "z": 1.89,
+    "heading": 3.141592653589793
+   },
+   "run": 2,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_table_1",
+    "layout_table_2",
+    "layout_table_3"
+   ],
+   "seconds": 0.926
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the table catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -2.19,
+    "z": 1.89,
+    "heading": 3.141592653589793
+   },
+   "run": 3,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_table_1",
+    "layout_table_2",
+    "layout_table_3"
+   ],
+   "seconds": 0.757
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the table catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -2.19,
+    "z": 1.89,
+    "heading": 3.141592653589793
+   },
+   "run": 4,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_table_1",
+    "layout_table_2",
+    "layout_table_3"
+   ],
+   "seconds": 2.152
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the table catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -4.69,
+    "z": -1.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 0,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_table_1",
+    "layout_table_2",
+    "layout_table_3"
+   ],
+   "seconds": 0.954
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the table catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -4.69,
+    "z": -1.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 1,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_table_1",
+    "layout_table_2",
+    "layout_table_3"
+   ],
+   "seconds": 0.748
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the table catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -4.69,
+    "z": -1.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 2,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_table_1",
+    "layout_table_2",
+    "layout_table_3"
+   ],
+   "seconds": 2.184
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the table catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -4.69,
+    "z": -1.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 3,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_table_1",
+    "layout_table_2",
+    "layout_table_3"
+   ],
+   "seconds": 1.138
+  },
+  {
+   "room": "live (filmed living room)",
+   "category": "type only, with pose",
+   "said": "the table catches fire",
+   "want": "ASK",
+   "speaker": {
+    "x": -4.69,
+    "z": -1.11,
+    "heading": -1.5707963267948966
+   },
+   "run": 4,
+   "got": "ASK",
+   "qwen": "ASK",
+   "side_said": null,
+   "candidates": [
+    "layout_table_1",
+    "layout_table_2",
+    "layout_table_3"
+   ],
+   "seconds": 2.312
+  }
+ ]
+}

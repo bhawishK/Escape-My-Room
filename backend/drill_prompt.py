@@ -29,13 +29,16 @@ from backend.openrouter import (
 )
 from backend.prepared_room import SceneEntity
 from backend.protocol import WireModel
-from backend.speaker_bearing import Direction, Speaker, bearing, side_said
+from backend.speaker_bearing import Bearing, Direction, Speaker, bearing, side_said, without_side
 
 # The hazards a drill can be, and their words for the video template. Only fire for now.
 HAZARD_WORDS = {"fire": "catches fire"}
 MAX_DESCRIPTION = 60
 # What isn't an object to set on fire: the room's floor and walls.
 SURFACES = re.compile(r"^(floor|wall|ceiling)")
+# The nearest object on the side the commander said is theirs when the next is this many times
+# further; nearer than that, the commander is asked which (#375).
+CLEARLY_NEARER = 1.5
 # Words of a drill that say nothing about which object: "set the sofa on fire" names only a sofa.
 FILLER = {
     "the", "a", "an", "this", "that", "put", "set", "make", "light", "start", "let", "lets",
@@ -112,22 +115,38 @@ def describe(entities: list[SceneEntity], speaker: Speaker | None = None) -> str
             f"{size.height:.2f} m, at ({entity.position.x:.2f}, {entity.position.z:.2f})"
         )
         if speaker is not None:
-            line += ", " + bearing(speaker, entity.position.x, entity.position.z).words
+            line += ", " + bearing_of(speaker, entity).words
         lines.append(line)
     return "\n".join(lines) or "- (no objects)"
 
 
+def bearing_of(speaker: Speaker, entity: SceneEntity) -> Bearing:
+    return bearing(speaker, entity.position.x, entity.position.z)
+
+
 def on_the_side(
-    chosen: SceneEntity, side: Direction, speaker: Speaker, alike: list[SceneEntity]
-) -> SceneEntity:
-    """Of `alike`, objects of `chosen`'s kind, the one on the speaker's `side` (#375): the nearest
-    of those on it, else the one closest to it. Worked out here, as Qwen often reads the geometry
-    wrong."""
-    found = [(entity, bearing(speaker, entity.position.x, entity.position.z)) for entity in alike]
-    on_side = [pair for pair in found if pair[1].direction == side]
-    if on_side:
-        return min(on_side, key=lambda pair: pair[1].distance)[0]
-    return min(found, key=lambda pair: abs(off_side(pair[1].angle, side)))[0]
+    chosen: SceneEntity, side: Direction, speaker: Speaker, alike: list[SceneEntity], said: str
+) -> SceneEntity | list[SceneEntity]:
+    """Of `alike`, objects of `chosen`'s kind, the one on the speaker's `side` (#375), worked out
+    here as Qwen often reads the geometry wrong; or, when several on it fit the words, those.
+
+    Words that say more than the kind and the side ("the chair by the sofa in front of me") keep
+    Qwen's choice if it is on that side. Otherwise the nearest on the side, if it is clearly the
+    nearest; else the ones on it, to ask which. With none on that side, the one closest to it.
+    """
+    bearings = [(entity, bearing_of(speaker, entity)) for entity in alike]
+    on_side = sorted(
+        (pair for pair in bearings if pair[1].direction == side), key=lambda pair: pair[1].distance
+    )
+    if not on_side:
+        return min(bearings, key=lambda pair: abs(off_side(pair[1].angle, side)))[0]
+    if chosen in (entity for entity, _ in on_side) and not only_the_kind(
+        without_side(said), chosen.label
+    ):
+        return chosen
+    if len(on_side) == 1 or on_side[1][1].distance >= CLEARLY_NEARER * on_side[0][1].distance:
+        return on_side[0][0]
+    return [entity for entity, _ in on_side]
 
 
 def off_side(angle: float, side: Direction) -> float:
@@ -139,7 +158,7 @@ def off_side(angle: float, side: Direction) -> float:
 def candidate(entity: SceneEntity, speaker: Speaker | None) -> Candidate:
     where = None
     if speaker is not None:
-        where = bearing(speaker, entity.position.x, entity.position.z).words
+        where = bearing_of(speaker, entity).words
     return Candidate(entity=entity.id, label=entity.label, where=where)
 
 
@@ -171,18 +190,23 @@ def reader(entities: list[SceneEntity], said: str, speaker: Speaker | None = Non
                 raise Unreadable(f"{answer.entity!r} is not one of the listed ids")
             alike = [other for other in objects if other.label == entity.label]
             side = side_said(said)
+            which: SceneEntity | list[SceneEntity] = entity
             if side is not None and speaker is not None:
-                entity = on_the_side(entity, side, speaker, alike)
+                which = on_the_side(entity, side, speaker, alike, said)
             elif len(alike) > 1 and only_the_kind(said, entity.label):
-                # "The sofa" among three sofas: the commander is asked which (#375).
+                # "The sofa" among three sofas.
+                which = alike
+            if isinstance(which, list):
+                # The commander is asked which (#375).
                 return DrillPlan(
                     kind="ask",
                     entity=None,
                     label=None,
                     description=None,
                     hazard=words,
-                    candidates=[candidate(other, speaker) for other in alike],
+                    candidates=[candidate(other, speaker) for other in which],
                 )
+            entity = which
             return DrillPlan(
                 kind="room_object",
                 entity=entity.id,

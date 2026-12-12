@@ -86,3 +86,12 @@ def side_said(words: str) -> Direction | None:
         if pattern.search(said):
             return side
     return None
+
+
+def without_side(words: str) -> str:
+    """The words with any side of the commander taken out: "the chair in front of me" is "the
+    chair"."""
+    said = words.lower()
+    for _, pattern in SIDES:
+        said = pattern.sub(" ", said)
+    return said

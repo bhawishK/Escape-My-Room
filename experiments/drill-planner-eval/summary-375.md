@@ -1,11 +1,24 @@
+# Speaker-relative drill commands (#375): evaluation on the live room
+
+Run 2026-12-12 on the GPU server against this branch's backend, model qwen/qwen3-vl-8b-instruct,
+5 trials per command (`eval_speaker.py`, analysed by `analyse_speaker.py results-375.json --merge
+results-375-relative.json`). Speaker-relative commands were generated at standing places 0.5 m
+apart in the live room, facing four ways, and kept only when the answer is clear: the target
+within 30 degrees of the side's middle, and any other object of its kind at least 55 degrees off
+it or 1.5 times further away. So 100% here says the side is read and the object found on it
+reliably in clear cases; it says nothing about objects near a side's edge, where the planner asks
+back if two fit. "Qwen alone" is the object Qwen named before the server's pick by side.
+`results-375-v1.json` is the first version (Qwen named the side and chose to ask), kept for the
+comparison: it never asked and lowered the earlier commands' accuracy.
+
 ## Speaker-relative commands, live room, with the commander's pose
 
 | Side | Example | Cases | Trials | Final pick | Qwen alone | Asked back | Consistent |
 |---|---|---|---|---|---|---|---|
 | front | "the sofa in front of me catches fire" | 18 | 90 | 100% | 72% | 0% | 100% |
 | behind | "the chair behind me catches fire" | 18 | 90 | 100% | 83% | 0% | 100% |
-| left | "the table on my left catches fire" | 18 | 90 | 100% | 89% | 0% | 100% |
-| right | "put the chair right to me on fire" | 18 | 90 | 100% | 80% | 0% | 100% |
+| left | "the table on my left catches fire" | 18 | 90 | 100% | 90% | 0% | 100% |
+| right | "put the chair right to me on fire" | 18 | 90 | 100% | 79% | 0% | 100% |
 | **all** | | 72 | 360 | 100% | 81% | 0% | 100% |
 
 A side was read from the words in 100% of speaker-relative trials.
@@ -53,7 +66,7 @@ earlier, no pose: 835 trials, accuracy 85%, asked 0%
 
 earlier, with pose: 370 trials, accuracy 85%, asked 0%
 
-trials 1750, errors 0, latency median 0.94 s, p95 2.07 s
+trials 1750, errors 0, latency median 0.97 s, p95 2.15 s
 
 ## Speaker-relative failures
 
