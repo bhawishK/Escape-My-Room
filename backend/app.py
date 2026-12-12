@@ -110,6 +110,7 @@ from backend.room_openings import exits_finder_from_environment
 from backend.room_views import RenderFailure
 from backend.session_log import SessionLogs, enabled_from_environment
 from backend.sessions import Drill, PrototypeRoom
+from backend.speaker_bearing import Speaker
 from backend.videos import (
     CompleteRequest,
     UploadRequest,
@@ -224,6 +225,8 @@ class DrillPlanRequest(BaseModel):
     """What the commander said, for Qwen to turn into a drill (#232)."""
 
     prompt: str = Field(min_length=3, max_length=300)
+    # Where the commander stands and faces, in room metres (#375): "in front of me" and the like.
+    speaker: Speaker | None = None
 
 
 class InAdvanceRequest(BaseModel):
@@ -882,7 +885,9 @@ def create_app(
             raise HTTPException(503, "Understanding spoken drills isn't set up on this server.")
         entities = list(room.entities)
         try:
-            found = await asyncio.to_thread(drill_prompts.plan, request.prompt, entities)
+            found = await asyncio.to_thread(
+                drill_prompts.plan, request.prompt, entities, request.speaker
+            )
         except NotUnderstood as exc:
             raise HTTPException(422, str(exc)) from exc
         except ProviderFailure as exc:

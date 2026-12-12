@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { SessionHazard } from '../src/hazard-playback';
 import type { RoomEntity } from '../src/protocol';
-import { drillLine, drillObjects, drillPlaying, fireMarks, fireStep, progressFraction, ticked, type DrillProgress, type DrillState } from '../src/quest/drill';
+import { askLine, drillLine, drillObjects, drillPlaying, fireMarks, fireStep, progressFraction, ticked, type DrillProgress, type DrillState } from '../src/quest/drill';
 
 // The headset's drill (#234): which objects the Drill menu offers, and what it says.
 
@@ -114,4 +114,18 @@ test('each room object with a fire already made gets a mark, but none while a fi
   expect(fireMarks(new Set(), ROOM, [])).toEqual([]);
   expect(fireMarks(ready, ROOM, [HAZARD])).toEqual(['layout_bed_2', 'layout_desk_1']);
   expect(fireMarks(ready, ROOM, [{ ...HAZARD, playing: true }])).toEqual([]);
+});
+
+// Asking back (#375): when the spoken words fit several objects, the commander is asked which.
+
+test('the commander is asked which object, by where each is from them', () => {
+  const sofa = (entity: string, where: string | null) => ({ entity, label: 'Sofa', where });
+  expect(askLine([sofa('s1', '2.0 m in front of you'), sofa('s3', '3.0 m to your right')]))
+    .toBe('Which sofa: 2.0 m in front of you, or 3.0 m to your right? Say it again, or tap it');
+  expect(askLine([sofa('s1', '1 m behind you'), sofa('s2', '2 m to your left'), sofa('s3', '3 m in front of you')]))
+    .toBe('Which sofa: 1 m behind you, 2 m to your left, or 3 m in front of you? Say it again, or tap it');
+  expect(askLine([sofa('s1', '2.0 m in front of you'), { entity: 'c1', label: 'Chair', where: '1.0 m to your left' }]))
+    .toBe('Which: the sofa 2.0 m in front of you, or the chair 1.0 m to your left? Say it again, or tap it');
+  // Not knowing where the commander is, it can only say how many.
+  expect(askLine([sofa('s1', null), sofa('s2', null)])).toBe('Which sofa? There are 2. Say it again, or tap it');
 });
