@@ -56,6 +56,13 @@ def test_the_bed_by_the_wall_catching_fire_is_the_room_s_bed(service: str, fake:
         "hazard": "catches fire",
         "near": None,
         "candidates": [],
+        "understood": {
+            "kind": "Bed",
+            "side": None,
+            "first_pick": "layout_bed_2",
+            "chosen": "layout_bed_2",
+            "where": None,
+        },
     }
     # Qwen was told the room's objects and what was said.
     (asked,) = fake.received
@@ -281,3 +288,25 @@ def test_more_words_than_the_side_keep_qwen_s_object_on_that_side(
     fake.answer(room_object("layout_sofa_2"))
     body = plan_from(two_ahead, "the sofa next to the table in front of me", 0, 0, 0).json()
     assert body["kind"] == "room_object" and body["entity"] == "layout_sofa_2"
+
+
+def test_the_plan_says_how_the_words_were_understood(sofas: str, fake: FakeOpenRouter):
+    # Qwen picked sofa 2, the side in the words changed it to sofa 1 (#378).
+    fake.answer(room_object("layout_sofa_2"))
+    body = plan_from(sofas, "put the sofa in front of me on fire", 0, 0, 0).json()
+    assert body["understood"] == {
+        "kind": "Sofa",
+        "side": "in front of you",
+        "first_pick": "layout_sofa_2",
+        "chosen": "layout_sofa_1",
+        "where": "2.0 m in front of you",
+    }
+
+
+def test_asking_which_still_says_what_was_understood(sofas: str, fake: FakeOpenRouter):
+    fake.answer(room_object("layout_sofa_2"))
+    body = plan_from(sofas, "set the sofa on fire", 0, 0, 0).json()
+    assert body["kind"] == "ask"
+    assert body["understood"] == {
+        "kind": "Sofa", "side": None, "first_pick": "layout_sofa_2", "chosen": None, "where": None,
+    }

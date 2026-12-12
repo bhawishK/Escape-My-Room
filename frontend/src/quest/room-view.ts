@@ -16,6 +16,7 @@ import { exitLook } from './exits';
 import { cutAway, wallBox, wallOutline, type WallSegment } from './walls';
 import type { FireStep } from './drill';
 import { POINT_BUTTON_METRES, POINT_NAMES, type PointAction, type PointMenu } from './point-menu';
+import type { RoomMark } from './voice-status';
 import { BUTTON_WIDTH, LINE_WIDTH, PANEL_HEIGHT, TAB_NAMES, TAB_WIDTH, WRIST_TABS, type WristButton, type WristMenu } from './wrist-menu';
 
 /** A ray drawn from a controller, a hand or a fingertip, in the `local` reference space. */
@@ -160,6 +161,10 @@ export class QuestRoom {
   private entityRoots = new Map<string, THREE.Object3D>();
   /** A flame over each room object with a fire already made (#339), by the object's id. */
   private readonly fireMarks = new Map<string, THREE.Sprite>();
+  /** The spoken drill's objects (#378): each outlined, with its label above, by id. */
+  private readonly spokenMarks = new Map<string, { box: THREE.Box3Helper; label: THREE.Sprite; text: string }>();
+  /** A box measured again each frame for the spoken marks, so none is made per frame. */
+  private readonly measured = new THREE.Box3();
   private loadedVersion: number | null = null;
   private loadingVersion: number | null = null;
   private loadToken = 0;
@@ -753,6 +758,72 @@ export class QuestRoom {
     this.container.dataset.fireMarks = [...this.fireMarks.keys()].sort().join(',');
   }
 
+  /**
+   * Outlines each of `marks`, the objects a spoken drill chose or asks between (#378), with its
+   * label above its top, facing the commander at `eye`. The label keeps the same size to the eye
+   * however far, at life size and in the dollhouse. The rest lose theirs. An object a splat room
+   * draws no shape for is outlined by its box in `boxes`, in the room's space.
+   */
+  showSpokenMarks(
+    marks: readonly RoomMark[], eye: Position | null,
+    boxes: readonly { id: string; position: Position; size: { width: number; depth: number; height: number } }[] = [],
+  ): void {
+    const wanted = new Map(marks.map(mark => [mark.id, mark.text]));
+    for (const [id, mark] of this.spokenMarks) {
+      if (wanted.get(id) === mark.text) continue;
+      mark.box.removeFromParent();
+      mark.box.geometry.dispose();
+      (mark.box.material as THREE.Material).dispose();
+      mark.label.removeFromParent();
+      mark.label.material.map?.dispose();
+      mark.label.material.dispose();
+      this.spokenMarks.delete(id);
+    }
+    const shownIds: string[] = [];
+    for (const [id, text] of wanted) {
+      let mark = this.spokenMarks.get(id);
+      if (!mark) {
+        const box = new THREE.Box3Helper(new THREE.Box3(), SPOKEN_MARK_COLOUR);
+        box.name = `spoken-mark:${id}`;
+        const label = textSprite(text);
+        label.name = `spoken-label:${id}`;
+        mark = { box, label, text };
+        this.scene.add(box, label);
+        this.spokenMarks.set(id, mark);
+      }
+      const root = this.entityRoots.get(id);
+      // Measured once a frame, its flame mark (#339) left out; the outline is drawn from it.
+      let box = root ? this.unmarked(root, () => this.measured.setFromObject(root)) : null;
+      if (!box || box.isEmpty()) box = this.boxInScene(boxes.find(entity => entity.id === id));
+      const shown = box !== null && !box.isEmpty();
+      mark.box.visible = shown;
+      mark.label.visible = shown;
+      if (!shown || !box) continue;
+      shownIds.push(id);
+      // Its own copy: the helper reads its box as it is drawn.
+      mark.box.box.copy(box);
+      const top = { x: (box.min.x + box.max.x) / 2, y: box.max.y, z: (box.min.z + box.max.z) / 2 };
+      const away = eye ? Math.hypot(eye.x - top.x, eye.y - top.y, eye.z - top.z) : 2;
+      const width = Math.min(SPOKEN_LABEL_MOST, Math.max(SPOKEN_LABEL_LEAST, away * SPOKEN_LABEL_PER_METRE));
+      mark.label.scale.set(width, width / 6, 1);
+      mark.label.position.set(top.x, top.y + width / 12 + SPOKEN_LABEL_ABOVE * Math.min(1, away), top.z);
+    }
+    this.container.dataset.spokenMarks = shownIds.sort().join(',');
+  }
+
+  /** An object's box in the room's space, standing on its position, as the scene draws it; null for none. */
+  private boxInScene(entity: { position: Position; size: { width: number; depth: number; height: number } } | undefined): THREE.Box3 | null {
+    if (!entity) return null;
+    const { position: at, size } = entity;
+    this.measured.makeEmpty();
+    for (const x of [at.x - size.width / 2, at.x + size.width / 2]) {
+      for (const z of [at.z - size.depth / 2, at.z + size.depth / 2]) {
+        for (const y of [at.y, at.y + size.height]) this.measured.expandByPoint(this.anchor.localToWorld(new THREE.Vector3(x, y, z)));
+      }
+    }
+    return this.measured;
+  }
+
   /** Puts `box` around an object, or hides it; whether the object is here to outline. */
   private outline(box: THREE.BoxHelper, id: string | null): boolean {
     const root = id ? this.entityRoots.get(id) : undefined;
@@ -1149,6 +1220,15 @@ function drawPanel(sprite: THREE.Sprite, lines: readonly string[], bar: number |
   if (bar !== null) drawBar(context, canvas, bar);
   texture.needsUpdate = true;
 }
+
+/** The spoken drill's outlines (#378): blue, apart from the pointed-at yellow and the held orange. */
+const SPOKEN_MARK_COLOUR = 0x3fa9ff;
+/** Its labels' width per metre from the eye, so they read the same near and far, within these. */
+const SPOKEN_LABEL_PER_METRE = 0.3;
+const SPOKEN_LABEL_LEAST = 0.12;
+const SPOKEN_LABEL_MOST = 1.2;
+/** The gap between an object's top and its label, at most this. */
+const SPOKEN_LABEL_ABOVE = 0.04;
 
 /** A flame mark's height, and its gap above its object's top, in metres at life size (#339). */
 const FIRE_MARK_METRES = 0.14;
