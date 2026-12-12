@@ -440,6 +440,8 @@ let voiceUnderstood: string | null = null;
 let voiceFailed: string | null = null;
 /** The objects the last spoken drill chose or asks between, outlined and labelled in the room (#378). */
 let spokenMarks: RoomMark[] = [];
+/** Whether the room had a drill when last shown, so its going takes the marks (#378). */
+let hadDrill = false;
 /**
  * Forgets the last spoken command (#377), as when a drill is chosen by tapping instead; its words
  * are kept when `keepWords`, as when the tap answers the spoken question (#378).
@@ -565,8 +567,10 @@ function showDrill(next: SessionState): void {
   drillCancel.disabled = drill === null;
   if (drill?.state !== 'preparing') drillJob = null;
   // A drill that has gone, called off here, on the phone or by the server, takes its marks (#378);
-  // the question of which object (#375) stays until it is answered, though an older drill runs.
-  if (!drill && !drillQuestion) spokenMarks = [];
+  // not one still to come, just planned. The question of which object (#375) stays until it is
+  // answered, though an older drill runs.
+  if (hadDrill && !drill && !drillQuestion) spokenMarks = [];
+  hadDrill = drill !== null;
   // The same line as in VR, where buttons are pinched; on the page they are pressed.
   drillStatus.textContent = drillQuestion
     ?? drillLine(drill, next.room.entities, next.room.hazards ?? [], null, drillProgress()).replace('pinch ', 'press ');
