@@ -88,3 +88,28 @@ export function fireStep(drill: DrillState | null, hazards: readonly SessionHaza
   if (!drill.hazard_id) return 'prepare';
   return drillPlaying(drill, hazards) ? 'stop' : 'start';
 }
+
+/** One of the objects a spoken drill may mean (#375), and where it is from the commander, if known. */
+export interface DrillCandidate {
+  entity: string;
+  label: string;
+  where: string | null;
+}
+
+/** "a, b, or c". */
+function either(parts: readonly string[]): string {
+  return parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')}, or ${parts[parts.length - 1]}`;
+}
+
+/** The question when the spoken words fit several objects (#375): which one, by where each is. */
+export function askLine(candidates: readonly DrillCandidate[]): string {
+  const names = candidates.map(candidate => candidate.label.toLowerCase());
+  const alike = names.every(name => name === names[0]);
+  const after = ' Say it again, or tap it';
+  if (alike && candidates.every(candidate => candidate.where === null)) {
+    return `Which ${names[0]}? There are ${candidates.length}.${after}`;
+  }
+  if (alike) return `Which ${names[0]}: ${either(candidates.map(candidate => candidate.where ?? 'another'))}?${after}`;
+  const each = candidates.map((candidate, i) => `the ${names[i]}${candidate.where ? ' ' + candidate.where : ''}`);
+  return `Which: ${either(each)}?${after}`;
+}

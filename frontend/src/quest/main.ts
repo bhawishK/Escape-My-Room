@@ -23,7 +23,7 @@ import {
 } from './dollhouse';
 import { FloorTouch, refloored, saveFloor, savedFloor, withFloor } from './floor-touch';
 import { Dictation } from './dictation';
-import { drillLine, drillObjects, drillPlaying, fireMarks, fireStep, type DrillState } from './drill';
+import { askLine, drillLine, drillObjects, drillPlaying, fireMarks, fireStep, type DrillCandidate, type DrillState } from './drill';
 import { pieceLine, progressFraction, ticked, type JobProgress } from './progress';
 import { OFFER_GRACE_MS, exitAlongRay, exitName, guidingLine } from './exits';
 import { Dwell, unmuteHint, watchFacing } from './gestures';
@@ -429,6 +429,8 @@ let placedShown = '';
 // The drill (#234): choosing its object by touch, its fire being made, then Start and Stop.
 /** The object chosen on the Drill menu in VR, as on the Drill card's list (#234). */
 let drillChosen: string | null = null;
+/** Which of several objects the spoken drill meant (#375), asked until one is chosen. */
+let drillQuestion: string | null = null;
 /** How far the drill's fire job is (#335), polled while it is being made, and when it was heard. */
 let drillJob: { id: string; progress: JobProgress; heard: number } | null = null;
 
@@ -456,6 +458,8 @@ function currentDrill(): DrillState | null {
 }
 
 function drillText(): string {
+  // Asked which of several objects (#375), until one is chosen.
+  if (drillQuestion && !currentDrill() && !drillChosen) return drillQuestion;
   // In VR an object is chosen by tapping it (#297).
   if (!currentDrill() && !drillChosen) return 'Tap an object and pinch Set on fire, or hold to speak';
   return drillLine(currentDrill(), entities(), state?.room.hazards ?? [], drillChosen, drillProgress())
@@ -510,6 +514,7 @@ function prepareDrill(entity: string): void {
   const version = state?.room.room_version;
   if (version === null || version === undefined) return;
   drillJob = null;
+  drillQuestion = null;
   drillChosen = entity;
   drillObject.value = entity;
   client.sendPrepareDrill(version, { entity });
@@ -551,6 +556,17 @@ function showDrill(next: SessionState): void {
 const drillSayForm = element<HTMLFormElement>('drill-say-form');
 const drillSay = element<HTMLInputElement>('drill-say');
 const drillDictate = element<HTMLButtonElement>('drill-dictate');
+/**
+ * Where the commander stands and faces in the room as they speak (#375), so "the sofa in front of
+ * me" can be found: the head at life size, or the room point it is over in a dollhouse.
+ */
+function speaker(): { x: number; z: number; heading: number } | null {
+  const alignment = aligned();
+  if (!xrActive || !head || !alignment) return null;
+  const { position, yaw } = dollhousePlacement(scaling.view, alignment, head.position, head.orientation);
+  return { x: position.x, z: position.z, heading: yaw };
+}
+
 /** What was said, while Qwen works it out (#232). */
 let planning: string | null = null;
 
@@ -560,10 +576,11 @@ let planning: string | null = null;
  */
 async function planDrill(said: string): Promise<void> {
   planning = said;
+  drillQuestion = null;
   drillStatus.textContent = 'Working out: ' + said;
   try {
     const response = await fetch('/api/drill/plan', {
-      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt: said }),
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt: said, speaker: speaker() }),
     });
     if (!response.ok) {
       drillStatus.textContent = await errorMessage(response, "That couldn't be made a drill.");
@@ -571,9 +588,15 @@ async function planDrill(said: string): Promise<void> {
     }
     const plan = (await response.json()) as {
       kind: string; entity: string | null; label: string | null; description: string | null; hazard: string; near: string | null;
+      candidates?: DrillCandidate[];
     };
     const version = state?.room.room_version;
-    if (plan.kind === 'room_object' && plan.entity) {
+    if (plan.kind === 'ask' && plan.candidates?.length) {
+      // The words fit several objects (#375): the commander says it again or taps one.
+      drillChosen = null;
+      drillQuestion = askLine(plan.candidates);
+      drillStatus.textContent = drillQuestion;
+    } else if (plan.kind === 'room_object' && plan.entity) {
       drillObject.value = plan.entity;
       prepareDrill(plan.entity);
       drillStatus.textContent = (plan.label ?? plan.entity) + ' ' + plan.hazard + ' · preparing';

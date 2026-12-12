@@ -29,12 +29,19 @@ from backend.openrouter import (
 )
 from backend.prepared_room import SceneEntity
 from backend.protocol import WireModel
+from backend.speaker_bearing import Direction, Speaker, bearing, side_said
 
 # The hazards a drill can be, and their words for the video template. Only fire for now.
 HAZARD_WORDS = {"fire": "catches fire"}
 MAX_DESCRIPTION = 60
 # What isn't an object to set on fire: the room's floor and walls.
 SURFACES = re.compile(r"^(floor|wall|ceiling)")
+# Words of a drill that say nothing about which object: "set the sofa on fire" names only a sofa.
+FILLER = {
+    "the", "a", "an", "this", "that", "put", "set", "make", "light", "start", "let", "lets",
+    "please", "now", "on", "to", "in", "up", "fire", "fires", "catch", "catches", "catching",
+    "burn", "burns", "burning", "flames", "ablaze", "go", "goes",
+}
 
 INSTRUCTIONS = """You plan a home fire drill. The commander says what should happen, for example
 "the bed by the wall catches fire". The room's objects are listed below, each as id, name, size
@@ -66,16 +73,26 @@ class DrillAnswer(WireModel):
     hazard: str = Field(max_length=60)
 
 
-class DrillPlan(WireModel):
-    """What the commander asked for, checked: a room object or a new one, and the hazard's words."""
+class Candidate(WireModel):
+    """One of the objects the commander may mean (#375), and where it is from them, if known."""
 
-    kind: Literal["room_object", "new_object"]
+    entity: str
+    label: str
+    where: str | None
+
+
+class DrillPlan(WireModel):
+    """What the commander asked for, checked: a room object or a new one, and the hazard's words;
+    or, when the words fit several objects, which ones, so the commander is asked (#375)."""
+
+    kind: Literal["room_object", "new_object", "ask"]
     entity: str | None
     label: str | None
     description: str | None
     hazard: str
     # The room object a new object stands by (#233), if one was named.
     near: str | None = None
+    candidates: list[Candidate] = Field(default_factory=list[Candidate])
 
 
 class NotUnderstood(Exception):
@@ -86,20 +103,56 @@ def room_objects(entities: list[SceneEntity]) -> list[SceneEntity]:
     return [entity for entity in entities if not SURFACES.match(entity.id)]
 
 
-def describe(entities: list[SceneEntity]) -> str:
+def describe(entities: list[SceneEntity], speaker: Speaker | None = None) -> str:
     lines: list[str] = []
     for entity in room_objects(entities):
         size = entity.size
-        lines.append(
+        line = (
             f"- {entity.id}: {entity.label}, {size.width:.2f} x {size.depth:.2f} x "
             f"{size.height:.2f} m, at ({entity.position.x:.2f}, {entity.position.z:.2f})"
         )
+        if speaker is not None:
+            line += ", " + bearing(speaker, entity.position.x, entity.position.z).words
+        lines.append(line)
     return "\n".join(lines) or "- (no objects)"
 
 
-def reader(entities: list[SceneEntity]):
+def on_the_side(
+    chosen: SceneEntity, side: Direction, speaker: Speaker, alike: list[SceneEntity]
+) -> SceneEntity:
+    """Of `alike`, objects of `chosen`'s kind, the one on the speaker's `side` (#375): the nearest
+    of those on it, else the one closest to it. Worked out here, as Qwen often reads the geometry
+    wrong."""
+    found = [(entity, bearing(speaker, entity.position.x, entity.position.z)) for entity in alike]
+    on_side = [pair for pair in found if pair[1].direction == side]
+    if on_side:
+        return min(on_side, key=lambda pair: pair[1].distance)[0]
+    return min(found, key=lambda pair: abs(off_side(pair[1].angle, side)))[0]
+
+
+def off_side(angle: float, side: Direction) -> float:
+    """Degrees from the middle of `side` to `angle`, -180 to 180."""
+    middle = {"front": 0.0, "right": 90.0, "behind": 180.0, "left": -90.0}[side]
+    return (angle - middle + 180.0) % 360.0 - 180.0
+
+
+def candidate(entity: SceneEntity, speaker: Speaker | None) -> Candidate:
+    where = None
+    if speaker is not None:
+        where = bearing(speaker, entity.position.x, entity.position.z).words
+    return Candidate(entity=entity.id, label=entity.label, where=where)
+
+
+def only_the_kind(said: str, label: str) -> bool:
+    """Whether the words name nothing but the kind of object, as "set the sofa on fire" does."""
+    words = set(re.findall(r"[a-z]+", said.lower()))
+    return not (words - FILLER - set(re.findall(r"[a-z]+", label.lower())))
+
+
+def reader(entities: list[SceneEntity], said: str, speaker: Speaker | None = None):
     """Reads Qwen's answer against the room: Unreadable when it isn't a drill we can make."""
-    known = {entity.id: entity for entity in room_objects(entities)}
+    objects = room_objects(entities)
+    known = {entity.id: entity for entity in objects}
 
     def read(text: str) -> DrillPlan:
         found = re.search(r"\{.*\}", without_thinking(text), flags=re.DOTALL)
@@ -116,6 +169,20 @@ def reader(entities: list[SceneEntity]):
             entity = known.get(answer.entity or "")
             if entity is None:
                 raise Unreadable(f"{answer.entity!r} is not one of the listed ids")
+            alike = [other for other in objects if other.label == entity.label]
+            side = side_said(said)
+            if side is not None and speaker is not None:
+                entity = on_the_side(entity, side, speaker, alike)
+            elif len(alike) > 1 and only_the_kind(said, entity.label):
+                # "The sofa" among three sofas: the commander is asked which (#375).
+                return DrillPlan(
+                    kind="ask",
+                    entity=None,
+                    label=None,
+                    description=None,
+                    hazard=words,
+                    candidates=[candidate(other, speaker) for other in alike],
+                )
             return DrillPlan(
                 kind="room_object",
                 entity=entity.id,
@@ -153,12 +220,20 @@ class DrillPrompts:
             return None
         return cls(OpenRouterClient(OpenRouterConfig.from_environment(), key))
 
-    def plan(self, said: str, entities: list[SceneEntity]) -> DrillPlan:
+    def plan(
+        self, said: str, entities: list[SceneEntity], speaker: Speaker | None = None
+    ) -> DrillPlan:
+        # Where each object is from the commander is said only when the words are about them: it
+        # was seen to distract the model from other words, such as which object is by which.
+        about_me = speaker if side_said(said) is not None else None
+        objects = describe(entities, about_me)
+        if about_me is not None:
+            objects += "\nEach object's place ends with where it is from the commander."
         messages = [
             say("system", INSTRUCTIONS),
-            say("user", f"The room's objects:\n{describe(entities)}\n\nThe commander says: {said}"),
+            say("user", f"The room's objects:\n{objects}\n\nThe commander says: {said}"),
         ]
-        answer = AnswerFormat("drill plan", reader(entities), REPAIR)
+        answer = AnswerFormat("drill plan", reader(entities, said, speaker), REPAIR)
         try:
             return ask(self.client, messages, answer, lambda reply, problem: None)
         except ProviderFailure as exc:
