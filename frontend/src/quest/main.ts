@@ -432,9 +432,19 @@ let placedShown = '';
 let drillChosen: string | null = null;
 /** Which of several objects the spoken drill meant (#375), asked until one is chosen. */
 let drillQuestion: string | null = null;
-/** What the last spoken drill was understood as, or why it couldn't be (#377); kept until the next. */
+/** The last spoken drill's words (#377), as heard; kept until the next command or a tapped drill. */
+let voiceWords = '';
+/** What the last spoken drill was understood as (#377); kept until the next. */
 let voiceUnderstood: string | null = null;
+/** Why the last spoken drill couldn't be made, or nothing was heard (#377); kept until the next. */
 let voiceFailed: string | null = null;
+/** Forgets the last spoken command (#377), as when a drill is chosen by tapping instead. */
+function forgetSpoken(): void {
+  voiceWords = '';
+  voiceUnderstood = null;
+  voiceFailed = null;
+  drillQuestion = null;
+}
 /** How far the drill's fire job is (#335), polled while it is being made, and when it was heard. */
 let drillJob: { id: string; progress: JobProgress; heard: number } | null = null;
 
@@ -582,9 +592,8 @@ let planning: string | null = null;
  */
 async function planDrill(said: string): Promise<void> {
   planning = said;
-  drillQuestion = null;
-  voiceUnderstood = null;
-  voiceFailed = null;
+  forgetSpoken();
+  voiceWords = said;
   drillStatus.textContent = 'Working out: ' + said;
   try {
     const response = await fetch('/api/drill/plan', {
@@ -632,22 +641,21 @@ function voiceStatus(): VoiceStatus {
   const drill = currentDrill();
   return {
     listening: dictationListening && dictatingFor === 'drill',
-    words: drillSay.value.trim(),
+    words: voiceWords,
     working: planning !== null,
     understood: voiceUnderstood,
     question: drill || drillChosen ? null : drillQuestion,
     failed: voiceFailed,
-    drill: drill || drillChosen
-      ? drillLine(drill, entities(), state?.room.hazards ?? [], drillChosen, drillProgress())
-        .replace('pinch Prepare', 'pinch Prepare fire').replace('pinch Start', 'pinch Start fire')
-      : null,
+    drill: drill || drillChosen ? drillLine(drill, entities(), state?.room.hazards ?? [], drillChosen, drillProgress()) : null,
   };
 }
 
+/** The page's drill card's list of the Voice tab's lines (#377), and what it shows now. */
 const voiceList = element<HTMLUListElement>('voice-lines');
 let voiceShown = '';
-/** The page's drill card shows the Voice tab's lines too (#377), checked a few times a second. */
+/** The page's drill card shows the Voice tab's lines too (#377), checked a few times a second while the page is seen. */
 function showVoiceLines(): void {
+  if (document.hidden) return;
   const lines = voiceLines(voiceStatus());
   const text = lines.join('\n');
   if (text === voiceShown) return;
@@ -678,7 +686,9 @@ for (const name of ['pointerup', 'pointercancel'] as const) {
 
 drillForm.addEventListener('submit', event => {
   event.preventDefault();
-  if (drillObject.value) prepareDrill(drillObject.value);
+  if (!drillObject.value) return;
+  forgetSpoken();
+  prepareDrill(drillObject.value);
 });
 drillRun.addEventListener('click', runDrill);
 drillCancel.addEventListener('click', cancelDrill);
@@ -888,9 +898,13 @@ let dictatingFor: 'make' | 'drill' = 'make';
 let dictationQuiet: string | null = null;
 const dictation = new Dictation({
   heard: text => {
-    if (text) dictationQuiet = null;
+    if (text) {
+      dictationQuiet = null;
+      if (dictatingFor === 'drill') voiceFailed = null;
+    }
     if (dictatingFor === 'drill') {
       drillSay.value = text;
+      voiceWords = text.trim();
       if (dictationHeld) drillStatus.textContent = listeningLine();
       return;
     }
@@ -900,10 +914,12 @@ const dictation = new Dictation({
   },
   quiet: message => {
     dictationQuiet = message;
+    if (dictatingFor === 'drill') voiceFailed = message;
     (dictatingFor === 'drill' ? drillStatus : furnitureStatus).textContent = message;
   },
   failed: message => {
     dictationFailed = true;
+    if (dictatingFor === 'drill') voiceFailed = message;
     (dictatingFor === 'drill' ? drillStatus : furnitureStatus).textContent = message;
   },
   ended: () => {
@@ -933,8 +949,7 @@ function startDictation(forWhat: 'make' | 'drill' = 'make'): void {
   if (forWhat === 'drill') {
     // A new command: the Voice tab shows it from the start (#377).
     wristTab = 'voice';
-    voiceUnderstood = null;
-    voiceFailed = null;
+    forgetSpoken();
   }
   // Cleared only once listening has started, so a browser that can't listen keeps what was typed.
   (forWhat === 'drill' ? drillSay : makeInput).value = '';
@@ -1241,13 +1256,14 @@ function pointAction(input: InputSample, action: PointAction, time: number): voi
     // A new object beside this one, set on fire (#233, #277): no speaking or typing needed.
     const description = READY_FIRES[action];
     wristTab = 'drill';
+    forgetSpoken();
     drillChosen = null;
-    drillQuestion = null;
     drillJob = null;
     client.sendPrepareDrill(version, { description, near: object.id });
     gesture(`Making ${description} beside ${object.label}, on fire · a few minutes`, time);
   } else if (action === 'fire') {
     wristTab = 'drill';
+    forgetSpoken();
     prepareDrill(object.id);
     gesture(`Preparing a fire on ${object.label} · the wrist menu's Drill tab shows how far along`, time);
   } else if (action === 'remove') {

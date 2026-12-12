@@ -1076,29 +1076,36 @@ function buttonSprite(text: string, colour: string, name: string, width: number)
   return sprite;
 }
 
-/** A line of text as a sprite, one unit wide and a sixth tall before scaling. */
-function textSprite(text: string): THREE.Sprite {
+/** A sprite drawn on its own canvas 768 wide and `height` tall, over the room's other things. */
+function canvasSprite(height: number): THREE.Sprite {
   const canvas = document.createElement('canvas');
   canvas.width = 768;
-  canvas.height = 128;
+  canvas.height = height;
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false }));
   sprite.renderOrder = 10;
+  return sprite;
+}
+
+/** A line of text as a sprite, one unit wide and a sixth tall before scaling. */
+function textSprite(text: string): THREE.Sprite {
+  const sprite = canvasSprite(128);
   drawText(sprite, text);
   return sprite;
 }
 
 /** The Voice tab's panel (#377): several lines of text, three times as wide as it is tall. */
 function panelSprite(): THREE.Sprite {
-  const canvas = document.createElement('canvas');
-  canvas.width = 768;
-  canvas.height = 256;
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false }));
-  sprite.renderOrder = 10;
-  return sprite;
+  return canvasSprite(256);
+}
+
+/** A progress bar `bar` full, from 0 to 1, along the canvas's foot (#335). */
+function drawBar(context: CanvasRenderingContext2D, canvas: HTMLCanvasElement, bar: number): void {
+  context.fillStyle = '#ffffff33';
+  context.fillRect(20, canvas.height - 22, canvas.width - 40, 10);
+  context.fillStyle = '#e8792f';
+  context.fillRect(20, canvas.height - 22, (canvas.width - 40) * Math.min(1, Math.max(0, bar)), 10);
 }
 
 /**
@@ -1114,7 +1121,7 @@ function drawPanel(sprite: THREE.Sprite, lines: readonly string[], bar: number |
   context.fillStyle = '#08111ee8';
   context.fillRect(0, 0, canvas.width, canvas.height);
   const size = 34;
-  const height = 42;
+  const lineHeight = 42;
   context.font = `700 ${size}px sans-serif`;
   context.textAlign = 'left';
   context.textBaseline = 'top';
@@ -1133,17 +1140,13 @@ function drawPanel(sprite: THREE.Sprite, lines: readonly string[], bar: number |
     }
     if (row) rows.push(row);
   }
-  const room = Math.floor((canvas.height - 24 - (bar === null ? 0 : 20)) / height);
-  rows.slice(-room).forEach((row, index) => {
-    context.fillStyle = index === 0 && rows.length > room ? '#ffffffaa' : '#ffffff';
-    context.fillText(row, 20, 14 + index * height);
+  const rowsThatFit = Math.floor((canvas.height - 24 - (bar === null ? 0 : 20)) / lineHeight);
+  rows.slice(-rowsThatFit).forEach((row, index) => {
+    // The top row is dimmed when earlier ones were dropped.
+    context.fillStyle = index === 0 && rows.length > rowsThatFit ? '#ffffffaa' : '#ffffff';
+    context.fillText(row, 20, 14 + index * lineHeight);
   });
-  if (bar !== null) {
-    context.fillStyle = '#ffffff33';
-    context.fillRect(20, canvas.height - 22, width, 10);
-    context.fillStyle = '#e8792f';
-    context.fillRect(20, canvas.height - 22, width * Math.min(1, Math.max(0, bar)), 10);
-  }
+  if (bar !== null) drawBar(context, canvas, bar);
   texture.needsUpdate = true;
 }
 
@@ -1199,12 +1202,7 @@ function drawText(sprite: THREE.Sprite, text: string, bar: number | null = null)
       context.font = `700 ${size}px sans-serif`;
     }
     context.fillText(text, canvas.width / 2, bar === null ? canvas.height / 2 : canvas.height / 2 - 8);
-    if (bar !== null) {
-      context.fillStyle = '#ffffff33';
-      context.fillRect(20, canvas.height - 22, canvas.width - 40, 10);
-      context.fillStyle = '#e8792f';
-      context.fillRect(20, canvas.height - 22, (canvas.width - 40) * Math.min(1, Math.max(0, bar)), 10);
-    }
+    if (bar !== null) drawBar(context, canvas, bar);
     texture.needsUpdate = true;
   }
 }

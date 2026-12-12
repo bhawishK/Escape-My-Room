@@ -30,7 +30,10 @@ test('what was understood, the question, or why it failed stays, with the drill\
       'Which sofa: 2.0 m in front of you, or 3.0 m to your right? Say it again, or tap it',
     ]);
   expect(voiceLines({ ...heard, failed: 'The server could not be reached. Try again.' }))
-    .toEqual(['Heard: put the sofa in front of me on fire', 'Couldn\'t: The server could not be reached. Try again.']);
+    .toEqual(['Heard: put the sofa in front of me on fire', 'The server could not be reached. Try again.']);
+  // Nothing heard yet while still listening: said under Listening.
+  expect(voiceLines({ ...IDLE, listening: true, failed: 'Nothing heard yet. Speak up, or move closer.' }))
+    .toEqual(['Listening…', 'Nothing heard yet. Speak up, or move closer.']);
   // A drill chosen without speaking shows its line alone.
   expect(voiceLines({ ...IDLE, drill: 'Bed catches fire · running, Stop to end' })).toEqual(['Bed catches fire · running, Stop to end']);
 });
