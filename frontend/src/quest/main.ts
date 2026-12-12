@@ -23,6 +23,7 @@ import {
 } from './dollhouse';
 import { FloorTouch, refloored, saveFloor, savedFloor, withFloor } from './floor-touch';
 import { Dictation } from './dictation';
+import { voiceLines, type VoiceStatus } from './voice-status';
 import { askLine, drillLine, drillObjects, drillPlaying, fireMarks, fireStep, type DrillCandidate, type DrillState } from './drill';
 import { pieceLine, progressFraction, ticked, type JobProgress } from './progress';
 import { OFFER_GRACE_MS, exitAlongRay, exitName, guidingLine } from './exits';
@@ -431,6 +432,9 @@ let placedShown = '';
 let drillChosen: string | null = null;
 /** Which of several objects the spoken drill meant (#375), asked until one is chosen. */
 let drillQuestion: string | null = null;
+/** What the last spoken drill was understood as, or why it couldn't be (#377); kept until the next. */
+let voiceUnderstood: string | null = null;
+let voiceFailed: string | null = null;
 /** How far the drill's fire job is (#335), polled while it is being made, and when it was heard. */
 let drillJob: { id: string; progress: JobProgress; heard: number } | null = null;
 
@@ -579,13 +583,16 @@ let planning: string | null = null;
 async function planDrill(said: string): Promise<void> {
   planning = said;
   drillQuestion = null;
+  voiceUnderstood = null;
+  voiceFailed = null;
   drillStatus.textContent = 'Working out: ' + said;
   try {
     const response = await fetch('/api/drill/plan', {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt: said, speaker: speaker() }),
     });
     if (!response.ok) {
-      drillStatus.textContent = await errorMessage(response, "That couldn't be made a drill.");
+      voiceFailed = await errorMessage(response, "That couldn't be made a drill.");
+      drillStatus.textContent = voiceFailed;
       return;
     }
     const plan = (await response.json()) as {
@@ -599,22 +606,55 @@ async function planDrill(said: string): Promise<void> {
       drillQuestion = askLine(plan.candidates);
       drillStatus.textContent = drillQuestion;
     } else if (plan.kind === 'room_object' && plan.entity) {
+      voiceUnderstood = plan.label ?? plan.entity;
       drillObject.value = plan.entity;
       prepareDrill(plan.entity);
       drillStatus.textContent = (plan.label ?? plan.entity) + ' ' + plan.hazard + ' · preparing';
     } else if (plan.description && version !== null && version !== undefined) {
       // Not in the room (#233): it is drawn, given a body and set on fire where it's asked for.
+      const by = entities().find(entity => entity.id === plan.near)?.label;
+      voiceUnderstood = `${plan.description}, new${by ? `, by the ${by.toLowerCase()}` : ''}`;
       drillChosen = null;
       drillJob = null;
       client.sendPrepareDrill(version, { description: plan.description, near: plan.near });
       drillStatus.textContent = plan.description + ' ' + plan.hazard + ' · making it, a few minutes';
     }
   } catch {
-    drillStatus.textContent = 'The server could not be reached. Try again.';
+    voiceFailed = 'The server could not be reached. Try again.';
+    drillStatus.textContent = voiceFailed;
   } finally {
     planning = null;
   }
 }
+
+/** Where the spoken drill stands now (#377), for the Voice tab and the page's drill card. */
+function voiceStatus(): VoiceStatus {
+  const drill = currentDrill();
+  return {
+    listening: dictationListening && dictatingFor === 'drill',
+    words: drillSay.value.trim(),
+    working: planning !== null,
+    understood: voiceUnderstood,
+    question: drill || drillChosen ? null : drillQuestion,
+    failed: voiceFailed,
+    drill: drill || drillChosen
+      ? drillLine(drill, entities(), state?.room.hazards ?? [], drillChosen, drillProgress())
+        .replace('pinch Prepare', 'pinch Prepare fire').replace('pinch Start', 'pinch Start fire')
+      : null,
+  };
+}
+
+const voiceList = element<HTMLUListElement>('voice-lines');
+let voiceShown = '';
+/** The page's drill card shows the Voice tab's lines too (#377), checked a few times a second. */
+function showVoiceLines(): void {
+  const lines = voiceLines(voiceStatus());
+  const text = lines.join('\n');
+  if (text === voiceShown) return;
+  voiceShown = text;
+  voiceList.replaceChildren(...lines.map(line => Object.assign(document.createElement('li'), { textContent: line })));
+}
+window.setInterval(showVoiceLines, 250);
 
 drillSayForm.addEventListener('submit', event => {
   event.preventDefault();
@@ -890,6 +930,12 @@ function startDictation(forWhat: 'make' | 'drill' = 'make'): void {
   dictationQuiet = null;
   dictatingFor = forWhat;
   if (!dictation.start()) return;
+  if (forWhat === 'drill') {
+    // A new command: the Voice tab shows it from the start (#377).
+    wristTab = 'voice';
+    voiceUnderstood = null;
+    voiceFailed = null;
+  }
   // Cleared only once listening has started, so a browser that can't listen keeps what was typed.
   (forWhat === 'drill' ? drillSay : makeInput).value = '';
   dictationHeld = true;
@@ -1221,6 +1267,8 @@ function pointAction(input: InputSample, action: PointAction, time: number): voi
 /** The wrist menu's line of text for its tab (#204, #277). */
 function wristLine(): string {
   if (touchingFloor) return 'Rest a hand flat on the floor for a second';
+  // The Voice tab shows its panel of lines instead (#377).
+  if (wristTab === 'voice') return '';
   if (wristTab === 'drill') {
     if (speaking && dictatingFor === 'drill') return drillSay.value.trim() ? 'Listening: ' + drillSay.value.trim() : dictationQuiet ?? 'Listening… say what happens, then let go';
     if (planning) return 'Working out: ' + planning;
@@ -1348,11 +1396,11 @@ function frame(xrFrame: XRFrame, time: number): void {
     : null;
   room?.showWristMenu(catalogueItems, menu, wristLine(), {
     speaking: speaking !== null, making: making !== null, fire: fireNow(),
-    progress: wristTab === 'drill'
+    progress: wristTab !== 'room'
       ? (currentDrill()?.state === 'preparing' ? progressFraction(drillProgress()) : null)
       : progressFraction(pieceProgress()),
     flooring: touchingFloor, muted: voice.on && voice.status.muted,
-  }, safetyItems);
+  }, safetyItems, wristTab === 'voice' ? voiceLines(voiceStatus()) : []);
 
   // Touching the floor (#218): a hand resting flat on the real floor sets the room's floor there.
   if (touchingFloor) {
@@ -1399,9 +1447,9 @@ function frame(xrFrame: XRFrame, time: number): void {
         }
         if (choice.button === 'speak') {
           // Held like the page's talk button: listening until the pinch lets go (#188). On the
-          // Drill tab, what is said becomes the drill (#232).
+          // Drill and Voice tabs, what is said becomes the drill (#232, #377).
           speaking = input.source;
-          startDictation(wristTab === 'drill' ? 'drill' : 'make');
+          startDictation(wristTab === 'room' ? 'make' : 'drill');
         } else if (choice.button === 'make') {
           if (making) cancelButton.click();
           else makeForm.requestSubmit();

@@ -16,7 +16,7 @@ import { exitLook } from './exits';
 import { cutAway, wallBox, wallOutline, type WallSegment } from './walls';
 import type { FireStep } from './drill';
 import { POINT_BUTTON_METRES, POINT_NAMES, type PointAction, type PointMenu } from './point-menu';
-import { BUTTON_WIDTH, LINE_WIDTH, TAB_NAMES, TAB_WIDTH, WRIST_TABS, type WristButton, type WristMenu } from './wrist-menu';
+import { BUTTON_WIDTH, LINE_WIDTH, PANEL_HEIGHT, TAB_NAMES, TAB_WIDTH, WRIST_TABS, type WristButton, type WristMenu } from './wrist-menu';
 
 /** A ray drawn from a controller, a hand or a fingertip, in the `local` reference space. */
 export interface DrawnRay {
@@ -88,7 +88,7 @@ export class QuestRoom {
   /** The wrist menu above the left hand (#204), its catalogue previews, and the piece taken from it (#184). */
   private readonly palette = new THREE.Group();
   private readonly previews = new Map<string, THREE.Object3D>();
-  /** The two tabs (#277), each drawn chosen or not. */
+  /** The tabs (#277, #377), each drawn chosen or not. */
   private readonly tabs = WRIST_TABS.map(tab => ({
     on: buttonSprite(TAB_NAMES[tab], '#2f6fc6', `wrist:tab:${tab}`, TAB_WIDTH),
     off: buttonSprite(TAB_NAMES[tab], '#5b6472', `wrist:tab:${tab}:off`, TAB_WIDTH),
@@ -125,6 +125,9 @@ export class QuestRoom {
   };
   private readonly wristLine = textSprite('');
   private wristText = '';
+  /** The Voice tab's panel of lines (#377), and what it last drew. */
+  private readonly wristPanel = panelSprite();
+  private panelText = '';
   /** The menu a tap opens at what it points at (#297): its buttons and the object's name. */
   private readonly pointGroup = new THREE.Group();
   private readonly pointButtons: Record<PointAction, THREE.Sprite> = {
@@ -223,6 +226,9 @@ export class QuestRoom {
     this.wristLine.name = 'wrist:line';
     this.wristLine.scale.set(LINE_WIDTH, LINE_WIDTH / 6, 1);
     this.palette.add(this.wristLine);
+    this.wristPanel.name = 'wrist:panel';
+    this.wristPanel.scale.set(LINE_WIDTH, PANEL_HEIGHT, 1);
+    this.palette.add(this.wristPanel);
     scene.add(this.palette);
     this.pointGroup.name = 'point-menu';
     this.pointGroup.visible = false;
@@ -402,7 +408,8 @@ export class QuestRoom {
    * and the tab's catalogue pieces (#184), each fitting a 6.5 cm cube, or its buttons. `busy` turns
    * Hold to speak into Listening and Make it into Stop; `fire` is the fire button's face; `progress`,
    * from 0 to 1, fills a bar under the line while a fire is made (#335). `safety` are the Room tab's
-   * safety equipment (#346), drawn as the pieces are.
+   * safety equipment (#346), drawn as the pieces are. `panel` are the Voice tab's lines (#377),
+   * shown on its panel in place of the line.
    */
   showWristMenu(
     items: readonly CatalogueItem[],
@@ -410,6 +417,7 @@ export class QuestRoom {
     line = '',
     busy: { speaking: boolean; making: boolean; fire?: FireStep; flooring?: boolean; muted?: boolean; progress?: number | null } = { speaking: false, making: false },
     safety: readonly CatalogueItem[] = [],
+    panel: readonly string[] = [],
   ): void {
     this.palette.visible = menu !== null;
     this.container.dataset.palette = menu ? menu.tab : '';
@@ -437,8 +445,18 @@ export class QuestRoom {
       drawText(this.wristLine, line, bar);
     }
     this.container.dataset.drillProgress = bar === null ? '' : String(bar);
-    this.wristLine.visible = line !== '';
+    this.wristLine.visible = line !== '' && menu.panel === null;
     this.wristLine.position.set(menu.line.x, menu.line.y, menu.line.z);
+    this.wristPanel.visible = menu.panel !== null;
+    this.container.dataset.voicePanel = menu.panel ? panel.join(' | ') : '';
+    if (menu.panel) {
+      this.wristPanel.position.set(menu.panel.x, menu.panel.y, menu.panel.z);
+      const text = `${panel.join('\n')}|${bar ?? ''}`;
+      if (text !== this.panelText) {
+        this.panelText = text;
+        drawPanel(this.wristPanel, panel, bar);
+      }
+    }
     for (const [name, { idle, busy: other }] of Object.entries(this.wristButtons) as [WristButton, { idle: THREE.Sprite; busy: THREE.Sprite | null }][]) {
       const at = menu.buttons[name];
       const busyFor: Partial<Record<WristButton, boolean | undefined>> = {
@@ -1069,6 +1087,64 @@ function textSprite(text: string): THREE.Sprite {
   sprite.renderOrder = 10;
   drawText(sprite, text);
   return sprite;
+}
+
+/** The Voice tab's panel (#377): several lines of text, three times as wide as it is tall. */
+function panelSprite(): THREE.Sprite {
+  const canvas = document.createElement('canvas');
+  canvas.width = 768;
+  canvas.height = 256;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false }));
+  sprite.renderOrder = 10;
+  return sprite;
+}
+
+/**
+ * Draws `lines` on the panel, each wrapped to its width, the first ones dropped if they don't all
+ * fit so the latest is always shown, with a progress bar along its foot when `bar` is given.
+ */
+function drawPanel(sprite: THREE.Sprite, lines: readonly string[], bar: number | null): void {
+  const texture = sprite.material.map as THREE.CanvasTexture | null;
+  const canvas = texture?.image as HTMLCanvasElement | undefined;
+  const context = canvas?.getContext('2d');
+  if (!texture || !canvas || !context) return;
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  context.fillStyle = '#08111ee8';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  const size = 34;
+  const height = 42;
+  context.font = `700 ${size}px sans-serif`;
+  context.textAlign = 'left';
+  context.textBaseline = 'top';
+  const width = canvas.width - 40;
+  const rows: string[] = [];
+  for (const line of lines) {
+    let row = '';
+    for (const word of line.split(' ')) {
+      const next = row ? `${row} ${word}` : word;
+      if (row && context.measureText(next).width > width) {
+        rows.push(row);
+        row = word;
+      } else {
+        row = next;
+      }
+    }
+    if (row) rows.push(row);
+  }
+  const room = Math.floor((canvas.height - 24 - (bar === null ? 0 : 20)) / height);
+  rows.slice(-room).forEach((row, index) => {
+    context.fillStyle = index === 0 && rows.length > room ? '#ffffffaa' : '#ffffff';
+    context.fillText(row, 20, 14 + index * height);
+  });
+  if (bar !== null) {
+    context.fillStyle = '#ffffff33';
+    context.fillRect(20, canvas.height - 22, width, 10);
+    context.fillStyle = '#e8792f';
+    context.fillRect(20, canvas.height - 22, width * Math.min(1, Math.max(0, bar)), 10);
+  }
+  texture.needsUpdate = true;
 }
 
 /** A flame mark's height, and its gap above its object's top, in metres at life size (#339). */

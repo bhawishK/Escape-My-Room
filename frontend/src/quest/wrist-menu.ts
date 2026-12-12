@@ -1,20 +1,22 @@
 /**
- * The wrist menu above the left hand (#204, redesigned in #277): two tabs, Drill and Room.
+ * The wrist menu above the left hand (#204, redesigned in #277): three tabs, Drill, Room and Voice.
  *
  * - Drill, open first: the drill's line, one big fire button that moves through Prepare, making,
  *   Start and Stop, with Call off beside it; Hold to speak (say what happens); Guiding · Stop, only
  *   while the phone user is guided; and Mute.
  * - Room: the furniture catalogue, then the safety equipment to place (#346) in the same row, as
  *   the room's other objects; Hold to speak and Make it (a new piece), and Floor.
+ * - Voice (#377): where a spoken drill stands, always shown on a panel of lines, with Hold to
+ *   speak and the fire button.
  *
  * Exit VR sits small in the top corner on both. Checking the left wrist like a watch shows the menu
  * (#337). Positions are in the `local` space, laid out across the person's view as the head faces.
  */
 import type { Position } from '../protocol';
 
-export const WRIST_TABS = ['drill', 'room'] as const;
+export const WRIST_TABS = ['drill', 'room', 'voice'] as const;
 export type WristTab = typeof WRIST_TABS[number];
-export const TAB_NAMES: Record<WristTab, string> = { drill: 'Drill', room: 'Room' };
+export const TAB_NAMES: Record<WristTab, string> = { drill: 'Drill', room: 'Room', voice: 'Voice' };
 
 export type WristButton = 'fire' | 'cancel' | 'speak' | 'guide' | 'mute' | 'make' | 'floor' | 'exit';
 
@@ -22,13 +24,18 @@ export type WristButton = 'fire' | 'cancel' | 'speak' | 'guide' | 'mute' | 'make
 export const BUTTON_WIDTH: Record<WristButton, number> = {
   fire: 0.15, cancel: 0.1, speak: 0.1, guide: 0.1, mute: 0.1, make: 0.1, floor: 0.1, exit: 0.07,
 };
-export const TAB_WIDTH = 0.12;
+export const TAB_WIDTH = 0.09;
+/** The tabs' middles are this far apart, leaving a centimetre between them. */
+const TAB_APART = TAB_WIDTH + 0.01;
 /** The line of text is this wide. */
 export const LINE_WIDTH = 0.3;
+/** The Voice tab's panel of lines (#377): as wide as the line, this tall. */
+export const PANEL_HEIGHT = 0.1;
 
 /** How far above the hand each row is. */
 const TAB_ABOVE = 0.315;
 const LINE_ABOVE = 0.26;
+const PANEL_ABOVE = 0.225;
 const FIRST_ROW = 0.2;
 const SECOND_ROW = 0.13;
 /** The catalogue's pieces this far apart. */
@@ -48,10 +55,12 @@ export interface WristMenu {
   tab: WristTab;
   /** The person's right, along which the menu's rows run. */
   right: { x: number; z: number };
-  /** The two tabs. */
+  /** The tabs. */
   tabs: Record<WristTab, Position>;
   /** Where the line of text is. */
   line: Position;
+  /** The Voice tab's panel of lines (#377); null on the other tabs. */
+  panel: Position | null;
   /** The catalogue's pieces, on the Room tab; else none. */
   pieces: Position[];
   /** The safety equipment (#346), on the Room tab after the pieces; else none. */
@@ -85,8 +94,10 @@ export function wristMenu(hand: Position, headYaw: number, tab: WristTab, option
   const at = (along: number, above: number): Position => ({
     x: hand.x + right.x * along, y: hand.y + above, z: hand.z + right.z * along,
   });
-  const buttons: WristMenu['buttons'] = { exit: at(0.175, TAB_ABOVE) };
-  if (tab === 'drill') {
+  const buttons: WristMenu['buttons'] = { exit: at(0.19, TAB_ABOVE) };
+  if (tab === 'voice') {
+    Object.assign(buttons, { speak: at(-0.1, SECOND_ROW), fire: at(0.06, SECOND_ROW) });
+  } else if (tab === 'drill') {
     Object.assign(buttons, { fire: at(-0.06, FIRST_ROW), cancel: at(0.08, FIRST_ROW) });
     Object.assign(buttons, { speak: at(-0.11, SECOND_ROW), mute: at(0.11, SECOND_ROW) });
     if (options.guiding) buttons.guide = at(0, SECOND_ROW);
@@ -100,8 +111,9 @@ export function wristMenu(hand: Position, headYaw: number, tab: WristTab, option
   const slots = tab === 'room' ? row(pieceCount + (options.safety ?? 0), SLOT_METRES, FIRST_ROW) : [];
   return {
     tab, right,
-    tabs: { drill: at(-TAB_WIDTH / 2 - 0.005, TAB_ABOVE), room: at(TAB_WIDTH / 2 + 0.005, TAB_ABOVE) },
+    tabs: { drill: at(-TAB_APART, TAB_ABOVE), room: at(0, TAB_ABOVE), voice: at(TAB_APART, TAB_ABOVE) },
     line: at(0, LINE_ABOVE),
+    panel: tab === 'voice' ? at(0, PANEL_ABOVE) : null,
     pieces: slots.slice(0, pieceCount),
     safety: slots.slice(pieceCount),
     buttons,
