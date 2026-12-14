@@ -25,7 +25,7 @@ It joins the same session as the phone's page, as the headset (`vr_solver`), wit
 | `hud.ts` | The line of text in front of the eyes (IWSDK sessions have no DOM overlay) |
 | `wrist-menu.ts` | The wrist menu's four tabs, Drill, Room, Voice and Guidance, where each button is and what a pinch is on (#204, #277, #377, #383) |
 | `point-menu.ts` | The menu a tap opens at an object: Set on fire, or Move, Resize and Remove (#297) |
-| `pinch-cue.ts` | What a pinch does now, said at the fingertip, and the banner a mode shows (#298) |
+| `pinch-cue.ts` | The banner a mode shows, saying how to leave it (#298); the fingertip label went in #388 |
 
 ## Using it in VR
 
@@ -44,7 +44,6 @@ It joins the same session as the phone's page, as the headset (`vr_solver`), wit
 | Make a new piece | The same, on the Room tab | On **Room**, pinch and hold **Hold to speak**, say the piece, let go, then pinch **Make it** (**Stop** while it is made). Saying nothing for 3 s says so, and points to the typing box on the headset page (#299) |
 | Move, resize or remove a placed piece | — | **Tap** it: its menu opens with **Move**, **Resize**, **Remove** and **Start drill** (for a new object's fire, which stands as a placed piece). Move takes hold of it; after Resize, pinch with both hands and pull apart or together, from 0.25 to 3 times its catalogue size, and let go to finish. A tap on nothing closes the menu; it also closes by itself after 20 s (#202, #297) |
 | Touch the floor | — | **Floor** on the Room tab, then rest a hand flat on the floor for a second; pinch **Floor** again to stop (#218) |
-| Know what a pinch does | — | A label at the fingertip says it before you pinch: **line up**, **take**, **guide here**, **hold · take · tap · menu**, **tap · menu** or **move dollhouse**. Nothing shows over a button, which says it already. Resize and Floor show a banner saying how to leave them (#298) |
 | Leave VR | The same | Pinch the small **Exit VR** in the wrist menu's top corner (#200, #277) |
 | Start a topic | Look at an object for 1.5 s | The same |
 | Yes / no | Nod twice / shake twice | The same |
@@ -64,7 +63,6 @@ Issue #300. Built and tested on a laptop; write the result beside each line, wit
 | Pointing at a door and pinching guides; **Guiding · Stop** shows and stops it | |
 | Tapping a placed piece opens **Move**, **Resize**, **Remove**, and each works | |
 | Holding a pinch on a piece still grabs it, without opening the menu | |
-| The fingertip label matches what each pinch then does | |
 | Resize and Floor show their banner, and the way out works | |
 | Hold to speak with nothing said shows "Nothing heard yet" within about 3 s | |
 | Taking the headset off for a minute and back: the drill's line is up to date | |

@@ -161,16 +161,16 @@ test('a new object\'s status stands where it will be, then over it once placed (
 
 test('Start drill on a thing starts its ready fire, and says why not otherwise (#383)', () => {
   const ready = drill('ready', { hazard_id: 'hazard_3' });
-  expect(startDrillOn(ready, [HAZARD], 'layout_bed_2', 'Bed')).toEqual({ start: 'hazard_3', say: 'Bed is on fire · the drill has started' });
+  expect(startDrillOn(ready, [HAZARD], 'layout_bed_2', 'Bed')).toEqual({ start: 'hazard_3', say: 'Bed on fire' });
   expect(startDrillOn(ready, [{ ...HAZARD, playing: true }], 'layout_bed_2', 'Bed'))
-    .toEqual({ start: null, say: 'Bed is already on fire · Stop fire is on the Drill tab' });
+    .toEqual({ start: null, say: 'Bed already on fire' });
   expect(startDrillOn(drill('preparing'), [], 'layout_bed_2', 'Bed'))
-    .toEqual({ start: null, say: 'Bed\'s fire is still being made · a few minutes' });
+    .toEqual({ start: null, say: 'Still making Bed\'s fire…' });
   expect(startDrillOn(drill('failed', { error: 'the video service is busy' }), [], 'layout_bed_2', 'Bed'))
-    .toEqual({ start: null, say: 'Couldn\'t prepare: the video service is busy · pinch Set on fire to try again' });
+    .toEqual({ start: null, say: 'Couldn\'t prepare: the video service is busy' });
   // Another thing's drill, or none: it says to set this one on fire first.
   expect(startDrillOn(ready, [HAZARD], 'layout_desk_1', 'Desk'))
-    .toEqual({ start: null, say: 'Desk has no fire yet · pinch Set on fire first' });
+    .toEqual({ start: null, say: 'Set Desk on fire first' });
   expect(startDrillOn(null, [], 'layout_desk_1', 'Desk').start).toBeNull();
   // A new object's fire (#233) is started from the piece it stands as.
   const bin = drill('ready', { entity: null, description: 'a small bin', hazard_id: 'hazard_3', body_entity: 'hzb_bin_1' });
