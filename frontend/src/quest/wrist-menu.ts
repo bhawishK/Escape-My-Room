@@ -58,8 +58,11 @@ const LINE_ABOVE = 0.26 * S;
 const PANEL_ABOVE = 0.225 * S;
 const FIRST_ROW = 0.2 * S;
 const SECOND_ROW = 0.13 * S;
-/** Exit VR's own row, this far under the tab's lowest row of buttons (#397, #399). */
-const EXIT_BELOW = 0.07 * S;
+/**
+ * Exit VR's own row, this far under the tab's lowest row of buttons (#397, #399): the same gap
+ * between them as between buttons in a row.
+ */
+const EXIT_BELOW = BUTTON / 6 + TAB_WIDTH / 6 + 0.01 * S;
 /** The catalogue's pieces this far apart. */
 export const SLOT_METRES = 0.08 * S;
 /**
