@@ -22,6 +22,7 @@ export const NO_MICROPHONE = 'Speaking isn\'t available in this browser, so type
 const REFUSED = 'The microphone was refused, so type it instead, or allow the microphone and try again.';
 const FAILED = 'Nothing was heard. Hold to speak again, or type it.';
 const UNREACHABLE = 'The server couldn\'t be reached to hear it. Try again, or type it.';
+const SERVER_FAILED = 'The server couldn\'t hear it. Try again, or type it.';
 /** The server takes a description of at most this many characters. */
 const LONGEST = 200;
 
@@ -111,7 +112,7 @@ export class Dictation {
       });
       const reply = await response.json().catch(() => ({})) as { text?: unknown; detail?: unknown };
       const words = typeof reply.text === 'string' ? reply.text.replace(/\s+/g, ' ').trim().slice(0, LONGEST) : '';
-      if (!response.ok) this.events.failed(typeof reply.detail === 'string' ? reply.detail : FAILED);
+      if (!response.ok) this.events.failed(typeof reply.detail === 'string' ? reply.detail : SERVER_FAILED);
       else if (words) this.events.heard(words);
       else this.events.failed(FAILED);
     } catch {

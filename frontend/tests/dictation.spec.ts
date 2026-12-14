@@ -126,3 +126,14 @@ test('a server without speech to text gives its reason', async ({ page }) => {
   await talk.dispatchEvent('pointerup');
   await expect(page.getByTestId('furniture-status')).toHaveText("Speech to text isn't set up on this server. Type it instead.");
 });
+
+test('a server error is not mistaken for silence', async ({ page }) => {
+  await fakeMicrophone(page);
+  await page.route('**/api/transcribe**', route => route.fulfill({ status: 500, body: 'Internal Server Error' }));
+  await connect(page);
+  const talk = page.getByRole('button', { name: 'Hold to say it' });
+  await talk.dispatchEvent('pointerdown');
+  await page.waitForTimeout(300);
+  await talk.dispatchEvent('pointerup');
+  await expect(page.getByTestId('furniture-status')).toHaveText("The server couldn't hear it. Try again, or type it.");
+});

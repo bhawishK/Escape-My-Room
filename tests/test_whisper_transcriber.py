@@ -108,3 +108,49 @@ def test_a_card_that_could_not_load_whisper_is_tried_again_after_a_minute_not_ev
     whisper.transcribe(CLIP, None)
     assert load.tries == ["cuda", "cpu", "cuda"]
     assert len(load.loaded["cuda"].calls) == 1
+
+
+def test_a_card_that_filled_up_is_let_go_and_left_alone_for_a_minute() -> None:
+    load = Loader(fails={"cuda": RuntimeError("CUDA failed with error out of memory")})
+    now = [1000.0]
+    whisper = WhisperTranscriber("small", load=load, clock=lambda: now[0])
+    whisper.transcribe(CLIP, None)
+    now[0] += 10
+    whisper.transcribe(CLIP, None)
+    # The second command goes straight to the processor, and the card isn't held meanwhile.
+    assert load.tries == ["cuda", "cpu"]
+    assert len(load.loaded["cuda"].calls) == 1
+    assert len(load.loaded["cpu"].calls) == 2
+    assert whisper.gpu is None
+
+
+def test_whisper_that_cannot_run_anywhere_fails_plainly() -> None:
+    # A CTranslate2 built without CUDA raises ValueError; the processor cannot fetch the model.
+    load = Loader(
+        cannot={
+            "cuda": ValueError("This CTranslate2 package was not compiled with CUDA support"),
+            "cpu": RuntimeError("Unable to open file 'model.bin'"),
+        }
+    )
+    try:
+        WhisperTranscriber("small", load=load).transcribe(CLIP, None)
+    except TranscriptionFailed as failed:
+        assert str(failed) == "Whisper couldn't run on this server"
+    else:
+        raise AssertionError("no TranscriptionFailed")
+    assert load.tries == ["cuda", "cpu"]
+
+
+def test_warming_up_loads_whisper_before_the_first_command() -> None:
+    load = Loader()
+    whisper = WhisperTranscriber("small", load=load)
+    whisper.warm()
+    assert load.tries == ["cuda"]
+    whisper.transcribe(CLIP, None)
+    assert load.tries == ["cuda"]
+
+
+def test_warming_up_with_no_card_loads_it_on_the_processor() -> None:
+    load = Loader(cannot={"cuda": RuntimeError("no CUDA-capable device is detected")})
+    WhisperTranscriber("small", load=load).warm()
+    assert load.tries == ["cuda", "cpu"]

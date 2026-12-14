@@ -3,6 +3,7 @@ the headset records the microphone while Hold to speak is held and sends the rec
 Every device does the same, so the words come out the same way wherever they were said."""
 
 import io
+import logging
 import os
 import threading
 import time
@@ -57,6 +58,17 @@ class WhisperTranscriber:
         # One recording at a time, so two don't load the model at once.
         self.lock = threading.Lock()
 
+    def warm(self) -> None:
+        """Loads Whisper now, downloading it if need be, so the first command doesn't wait for it.
+        Doesn't raise."""
+        with self.lock:
+            try:
+                if self.on_gpu() is None:
+                    self.on_cpu()
+            except RuntimeError:
+                # The first command says why, plainly; here it is only logged.
+                logging.getLogger(__name__).exception("Whisper couldn't be loaded")
+
     def transcribe(self, audio: bytes, language: str | None) -> str:
         with self.lock:
             return self.transcribe_now(audio, language)
@@ -67,8 +79,14 @@ class WhisperTranscriber:
             try:
                 return self.words(gpu, audio, language)
             except RuntimeError:
-                pass  # The card filled up meanwhile, as when a splat started training.
-        return self.words(self.on_cpu(), audio, language)
+                # The card filled up meanwhile, as when a splat started training: it is let go, so
+                # Whisper doesn't hold memory the splat needs, and left alone for a while.
+                self.gpu = None
+                self.gpu_refused_at = self.clock()
+        try:
+            return self.words(self.on_cpu(), audio, language)
+        except RuntimeError as exc:
+            raise TranscriptionFailed("Whisper couldn't run on this server") from exc
 
     @staticmethod
     def words(model: Any, audio: bytes, language: str | None) -> str:
@@ -92,15 +110,19 @@ class WhisperTranscriber:
                 return None
             try:
                 self.gpu = self.load(self.model, "cuda", "int8_float16")
-            except RuntimeError:
+            except Exception:  # No CUDA, no room, or a build without it: the processor does it.
                 self.gpu_refused_at = self.clock()
                 return None
         return self.gpu
 
     def on_cpu(self) -> Any:
-        """The model on the processor, loaded the first time it's needed."""
+        """The model on the processor, loaded the first time it's needed. A RuntimeError when it
+        can't be, as when the model couldn't be downloaded."""
         if self.cpu is None:
-            self.cpu = self.load(self.model, "cpu", "int8")
+            try:
+                self.cpu = self.load(self.model, "cpu", "int8")
+            except Exception as exc:
+                raise RuntimeError(str(exc)) from exc
         return self.cpu
 
 

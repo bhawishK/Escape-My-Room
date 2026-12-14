@@ -6,6 +6,7 @@ import logging
 import math
 import os
 import re
+import threading
 import time
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
@@ -113,7 +114,12 @@ from backend.room_views import RenderFailure
 from backend.session_log import SessionLogs, enabled_from_environment
 from backend.sessions import Drill, PrototypeRoom
 from backend.speaker_bearing import Speaker
-from backend.transcribe import Transcriber, TranscriptionFailed, transcriber_from_environment
+from backend.transcribe import (
+    Transcriber,
+    TranscriptionFailed,
+    WhisperTranscriber,
+    transcriber_from_environment,
+)
 from backend.videos import (
     CompleteRequest,
     UploadRequest,
@@ -592,6 +598,9 @@ def create_app(
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         running["loop"] = asyncio.get_running_loop()
         physics.start()
+        # Whisper loads in the background, so the first Hold to speak doesn't wait for it (#385).
+        if isinstance(transcriber, WhisperTranscriber):
+            threading.Thread(target=transcriber.warm, name="whisper-warm", daemon=True).start()
         try:
             yield
         finally:
