@@ -7,8 +7,8 @@
  * - Room: the furniture catalogue, then the safety equipment to place (#346) in the same row, as
  *   the room's other objects; Hold to speak and Make it (a new piece), and Floor.
  * - Voice (#377): where a spoken drill stands, always shown on a panel of lines, with Hold to
- *   speak and the fire button, the same size.
- * - Guidance (#383): where the phone user is guided, with Guiding · Stop while they are, and Mute.
+ *   speak, the fire button and Mute (the voice call), all the same size.
+ * - Guidance (#383): where the phone user is guided, with Guiding · Stop while they are.
  *
  * Exit VR sits small in the top corner on every tab. Checking the left wrist like a watch shows the menu
  * (#337). Positions are in the `local` space, laid out across the person's view as the head faces.
@@ -102,13 +102,12 @@ export function wristMenu(hand: Position, headYaw: number, tab: WristTab, option
   const buttons: WristMenu['buttons'] = { exit: at(EXIT_ALONG, TAB_ABOVE) };
   const wide: Partial<Record<WristButton, number>> = {};
   if (tab === 'voice') {
-    Object.assign(buttons, { speak: at(-0.08, SECOND_ROW), fire: at(0.08, SECOND_ROW) });
-    wide.speak = BUTTON_WIDTH.fire;
+    Object.assign(buttons, { speak: at(-0.16, SECOND_ROW), fire: at(0, SECOND_ROW), mute: at(0.16, SECOND_ROW) });
+    Object.assign(wide, { speak: BUTTON_WIDTH.fire, mute: BUTTON_WIDTH.fire });
   } else if (tab === 'drill') {
     Object.assign(buttons, { fire: at(-0.06, FIRST_ROW), cancel: at(0.08, FIRST_ROW) });
   } else if (tab === 'guidance') {
-    buttons.mute = at(0.08, FIRST_ROW);
-    if (options.guiding) buttons.guide = at(-0.06, FIRST_ROW);
+    if (options.guiding) buttons.guide = at(0, FIRST_ROW);
     wide.guide = BUTTON_WIDTH.fire;
   } else {
     Object.assign(buttons, { speak: at(-0.11, SECOND_ROW), make: at(0, SECOND_ROW), floor: at(0.11, SECOND_ROW) });
