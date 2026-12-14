@@ -46,19 +46,23 @@ test('the four tabs sit side by side at the top, Drill, Room, Voice and Guidance
   expect(wristChoice(menu, { x: 0.195, y: 1.31625, z: -0.55 })).toBeNull();
 });
 
-test('Exit VR is a button in its own row under the tab\'s buttons, in the same spot on every tab (#397)', () => {
-  for (const tab of ['drill', 'room', 'voice', 'guidance'] as const) {
+test('Exit VR sits right under each tab\'s lowest row of buttons, centred, with no empty row between (#397, #399)', () => {
+  // The rows: buttons at 23 or 17.75 cm above the hand (with the 8 cm lift); Exit VR 5.25 cm under the lowest.
+  const under: Record<'drill' | 'room' | 'voice' | 'guidance', number> = { drill: 1.1775, guidance: 1.1775, room: 1.125, voice: 1.125 };
+  for (const [tab, y] of Object.entries(under) as ['drill' | 'room' | 'voice' | 'guidance', number][]) {
     const menu = wristMenu(HAND, 0, tab, { pieces: 3, safety: 1, guiding: true });
-    // Centred below the lowest row of buttons, and 12.5 cm above the hand: clear of the fingers
-    // of the hand holding the menu, the whole menu raised 8 cm (#397, #399).
-    close(menu.buttons.exit, { x: 0, y: 1.125, z: -0.55 });
+    close(menu.buttons.exit, { x: 0, y, z: -0.55 });
     expect(menu.widths.exit).toBe(TAB_WIDTH);
-    expect(wristChoice(menu, { x: 0.03, y: 1.13, z: -0.55 })).toEqual({ kind: 'button', button: 'exit' });
-    // Smaller now: 5 cm from its middle is off it.
-    expect(wristChoice(menu, { x: 0.05, y: 1.125, z: -0.55 })).toBeNull();
+    expect(wristChoice(menu, { x: 0.03, y: y + 0.005, z: -0.55 })).toEqual({ kind: 'button', button: 'exit' });
+    // Small: 5 cm from its middle is off it.
+    expect(wristChoice(menu, { x: 0.05, y, z: -0.55 })).toBeNull();
   }
+  // Guidance while not guiding has no buttons: Exit VR sits where Guiding · Stop's row would end.
+  close(wristMenu(HAND, 0, 'guidance').buttons.exit, { x: 0, y: 1.1775, z: -0.55 });
   // On Voice, its lowest row's middle button is still itself, just above Exit VR.
   expect(wristChoice(wristMenu(HAND, 0, 'voice'), { x: 0, y: 1.17, z: -0.55 })).toEqual({ kind: 'button', button: 'fire' });
+  // On Drill, Call off is still itself, just above Exit VR.
+  expect(wristChoice(wristMenu(HAND, 0, 'drill'), { x: 0.06, y: 1.215, z: -0.55 })).toEqual({ kind: 'button', button: 'cancel' });
 });
 
 test('the Voice tab has its status panel, and Hold to speak, the fire button and Mute, all the same size (#377, #383)', () => {

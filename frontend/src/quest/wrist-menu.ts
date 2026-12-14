@@ -10,7 +10,7 @@
  *   speak, the fire button and Mute (the voice call), all the same size.
  * - Guidance (#383): where the phone user is guided, with Guiding · Stop while they are.
  *
- * Exit VR is a button under every tab's buttons, in the same spot (#397). Checking the left wrist like a watch shows the menu
+ * Exit VR is a small button right under every tab's buttons (#397, #399). Checking the left wrist like a watch shows the menu
  * (#337). Positions are in the `local` space, laid out across the person's view as the head faces.
  */
 import type { Position } from '../protocol';
@@ -58,8 +58,8 @@ const LINE_ABOVE = 0.26 * S;
 const PANEL_ABOVE = 0.225 * S;
 const FIRST_ROW = 0.2 * S;
 const SECOND_ROW = 0.13 * S;
-/** Exit VR's own row, under every tab's buttons, in the same spot on every tab (#397). */
-const EXIT_ROW = 0.06 * S;
+/** Exit VR's own row, this far under the tab's lowest row of buttons (#397, #399). */
+const EXIT_BELOW = 0.07 * S;
 /** The catalogue's pieces this far apart. */
 export const SLOT_METRES = 0.08 * S;
 /**
@@ -119,15 +119,18 @@ export function wristMenu(hand: Position, headYaw: number, tab: WristTab, option
   const at = (along: number, above: number): Position => ({
     x: hand.x + away.x + right.x * along, y: hand.y + MENU_LIFT + above, z: hand.z + away.z + right.z * along,
   });
-  const buttons: WristMenu['buttons'] = { exit: at(0, EXIT_ROW) };
+  const buttons: WristMenu['buttons'] = {};
   // Each tab's buttons in a row, centred, in this order.
   const place = (names: WristButton[], above: number) => names.forEach((name, index) => {
     buttons[name] = at((index - (names.length - 1) / 2) * BUTTON_APART, above);
   });
+  // Each tab's lowest row; Exit VR goes right under it, so no empty row is left above it.
+  const lowest = tab === 'voice' || tab === 'room' ? SECOND_ROW : FIRST_ROW;
   if (tab === 'voice') place(['speak', 'fire', 'mute'], SECOND_ROW);
   else if (tab === 'drill') place(['fire', 'cancel'], FIRST_ROW);
   else if (tab === 'guidance') place(options.guiding ? ['guide'] : [], FIRST_ROW);
   else place(['speak', 'make', 'floor'], SECOND_ROW);
+  buttons.exit = at(0, lowest - EXIT_BELOW);
   const row = (count: number, apart: number, above: number) =>
     Array.from({ length: count }, (_, index) => at((index - (count - 1) / 2) * apart, above));
   // The Room tab's row: the catalogue's pieces, then the safety equipment, as one set of objects.
