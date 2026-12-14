@@ -897,6 +897,7 @@ export class QuestRoom {
       this.hazardRoom.entities = state.room.entities;
       this.hazardRoom.walls = state.room.walls;
     }
+    this.hazards.showSmoke(state.room.smoke !== false);
     this.hazards.sync(state.room.hazards ?? [], this.hazardRoom);
     return result;
   }

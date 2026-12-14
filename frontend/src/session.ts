@@ -183,6 +183,18 @@ export class SessionClient {
     this.socket.send(JSON.stringify({ type: 'prepare_drill', room_version: roomVersion, ...target, hazard }));
   }
 
+  /** Shows or hides the room's smoke on both devices (#401): headset only. */
+  sendSmoke(roomVersion: number, on: boolean): void {
+    if (this.socket?.readyState !== WebSocket.OPEN) return;
+    this.socket.send(JSON.stringify({ type: 'set_smoke', room_version: roomVersion, on }));
+  }
+
+  /** Puts out every fire burning, so their smoke goes for good (#401): headset only. */
+  sendClearSmoke(roomVersion: number): void {
+    if (this.socket?.readyState !== WebSocket.OPEN) return;
+    this.socket.send(JSON.stringify({ type: 'clear_smoke', room_version: roomVersion }));
+  }
+
   /** Calls the drill off (#234). */
   sendCancelDrill(roomVersion: number): void {
     if (this.socket?.readyState !== WebSocket.OPEN) return;

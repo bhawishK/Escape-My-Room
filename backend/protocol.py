@@ -112,6 +112,21 @@ class AddFurnitureMessage(WireModel):
     yaw: float = Field(ge=-3.141592653589793, le=3.141592653589793)
 
 
+class SetSmokeMessage(WireModel):
+    """Show or hide the room's smoke on both devices (#401); the fires burn on either way."""
+
+    type: Literal["set_smoke"]
+    room_version: int = Field(ge=1)
+    on: bool
+
+
+class ClearSmokeMessage(WireModel):
+    """Put out every fire burning, so their smoke goes for good (#401)."""
+
+    type: Literal["clear_smoke"]
+    room_version: int = Field(ge=1)
+
+
 class SafetyVerdictMessage(WireModel):
     """The commander's verdict on a fire the occupant reached with the extinguisher or blanket
     (#348): put it out, or too big to fight, get out."""

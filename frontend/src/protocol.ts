@@ -85,6 +85,8 @@ export interface RoomState {
   /** A fire offered for the commander's verdict, and the last verdict given (#348). */
   verdict_offer?: VerdictOffer | null;
   verdict?: SafetyVerdict | null;
+  /** Whether both devices draw the room's smoke (#401); on when absent. */
+  smoke?: boolean;
 }
 
 /** The occupant's way out (#281), worked out by Python from where the phone is. */

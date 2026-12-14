@@ -456,6 +456,7 @@ export class DiagnosticScene {
       this.hazardRoom.entities = state.room.entities;
       this.hazardRoom.walls = state.room.walls;
     }
+    this.hazards.showSmoke(state.room.smoke !== false);
     this.hazards.sync(hazards, this.hazardRoom);
     const drill = state.drill ?? null;
     const playing = hazards.some(hazard => hazard.playing);

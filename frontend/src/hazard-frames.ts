@@ -63,6 +63,8 @@ export class HazardFrames {
   private makingSmoke = false;
   private smokeAt = -Infinity;
   private sources: SmokeSource[] = [];
+  /** Whether the room's smoke is drawn (#401): the headset page turns it off for both devices. */
+  private smokeShown = true;
   /** The phone's torch (#349), in the room's frame, or null; it thins the smoke in its beam. */
   private torch: TorchBeam | null = null;
 
@@ -146,12 +148,18 @@ export class HazardFrames {
     return smokeDepth(this.sources, smokeRoom(this.room.entities, this.room.walls), point.x, point.y, point.z);
   }
 
+  /** Shows or hides the room's smoke (#401); the fires burn on either way. */
+  showSmoke(on: boolean): void {
+    this.smokeShown = on;
+  }
+
   /** The smoke for this moment, from the fires burning; true if it was redrawn. */
   private breathe(serverMs: number): boolean {
     const room = this.room;
     if (!room || this.smokeSplats <= 0) return false;
     const sources: SmokeSource[] = [];
-    for (const drawn of this.drawn.values()) {
+    // With smoke hidden, no fire smokes: the layer goes, and so does the haze it puts the phone in.
+    for (const drawn of this.smokeShown ? this.drawn.values() : []) {
       const { hazard } = drawn;
       if (!drawn.ready || !hazard.playing || hazard.started_at === null || !drawn.group.visible) continue;
       const seconds = (serverMs - hazard.started_at) / 1000;
