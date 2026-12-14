@@ -29,6 +29,8 @@ export type WristButton = 'fire' | 'cancel' | 'speak' | 'guide' | 'mute' | 'make
  */
 export const MENU_SCALE = 0.75;
 export const MENU_AWAY = 0.1;
+/** The whole menu this much higher, so Exit VR, its lowest row, clears the holding hand's fingers (#397). */
+export const MENU_LIFT = 0.05;
 const S = MENU_SCALE;
 
 /** The tabs' width in metres. */
@@ -112,7 +114,7 @@ export function wristMenu(hand: Position, headYaw: number, tab: WristTab, option
   const right = { x: Math.cos(headYaw), z: -Math.sin(headYaw) };
   const away = { x: -Math.sin(headYaw) * MENU_AWAY, z: -Math.cos(headYaw) * MENU_AWAY };
   const at = (along: number, above: number): Position => ({
-    x: hand.x + away.x + right.x * along, y: hand.y + above, z: hand.z + away.z + right.z * along,
+    x: hand.x + away.x + right.x * along, y: hand.y + MENU_LIFT + above, z: hand.z + away.z + right.z * along,
   });
   const buttons: WristMenu['buttons'] = { exit: at(0, EXIT_ROW) };
   // Each tab's buttons in a row, centred, in this order.
