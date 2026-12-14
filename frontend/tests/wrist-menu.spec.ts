@@ -15,41 +15,53 @@ function close(actual: Position | undefined, expected: Position): void {
 
 const HAND = { x: 0, y: 1, z: -0.4 };
 
+test('the menu sits 10 cm further from the eyes than the hand, three quarters its old size, for a tidier view (#395)', () => {
+  // Facing -z: further away is further along -z. The tabs were 31.5 cm above the hand and 10 cm
+  // apart; now 23.6 cm and 7.5 cm.
+  const menu = wristMenu(HAND, 0, 'drill');
+  close(menu.tabs.room, { x: -0.0375, y: 1.23625, z: -0.5 });
+  close(menu.tabs.voice, { x: 0.0375, y: 1.23625, z: -0.5 });
+  expect(TAB_WIDTH).toBeCloseTo(0.0675, 5);
+  expect(BUTTON_WIDTH.fire).toBeCloseTo(0.1125, 5);
+  // Facing +x, further away is along +x.
+  close(wristMenu(HAND, -Math.PI / 2, 'drill').line, { x: 0.1, y: 1.195, z: -0.4 });
+});
+
 test('the four tabs sit side by side at the top, Drill, Room, Voice and Guidance, with Exit VR small in the corner (#383)', () => {
   const menu = wristMenu(HAND, 0, 'drill');
-  close(menu.tabs.drill, { x: -0.15, y: 1.315, z: -0.4 });
-  close(menu.tabs.room, { x: -0.05, y: 1.315, z: -0.4 });
-  close(menu.tabs.voice, { x: 0.05, y: 1.315, z: -0.4 });
-  close(menu.tabs.guidance, { x: 0.15, y: 1.315, z: -0.4 });
-  close(menu.buttons.exit, { x: 0.25, y: 1.315, z: -0.4 });
+  close(menu.tabs.drill, { x: -0.1125, y: 1.23625, z: -0.5 });
+  close(menu.tabs.room, { x: -0.0375, y: 1.23625, z: -0.5 });
+  close(menu.tabs.voice, { x: 0.0375, y: 1.23625, z: -0.5 });
+  close(menu.tabs.guidance, { x: 0.1125, y: 1.23625, z: -0.5 });
+  close(menu.buttons.exit, { x: 0.1875, y: 1.23625, z: -0.5 });
   // None overlaps the next: the last tab ends before Exit VR starts.
-  expect(0.15 + TAB_WIDTH / 2).toBeLessThan(0.25 - BUTTON_WIDTH.exit / 2);
-  expect(-0.15 + TAB_WIDTH / 2).toBeLessThan(-0.05 - TAB_WIDTH / 2);
+  expect(0.1125 + TAB_WIDTH / 2).toBeLessThan(0.1875 - BUTTON_WIDTH.exit / 2);
+  expect(-0.1125 + TAB_WIDTH / 2).toBeLessThan(-0.0375 - TAB_WIDTH / 2);
   // Exit VR is the tabs' size; every other button is one size, the fire button's (#390).
   expect(BUTTON_WIDTH.exit).toBe(TAB_WIDTH);
   const { exit: _exit, ...others } = BUTTON_WIDTH;
-  for (const width of Object.values(others)) expect(width).toBe(0.15);
-  // Facing left (-x), the person's right is -z.
-  close(wristMenu(HAND, Math.PI / 2, 'drill').tabs.drill, { x: 0, y: 1.315, z: -0.4 + 0.15 });
-  expect(wristChoice(menu, { x: -0.03, y: 1.32, z: -0.4 })).toEqual({ kind: 'tab', tab: 'room' });
-  expect(wristChoice(menu, { x: 0.17, y: 1.32, z: -0.4 })).toEqual({ kind: 'tab', tab: 'guidance' });
-  expect(wristChoice(menu, { x: 0.26, y: 1.315, z: -0.4 })).toEqual({ kind: 'button', button: 'exit' });
+  for (const width of Object.values(others)) expect(width).toBeCloseTo(0.1125, 5);
+  // Facing left (-x), the person's right is -z, and the menu is 10 cm further along -x.
+  close(wristMenu(HAND, Math.PI / 2, 'drill').tabs.drill, { x: -0.1, y: 1.23625, z: -0.4 + 0.1125 });
+  expect(wristChoice(menu, { x: -0.0225, y: 1.24, z: -0.5 })).toEqual({ kind: 'tab', tab: 'room' });
+  expect(wristChoice(menu, { x: 0.1275, y: 1.24, z: -0.5 })).toEqual({ kind: 'tab', tab: 'guidance' });
+  expect(wristChoice(menu, { x: 0.195, y: 1.23625, z: -0.5 })).toEqual({ kind: 'button', button: 'exit' });
 });
 
 test('the Voice tab has its status panel, and Hold to speak, the fire button and Mute, all the same size (#377, #383)', () => {
   const voice = wristMenu(HAND, 0, 'voice');
-  close(voice.panel ?? undefined, { x: 0, y: 1.225, z: -0.4 });
-  close(voice.buttons.speak, { x: -0.16, y: 1.13, z: -0.4 });
-  close(voice.buttons.fire, { x: 0, y: 1.13, z: -0.4 });
-  close(voice.buttons.mute, { x: 0.16, y: 1.13, z: -0.4 });
+  close(voice.panel ?? undefined, { x: 0, y: 1.16875, z: -0.5 });
+  close(voice.buttons.speak, { x: -0.12, y: 1.0975, z: -0.5 });
+  close(voice.buttons.fire, { x: 0, y: 1.0975, z: -0.5 });
+  close(voice.buttons.mute, { x: 0.12, y: 1.0975, z: -0.5 });
   for (const button of ['speak', 'fire', 'mute'] as const) expect(voice.widths[button]).toBe(BUTTON_WIDTH.fire);
   expect(voice.buttons.cancel).toBeUndefined();
-  // Their whole width presses them: 15 cm, not the 10 of Hold to speak and Mute elsewhere.
-  expect(wristChoice(voice, { x: -0.23, y: 1.13, z: -0.4 })).toEqual({ kind: 'button', button: 'speak' });
-  expect(wristChoice(voice, { x: 0.06, y: 1.135, z: -0.4 })).toEqual({ kind: 'button', button: 'fire' });
-  expect(wristChoice(voice, { x: 0.23, y: 1.13, z: -0.4 })).toEqual({ kind: 'button', button: 'mute' });
+  // Their whole width presses them.
+  expect(wristChoice(voice, { x: -0.1725, y: 1.0975, z: -0.5 })).toEqual({ kind: 'button', button: 'speak' });
+  expect(wristChoice(voice, { x: 0.045, y: 1.10125, z: -0.5 })).toEqual({ kind: 'button', button: 'fire' });
+  expect(wristChoice(voice, { x: 0.1725, y: 1.0975, z: -0.5 })).toEqual({ kind: 'button', button: 'mute' });
   // The panel is read, not pressed.
-  expect(wristChoice(voice, { x: 0, y: 1.225, z: -0.4 })).toBeNull();
+  expect(wristChoice(voice, { x: 0, y: 1.16875, z: -0.5 })).toBeNull();
   // The other tabs have no panel.
   expect(wristMenu(HAND, 0, 'drill').panel).toBeNull();
 });
@@ -57,8 +69,8 @@ test('the Voice tab has its status panel, and Hold to speak, the fire button and
 test('the Drill tab has one row: the big fire button and Call off (#383)', () => {
   const drill = wristMenu(HAND, 0, 'drill', { pieces: 3, guiding: true });
   expect(drill.pieces).toEqual([]);
-  close(drill.buttons.fire, { x: -0.08, y: 1.2, z: -0.4 });
-  close(drill.buttons.cancel, { x: 0.08, y: 1.2, z: -0.4 });
+  close(drill.buttons.fire, { x: -0.06, y: 1.15, z: -0.5 });
+  close(drill.buttons.cancel, { x: 0.06, y: 1.15, z: -0.5 });
   expect(Object.keys(drill.buttons).sort()).toEqual(['cancel', 'exit', 'fire']);
   expect(drill.widths.fire).toBe(BUTTON_WIDTH.fire);
 });
@@ -68,22 +80,22 @@ test('the Guidance tab has Guiding · Stop only while guiding, under its line (#
   expect(Object.keys(guidance.buttons)).toEqual(['exit']);
   expect(guidance.panel).toBeNull();
   const guiding = wristMenu(HAND, 0, 'guidance', { guiding: true });
-  close(guiding.buttons.guide, { x: 0, y: 1.2, z: -0.4 });
+  close(guiding.buttons.guide, { x: 0, y: 1.15, z: -0.5 });
   expect(guiding.widths.guide).toBe(BUTTON_WIDTH.fire);
-  expect(wristChoice(guiding, { x: -0.06, y: 1.2, z: -0.4 })).toEqual({ kind: 'button', button: 'guide' });
+  expect(wristChoice(guiding, { x: -0.045, y: 1.15, z: -0.5 })).toEqual({ kind: 'button', button: 'guide' });
   expect(Object.keys(guiding.buttons).sort()).toEqual(['exit', 'guide']);
 });
 
 test('the safety equipment sits in the Room tab\'s row after the furniture, and a pinch on it takes it (#346)', () => {
-  // Three pieces and one fire extinguisher: four slots in one row, 8 cm apart.
+  // Three pieces and one fire extinguisher: four slots in one row, 6 cm apart.
   const room = wristMenu(HAND, 0, 'room', { pieces: 3, safety: 1 });
   expect(room.pieces).toHaveLength(3);
   expect(room.safety).toHaveLength(1);
-  close(room.pieces[0], { x: -0.12, y: 1.2, z: -0.4 });
-  close(room.pieces[2], { x: 0.04, y: 1.2, z: -0.4 });
-  close(room.safety[0], { x: 0.12, y: 1.2, z: -0.4 });
-  expect(wristChoice(room, { x: 0.125, y: 1.21, z: -0.41 })).toEqual({ kind: 'safety', index: 0 });
-  expect(wristChoice(room, { x: 0.045, y: 1.2, z: -0.4 })).toEqual({ kind: 'piece', index: 2 });
+  close(room.pieces[0], { x: -0.09, y: 1.15, z: -0.5 });
+  close(room.pieces[2], { x: 0.03, y: 1.15, z: -0.5 });
+  close(room.safety[0], { x: 0.09, y: 1.15, z: -0.5 });
+  expect(wristChoice(room, { x: 0.09375, y: 1.1575, z: -0.51 })).toEqual({ kind: 'safety', index: 0 });
+  expect(wristChoice(room, { x: 0.03375, y: 1.15, z: -0.5 })).toEqual({ kind: 'piece', index: 2 });
   // The Drill tab has no Safety row any more.
   expect(wristMenu(HAND, 0, 'drill', { pieces: 3, safety: 1 }).safety).toEqual([]);
 });
@@ -91,25 +103,25 @@ test('the safety equipment sits in the Room tab\'s row after the furniture, and 
 test('the Room tab has the catalogue, Hold to speak, Make it and Floor', () => {
   const room = wristMenu(HAND, 0, 'room', { pieces: 3 });
   expect(room.pieces).toHaveLength(3);
-  close(room.pieces[0], { x: -0.08, y: 1.2, z: -0.4 });
+  close(room.pieces[0], { x: -0.06, y: 1.15, z: -0.5 });
   // Spaced as the Voice tab's three (#390).
-  close(room.buttons.speak, { x: -0.16, y: 1.13, z: -0.4 });
-  close(room.buttons.make, { x: 0, y: 1.13, z: -0.4 });
-  close(room.buttons.floor, { x: 0.16, y: 1.13, z: -0.4 });
+  close(room.buttons.speak, { x: -0.12, y: 1.0975, z: -0.5 });
+  close(room.buttons.make, { x: 0, y: 1.0975, z: -0.5 });
+  close(room.buttons.floor, { x: 0.12, y: 1.0975, z: -0.5 });
   expect(room.buttons.fire).toBeUndefined();
 });
 
 test('a pinch anywhere on a button presses it, and off every button presses nothing', () => {
   const drill = wristMenu(HAND, 0, 'drill');
-  // Near the fire button's left end, not its middle: it is 15 cm wide.
-  expect(wristChoice(drill, { x: -0.125, y: 1.21, z: -0.4 })).toEqual({ kind: 'button', button: 'fire' });
-  expect(wristChoice(drill, { x: 0.12, y: 1.2, z: -0.42 })).toEqual({ kind: 'button', button: 'cancel' });
+  // Near the fire button's left end, not its middle: it is 11.25 cm wide.
+  expect(wristChoice(drill, { x: -0.09375, y: 1.1575, z: -0.5 })).toEqual({ kind: 'button', button: 'fire' });
+  expect(wristChoice(drill, { x: 0.09, y: 1.15, z: -0.52 })).toEqual({ kind: 'button', button: 'cancel' });
   // Between the rows, and too far in front, is nothing.
-  expect(wristChoice(drill, { x: -0.06, y: 1.161, z: -0.4 })).toBeNull();
-  expect(wristChoice(drill, { x: -0.06, y: 1.2, z: -0.5 })).toBeNull();
+  expect(wristChoice(drill, { x: -0.045, y: 1.12075, z: -0.5 })).toBeNull();
+  expect(wristChoice(drill, { x: -0.045, y: 1.15, z: -0.6 })).toBeNull();
   const room = wristMenu(HAND, 0, 'room', { pieces: 3 });
-  expect(wristChoice(room, { x: 0.075, y: 1.205, z: -0.4 })).toEqual({ kind: 'piece', index: 2 });
-  expect(wristChoice(room, { x: 0.3, y: 1.2, z: -0.4 })).toBeNull();
+  expect(wristChoice(room, { x: 0.05625, y: 1.15375, z: -0.5 })).toEqual({ kind: 'piece', index: 2 });
+  expect(wristChoice(room, { x: 0.225, y: 1.15, z: -0.5 })).toBeNull();
 });
 
 test('checking the wrist like a watch, held a moment, opens the menu (#337)', () => {
@@ -151,10 +163,10 @@ test('a hand out of sight a moment, as when the other hand passes in front, keep
 
 test('a pinch anywhere in a catalogue piece\'s square takes it, off its centre and its depth too (#277)', () => {
   const room = wristMenu(HAND, 0, 'room', { pieces: 3 });
-  // The middle piece is at x 0, 20 cm above the hand.
-  expect(wristChoice(room, { x: 0.03, y: 1.235, z: -0.35 })).toEqual({ kind: 'piece', index: 1 });
-  expect(wristChoice(room, { x: -0.03, y: 1.165, z: -0.45 })).toEqual({ kind: 'piece', index: 1 });
+  // The middle piece is at x 0, 15 cm above the hand.
+  expect(wristChoice(room, { x: 0.0225, y: 1.17625, z: -0.45 })).toEqual({ kind: 'piece', index: 1 });
+  expect(wristChoice(room, { x: -0.0225, y: 1.12375, z: -0.55 })).toEqual({ kind: 'piece', index: 1 });
   // Lower is Make it, below the pieces.
-  expect(wristChoice(room, { x: 0, y: 1.14, z: -0.4 })).toEqual({ kind: 'button', button: 'make' });
-  expect(wristChoice(room, { x: 0, y: 1.2, z: -0.48 })).toBeNull();
+  expect(wristChoice(room, { x: 0, y: 1.105, z: -0.5 })).toEqual({ kind: 'button', button: 'make' });
+  expect(wristChoice(room, { x: 0, y: 1.15, z: -0.58 })).toBeNull();
 });

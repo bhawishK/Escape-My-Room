@@ -21,37 +21,47 @@ export const TAB_NAMES: Record<WristTab, string> = { drill: 'Drill', room: 'Room
 
 export type WristButton = 'fire' | 'cancel' | 'speak' | 'guide' | 'mute' | 'make' | 'floor' | 'exit';
 
+/**
+ * The menu at three quarters of its first size, and this far further from the eyes than the hand
+ * that holds it up, so it isn't right in the face while the wrist is checked (#395). Sizes and
+ * spacing are scaled; how far off a button a pinch may land is not, as hand tracking's error
+ * doesn't shrink with the menu.
+ */
+export const MENU_SCALE = 0.75;
+export const MENU_AWAY = 0.1;
+const S = MENU_SCALE;
+
 /** The tabs' width in metres; Exit VR, beside them, is the same. */
-export const TAB_WIDTH = 0.09;
+export const TAB_WIDTH = 0.09 * S;
 /** Every other button is one size (#390), this wide; a button is a third as tall as it is wide. */
-const BUTTON = 0.15;
+const BUTTON = 0.15 * S;
 export const BUTTON_WIDTH: Record<WristButton, number> = {
   fire: BUTTON, cancel: BUTTON, speak: BUTTON, guide: BUTTON, mute: BUTTON, make: BUTTON, floor: BUTTON, exit: TAB_WIDTH,
 };
 /** A row of buttons: their middles this far apart, a centimetre between them. */
-const BUTTON_APART = BUTTON + 0.01;
+const BUTTON_APART = BUTTON + 0.01 * S;
 /** The tabs' middles are this far apart, leaving a centimetre between them. */
-const TAB_APART = TAB_WIDTH + 0.01;
+const TAB_APART = TAB_WIDTH + 0.01 * S;
 /** Exit VR is this far to the right, clear of the last tab. */
-const EXIT_ALONG = 0.25;
+const EXIT_ALONG = 0.25 * S;
 /** The line of text is this wide. */
-export const LINE_WIDTH = 0.3;
+export const LINE_WIDTH = 0.3 * S;
 /** The Voice tab's panel of lines (#377): as wide as the line, this tall. */
-export const PANEL_HEIGHT = 0.1;
+export const PANEL_HEIGHT = 0.1 * S;
 
 /** How far above the hand each row is. */
-const TAB_ABOVE = 0.315;
-const LINE_ABOVE = 0.26;
-const PANEL_ABOVE = 0.225;
-const FIRST_ROW = 0.2;
-const SECOND_ROW = 0.13;
+const TAB_ABOVE = 0.315 * S;
+const LINE_ABOVE = 0.26 * S;
+const PANEL_ABOVE = 0.225 * S;
+const FIRST_ROW = 0.2 * S;
+const SECOND_ROW = 0.13 * S;
 /** The catalogue's pieces this far apart. */
-const SLOT_METRES = 0.08;
+export const SLOT_METRES = 0.08 * S;
 /**
  * A pinch anywhere in a piece's square takes it (#277): as wide as its slot, this tall, and this
  * far in front or behind. Hand tracking and judging depth in VR are each a few centimetres out.
  */
-const PIECE_HALF_HEIGHT = 0.035;
+const PIECE_HALF_HEIGHT = 0.035 * S;
 const PIECE_DEPTH = 0.06;
 /** A pinch this far past a button's edge, or in front of or behind it, is still on it. */
 const EDGE = 0.01;
@@ -98,10 +108,11 @@ export interface WristOptions {
 
 /** The menu above `hand`, on `tab`. */
 export function wristMenu(hand: Position, headYaw: number, tab: WristTab, options: WristOptions = {}): WristMenu {
-  // The person's right, as three.js turns +x by the head's yaw.
+  // The person's right and forward, as three.js turns +x and -z by the head's yaw.
   const right = { x: Math.cos(headYaw), z: -Math.sin(headYaw) };
+  const away = { x: -Math.sin(headYaw) * MENU_AWAY, z: -Math.cos(headYaw) * MENU_AWAY };
   const at = (along: number, above: number): Position => ({
-    x: hand.x + right.x * along, y: hand.y + above, z: hand.z + right.z * along,
+    x: hand.x + away.x + right.x * along, y: hand.y + above, z: hand.z + away.z + right.z * along,
   });
   const buttons: WristMenu['buttons'] = { exit: at(EXIT_ALONG, TAB_ABOVE) };
   // Each tab's buttons in a row, centred, in this order.
