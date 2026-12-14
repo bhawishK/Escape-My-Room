@@ -10,7 +10,7 @@
  *   speak, the fire button and Mute (the voice call), all the same size.
  * - Guidance (#383): where the phone user is guided, with Guiding · Stop while they are.
  *
- * Exit VR sits small in the top corner on every tab. Checking the left wrist like a watch shows the menu
+ * Exit VR is a button under every tab's buttons, in the same spot (#397). Checking the left wrist like a watch shows the menu
  * (#337). Positions are in the `local` space, laid out across the person's view as the head faces.
  */
 import type { Position } from '../protocol';
@@ -29,21 +29,21 @@ export type WristButton = 'fire' | 'cancel' | 'speak' | 'guide' | 'mute' | 'make
  */
 export const MENU_SCALE = 0.75;
 export const MENU_AWAY = 0.1;
+/** The whole menu this much higher, so Exit VR, its lowest row, clears the holding hand's fingers (#397). */
+export const MENU_LIFT = 0.05;
 const S = MENU_SCALE;
 
-/** The tabs' width in metres; Exit VR, beside them, is the same. */
+/** The tabs' width in metres. */
 export const TAB_WIDTH = 0.09 * S;
-/** Every other button is one size (#390), this wide; a button is a third as tall as it is wide. */
+/** Every button is one size (#390), Exit VR too (#397), this wide; a third as tall as it is wide. */
 const BUTTON = 0.15 * S;
 export const BUTTON_WIDTH: Record<WristButton, number> = {
-  fire: BUTTON, cancel: BUTTON, speak: BUTTON, guide: BUTTON, mute: BUTTON, make: BUTTON, floor: BUTTON, exit: TAB_WIDTH,
+  fire: BUTTON, cancel: BUTTON, speak: BUTTON, guide: BUTTON, mute: BUTTON, make: BUTTON, floor: BUTTON, exit: BUTTON,
 };
 /** A row of buttons: their middles this far apart, a centimetre between them. */
 const BUTTON_APART = BUTTON + 0.01 * S;
 /** The tabs' middles are this far apart, leaving a centimetre between them. */
 const TAB_APART = TAB_WIDTH + 0.01 * S;
-/** Exit VR is this far to the right, clear of the last tab. */
-const EXIT_ALONG = 0.25 * S;
 /** The line of text is this wide. */
 export const LINE_WIDTH = 0.3 * S;
 /** The Voice tab's panel of lines (#377): as wide as the line, this tall. */
@@ -55,6 +55,8 @@ const LINE_ABOVE = 0.26 * S;
 const PANEL_ABOVE = 0.225 * S;
 const FIRST_ROW = 0.2 * S;
 const SECOND_ROW = 0.13 * S;
+/** Exit VR's own row, under every tab's buttons, in the same spot on every tab (#397). */
+const EXIT_ROW = 0.06 * S;
 /** The catalogue's pieces this far apart. */
 export const SLOT_METRES = 0.08 * S;
 /**
@@ -112,9 +114,9 @@ export function wristMenu(hand: Position, headYaw: number, tab: WristTab, option
   const right = { x: Math.cos(headYaw), z: -Math.sin(headYaw) };
   const away = { x: -Math.sin(headYaw) * MENU_AWAY, z: -Math.cos(headYaw) * MENU_AWAY };
   const at = (along: number, above: number): Position => ({
-    x: hand.x + away.x + right.x * along, y: hand.y + above, z: hand.z + away.z + right.z * along,
+    x: hand.x + away.x + right.x * along, y: hand.y + MENU_LIFT + above, z: hand.z + away.z + right.z * along,
   });
-  const buttons: WristMenu['buttons'] = { exit: at(EXIT_ALONG, TAB_ABOVE) };
+  const buttons: WristMenu['buttons'] = { exit: at(0, EXIT_ROW) };
   // Each tab's buttons in a row, centred, in this order.
   const place = (names: WristButton[], above: number) => names.forEach((name, index) => {
     buttons[name] = at((index - (names.length - 1) / 2) * BUTTON_APART, above);
