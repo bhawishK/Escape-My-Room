@@ -9,9 +9,9 @@ test('with nothing going on, the Voice tab says how to start', () => {
   expect(voiceLines(IDLE)).toEqual(['Hold to speak, then say what catches fire']);
 });
 
-test('while the talk button is held it shows the words as they come, then what was heard', () => {
+test('held it listens, let go the server works out the words (#385), then what was heard', () => {
   expect(voiceLines({ ...IDLE, listening: true })).toEqual(['Listening…']);
-  expect(voiceLines({ ...IDLE, listening: true, words: 'put the sofa' })).toEqual(['Listening: put the sofa']);
+  expect(voiceLines({ ...IDLE, transcribing: true })).toEqual(['Working out what you said…']);
   expect(voiceLines({ ...IDLE, words: 'put the sofa in front of me on fire', working: true }))
     .toEqual(['Heard: put the sofa in front of me on fire', 'Working out what that means…']);
 });

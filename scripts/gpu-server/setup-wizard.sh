@@ -344,13 +344,15 @@ cd "$REPO"
 export UV_HTTP_TIMEOUT=300 UV_CONCURRENT_DOWNLOADS=4
 [[ -x .venv/bin/python ]] || run "$UV" venv --python 3.12 .venv
 run "$UV" pip install --python .venv/bin/python torch --index-url https://download.pytorch.org/whl/cu128
-run "$UV" pip install --python .venv/bin/python -e ".[gpu,dev]"
+run "$UV" pip install --python .venv/bin/python -e ".[gpu,dev,speech]"
 
 # ── 9 ─────────────────────────────────────────────────────────────────────
 stage "Server settings"
 ENV_FILE="$REPO/.env"
 say "Writes $ENV_FILE, which Python reads when it starts. Room videos are reconstructed here."
 write_env ESCAPE_ROOM_VIDEO_WORKER reconstruction
+# Hold to speak on the headset is heard by Whisper on this machine (#385).
+write_env ESCAPE_ROOM_TRANSCRIBER whisper
 say "Photo preparation asks Qwen through OpenRouter. Its key stays in .env, never in the repo."
 note "Leave it empty to turn photo preparation off; you can add the key later."
 ask_secret OPENROUTER_API_KEY "OpenRouter key (sk-or-…):" || OPENROUTER_API_KEY=""

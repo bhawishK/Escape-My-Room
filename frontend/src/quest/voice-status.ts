@@ -10,7 +10,9 @@ import type { DrillCandidate } from './drill';
 export interface VoiceStatus {
   /** The talk button is held. */
   listening: boolean;
-  /** The words heard so far while listening, or those of the last command after. */
+  /** Let go, and the server is turning the recording into words (#385). */
+  transcribing?: boolean;
+  /** The words of the last command. */
   words: string;
   /** Qwen is working out what the words mean. */
   working: boolean;
@@ -30,7 +32,8 @@ export const VOICE_HINT = 'Hold to speak, then say what catches fire';
 /** The Voice tab's lines for `status`. */
 export function voiceLines(status: VoiceStatus): string[] {
   const lines: string[] = [];
-  if (status.listening) lines.push(status.words ? `Listening: ${status.words}` : 'Listening…');
+  if (status.listening) lines.push('Listening…');
+  else if (status.transcribing) lines.push('Working out what you said…');
   else if (status.words) lines.push(`Heard: ${status.words}`);
   if (status.working) lines.push('Working out what that means…');
   // The reason says what went wrong and what to do, in its own words.

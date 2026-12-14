@@ -46,8 +46,8 @@ It shows one stage at a time and asks before anything that needs `sudo`. Stop it
 | 5. cloudflared | Cloudflare's apt repository and `cloudflared` |
 | 6. GitHub deploy key | Makes `~/.ssh/escape_room_deploy` and an SSH host alias `github-escape-room`, then opens the repository's **Deploy keys** page for you to add it, read-only |
 | 7. Clone | `git clone git@github-escape-room:bhawishK/Escape-My-Room.git ~/escape-my-room` |
-| 8. Python and the app | `uv`, then Python 3.12 and `.venv`, torch for CUDA 12.8 (`--index-url https://download.pytorch.org/whl/cu128`), then `pip install -e ".[gpu,dev]"` |
-| 9. Server settings | `.env` with `ESCAPE_ROOM_VIDEO_WORKER=reconstruction`, and, if you give one, `OPENROUTER_API_KEY` with `ESCAPE_ROOM_PREPARATION_WORKER=openrouter`. The key is typed hidden and stays in `.env`. |
+| 8. Python and the app | `uv`, then Python 3.12 and `.venv`, torch for CUDA 12.8 (`--index-url https://download.pytorch.org/whl/cu128`), then `pip install -e ".[gpu,dev,speech]"` |
+| 9. Server settings | `.env` with `ESCAPE_ROOM_VIDEO_WORKER=reconstruction` and `ESCAPE_ROOM_TRANSCRIBER=whisper` (Hold to speak, #385), and, if you give one, `OPENROUTER_API_KEY` with `ESCAPE_ROOM_PREPARATION_WORKER=openrouter`. The key is typed hidden and stays in `.env`. |
 | 10. Build the website | `npm ci && npm run build` in `frontend/` |
 | 11. GPU check | `python -m backend.gpu_check` (below). The first run compiles gsplat for 5–10 minutes with no output. |
 | 12. Services | Installs `escape-room` and `escape-room-tunnel` as systemd services that start at boot, starts them, and shows the phone address |

@@ -648,7 +648,8 @@ async function planDrill(said: string): Promise<void> {
 function voiceStatus(): VoiceStatus {
   const drill = currentDrill();
   return {
-    listening: dictationListening && dictatingFor === 'drill',
+    listening: dictationListening && dictatingFor === 'drill' && !dictationTranscribing,
+    transcribing: dictationListening && dictatingFor === 'drill' && dictationTranscribing,
     words: voiceWords,
     working: planning !== null,
     understood: voiceUnderstood,
@@ -904,14 +905,12 @@ const listeningLine = (): string => mutedForDictation
   : 'Listening… let go when you have said it.';
 /** What dictation is for: Make's description, or what happens in the drill (#232). */
 let dictatingFor: 'make' | 'drill' = 'make';
-/** Said when nothing has been heard a while after listening started (#299). */
-let dictationQuiet: string | null = null;
+/** Let go, and the server is turning the recording into words (#385). */
+let dictationTranscribing = false;
+const TRANSCRIBING = 'Working out what you said…';
 const dictation = new Dictation({
   heard: text => {
-    if (text) {
-      dictationQuiet = null;
-      if (dictatingFor === 'drill') voiceFailed = null;
-    }
+    if (text && dictatingFor === 'drill') voiceFailed = null;
     if (dictatingFor === 'drill') {
       drillSay.value = text;
       voiceWords = text.trim();
@@ -922,10 +921,9 @@ const dictation = new Dictation({
     // Late words after letting go don't say "listening" again.
     if (dictationHeld) furnitureStatus.textContent = listeningLine();
   },
-  quiet: message => {
-    dictationQuiet = message;
-    if (dictatingFor === 'drill') voiceFailed = message;
-    (dictatingFor === 'drill' ? drillStatus : furnitureStatus).textContent = message;
+  transcribing: () => {
+    dictationTranscribing = true;
+    (dictatingFor === 'drill' ? drillStatus : furnitureStatus).textContent = TRANSCRIBING;
   },
   failed: message => {
     dictationFailed = true;
@@ -933,7 +931,7 @@ const dictation = new Dictation({
     (dictatingFor === 'drill' ? drillStatus : furnitureStatus).textContent = message;
   },
   ended: () => {
-    dictationQuiet = null;
+    dictationTranscribing = false;
     dictationHeld = false;
     dictationListening = false;
     dictateButton.setAttribute('aria-pressed', 'false');
@@ -953,7 +951,6 @@ const dictation = new Dictation({
 function startDictation(forWhat: 'make' | 'drill' = 'make'): void {
   if (dictation.listening) return;
   dictationFailed = false;
-  dictationQuiet = null;
   dictatingFor = forWhat;
   if (!dictation.start()) return;
   if (forWhat === 'drill') {
@@ -1307,12 +1304,12 @@ function wristLine(): string {
   // Where the phone user is being guided, or how to start (#383).
   if (wristTab === 'guidance') return guidingLine(guidance(), state?.room.exits ?? []) ?? 'Point at an exit and pinch to guide the trainee out';
   if (wristTab === 'drill') {
-    if (speaking && dictatingFor === 'drill') return drillSay.value.trim() ? 'Listening: ' + drillSay.value.trim() : dictationQuiet ?? 'Listening… say what happens, then let go';
+    if (speaking && dictatingFor === 'drill') return dictationTranscribing ? TRANSCRIBING : 'Listening… say what happens, then let go';
     if (planning) return 'Working out: ' + planning;
     return drillText();
   }
   const said = makeInput.value.trim();
-  if (speaking) return said ? `Listening: ${said}` : dictationQuiet ?? 'Listening… say what to make, then let go';
+  if (speaking) return dictationTranscribing ? TRANSCRIBING : 'Listening… say what to make, then let go';
   if (making) return makingLine();
   if (said) return `${said} · pinch Make it`;
   return catalogueItems.length ? 'Pinch a piece, carry it and let go where it goes' : 'No pieces yet: hold to speak and say one to make';
