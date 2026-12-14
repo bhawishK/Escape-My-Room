@@ -1,10 +1,12 @@
 """Whisper on the GPU server (#385): on the graphics card when it can, on the processor when the
 card is busy or full, as when a splat is training. Whisper itself is a fake here."""
 
+import sys
+import types
 from dataclasses import dataclass
 from typing import Any
 
-from backend.transcribe import TranscriptionFailed, WhisperTranscriber
+from backend.transcribe import TranscriptionFailed, WhisperTranscriber, load_faster_whisper
 
 CLIP = b"a recording"
 
@@ -154,3 +156,25 @@ def test_warming_up_with_no_card_loads_it_on_the_processor() -> None:
     load = Loader(cannot={"cuda": RuntimeError("no CUDA-capable device is detected")})
     WhisperTranscriber("small", load=load).warm()
     assert load.tries == ["cuda", "cpu"]
+
+
+def test_the_public_model_is_fetched_without_a_hugging_face_token(monkeypatch) -> None:
+    # A stale token on the machine gets a 401 even for a public model (#393).
+    made: list[dict[str, Any]] = []
+
+    class WhisperModel:
+        def __init__(self, model: str, **options: Any) -> None:
+            made.append({"model": model, **options})
+
+    monkeypatch.setitem(
+        sys.modules, "faster_whisper", types.SimpleNamespace(WhisperModel=WhisperModel)
+    )
+    load_faster_whisper("small", "cuda", "int8_float16")
+    assert made == [
+        {
+            "model": "small",
+            "device": "cuda",
+            "compute_type": "int8_float16",
+            "use_auth_token": False,
+        }
+    ]

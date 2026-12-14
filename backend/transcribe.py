@@ -32,7 +32,10 @@ def load_faster_whisper(model: str, device: str, compute_type: str) -> Any:
     # Only on the server that runs it (the `speech` extra).
     from faster_whisper import WhisperModel  # pyright: ignore
 
-    return WhisperModel(model, device=device, compute_type=compute_type)  # pyright: ignore
+    # The model is public: a stale token on the machine would get a 401 (#393).
+    return WhisperModel(  # pyright: ignore
+        model, device=device, compute_type=compute_type, use_auth_token=False
+    )
 
 
 # After the card couldn't load Whisper, as while a splat trains, it is tried again this much later.
