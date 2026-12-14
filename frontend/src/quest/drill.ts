@@ -174,11 +174,11 @@ export function startDrillOn(
   drill: DrillState | null, hazards: readonly SessionHazard[], id: string, label: string,
 ): { start: string | null; say: string } {
   const mine = drill !== null && (drill.entity === id || drill.body_entity === id);
-  if (!drill || !mine) return { start: null, say: `${label} has no fire yet · pinch Set on fire first` };
-  if (drill.state === 'preparing') return { start: null, say: `${label}'s fire is still being made · a few minutes` };
+  if (!drill || !mine) return { start: null, say: `Set ${label} on fire first` };
+  if (drill.state === 'preparing') return { start: null, say: `Still making ${label}'s fire…` };
   if (!drill.hazard_id) {
-    return { start: null, say: `Couldn't prepare: ${drill.error ?? 'no fire was made'} · pinch Set on fire to try again` };
+    return { start: null, say: `Couldn't prepare: ${drill.error ?? 'no fire was made'}` };
   }
-  if (drillPlaying(drill, hazards)) return { start: null, say: `${label} is already on fire · Stop fire is on the Drill tab` };
-  return { start: drill.hazard_id, say: `${label} is on fire · the drill has started` };
+  if (drillPlaying(drill, hazards)) return { start: null, say: `${label} already on fire` };
+  return { start: drill.hazard_id, say: `${label} on fire` };
 }

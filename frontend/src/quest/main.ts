@@ -31,7 +31,7 @@ import { Dwell, unmuteHint, watchFacing } from './gestures';
 import { readFrame, type FrameSample, type InputSample, type Pose, type Ray } from './hands';
 import { Hud } from './hud';
 import { PieceResize, TAP_MS, isTap, sizeLabel } from './piece-resize';
-import { CUE_TEXT, modeBanner, pinchCue } from './pinch-cue';
+import { modeBanner } from './pinch-cue';
 import { pointChoice, pointMenu, type PointAction, type PointMenu } from './point-menu';
 import { updateJointPinches } from './joint-pinch';
 import { QuestRoom, type DrawnRay } from './room-view';
@@ -352,7 +352,7 @@ const client = new SessionClient({
     element('connection').textContent = value ? 'Connected · VR headset' : lost ? 'Connection lost · reconnecting…' : 'Not connected';
     if (lost) {
       rejoinSoon();
-      if (xrActive) gesture('Connection lost · reconnecting…', performance.now());
+      if (xrActive) gesture('Reconnecting…', performance.now());
     }
     if (!value) {
       voice.connectionLost();
@@ -483,7 +483,7 @@ function drillText(): string {
   // Asked which of several objects (#375), until one is chosen.
   if (drillQuestion && !currentDrill() && !drillChosen) return drillQuestion;
   // In VR an object is chosen by tapping it (#297).
-  if (!currentDrill() && !drillChosen) return 'Tap an object and pinch Set on fire, or hold to speak';
+  if (!currentDrill() && !drillChosen) return 'Tap an object and pinch Set on fire, or speak on the Voice tab';
   return drillLine(currentDrill(), entities(), state?.room.hazards ?? [], drillChosen, drillProgress())
     .replace('pinch Prepare', 'pinch Prepare fire').replace('pinch Start', 'pinch Start fire');
 }
@@ -715,7 +715,7 @@ function floorTouched(height: number, time: number): void {
   if (onFloor && lined?.status === 'aligned') {
     client.sendCalibration(refloored({ yaw: lined.yaw, origin: lined.origin }, before, floorNow()));
   }
-  gesture(`Floor set ${Math.abs(height * 100).toFixed(1)} cm ${height < 0 ? 'below' : 'above'} where the headset had it`, time);
+  gesture(`Floor ${height < 0 ? '−' : '+'}${Math.abs(height * 100).toFixed(1)} cm`, time);
   report();
 }
 
@@ -1218,7 +1218,7 @@ function openPointMenu(id: string | null, time: number, ray: Ray | null = null):
     spokenMarks = [{ id, text: said }];
     prepareDrill(id);
     drillStatus.textContent = `${label(id)} · preparing`;
-    gesture(`Preparing a fire on ${label(id)}`, time);
+    gesture(`Preparing ${label(id)}…`, time);
     return;
   }
   const object = entities().find(entity => entity.id === id);
@@ -1272,7 +1272,7 @@ function pointAction(input: InputSample, action: PointAction, time: number): voi
   if (action === 'put_out' || action === 'too_big') {
     const offer = state?.room.verdict_offer;
     if (offer) client.sendSafetyVerdict(version, offer.hazard, action);
-    gesture(action === 'put_out' ? 'Put out · the occupant is told the fire is out' : 'Too big · the occupant is told to get out', time);
+    gesture(action === 'put_out' ? 'Fire out' : 'Told to get out', time);
     return;
   }
   if (action === 'start') {
@@ -1284,7 +1284,7 @@ function pointAction(input: InputSample, action: PointAction, time: number): voi
     wristTab = 'drill';
     forgetSpoken();
     prepareDrill(object.id);
-    gesture(`Preparing a fire on ${object.label} · the wrist menu's Drill tab shows how far along`, time);
+    gesture(`Preparing ${object.label}…`, time);
   } else if (action === 'remove') {
     client.sendRemoveFurniture(version, object.id);
   } else if (action === 'move') {
@@ -1295,7 +1295,7 @@ function pointAction(input: InputSample, action: PointAction, time: number): voi
     // Both hands are the resize's now: a hand carrying the dollhouse lets go of it.
     carry.end();
     carrier = null;
-    gesture('Resize: pinch with both hands, then pull apart or together', time);
+    // The mode's banner says how (#298); no confirmation on top of it (#388).
   }
 }
 
@@ -1325,7 +1325,7 @@ const fireNow = () => fireStep(currentDrill(), state?.room.hazards ?? [], drillC
 function pressFire(time: number): void {
   const step = fireNow();
   if (step === 'making') {
-    gesture('The fire is still being made · a few minutes', time);
+    gesture('Still making the fire…', time);
     return;
   }
   if (step === 'start' || step === 'stop') {
@@ -1335,7 +1335,7 @@ function pressFire(time: number): void {
   // Again on the object chosen, or the drill's; else it says how to choose one (#297).
   const again = drillChosen ?? currentDrill()?.entity ?? null;
   if (again) prepareDrill(again);
-  else gesture('Tap an object and pinch Set on fire, or hold to speak', time);
+  else gesture('Choose an object first', time);
 }
 
 /**
@@ -1421,7 +1421,7 @@ function frame(xrFrame: XRFrame, time: number): void {
   // Gestures from the head and hands.
   const looking = lookedAt();
   const rest = dwell.update(looking, time);
-  if (rest.started && rest.target) gesture(`Looking at ${label(rest.target)} · a topic to talk about`, time);
+  if (rest.started && rest.target) gesture(`Looking at ${label(rest.target)}`, time);
 
   // The wrist menu floats above the open left hand (#204), at life size too: a slider of the
   // catalogue (#184), making a piece, Move and Resize, and Exit (#200). Not while that hand
@@ -1669,7 +1669,6 @@ function frame(xrFrame: XRFrame, time: number): void {
   room?.showRays(drawn);
   if (exitOffer && time - exitOffer.seen > OFFER_GRACE_MS) exitOffer = null;
   room?.showExits(state?.room.exits ?? [], exitOffer?.exit ?? null, guidance()?.exit ?? null);
-  showCue(sample.inputs, menu, leftHand?.source ?? null);
   room?.showRoute(guidance()?.route ?? null);
   // What a ray is on, else the object the gaze has rested on long enough to start a topic.
   const topic = rest.progress >= 1 ? rest.target : null;
@@ -1695,32 +1694,6 @@ function frame(xrFrame: XRFrame, time: number): void {
  * At the fingertip of the hand that would pinch, what its pinch does now (#298): the right hand,
  * else any but the one under the wrist menu. Nothing while a hand holds, takes or scales.
  */
-function showCue(inputs: readonly InputSample[], menu: WristMenu | null, wristHand: XRInputSource | null): void {
-  const busy = holder || taking || carrier || scaling.scaling || resize.piece || speaking;
-  const hand = busy ? undefined
-    : inputs.find(input => input.source.handedness === 'right' && !input.holding)
-      ?? inputs.find(input => input.source !== wristHand && !input.holding);
-  const at = hand?.pinchAt ?? hand?.ray?.origin ?? null;
-  if (!hand || !at) {
-    room?.showCue(null);
-    return;
-  }
-  // A pointing finger aims, as its pinch will take what it points at.
-  const ray = hand.fingerRay ?? hand.ray;
-  const aimed = aimedAt(ray).hit ? 'movable' : pointedAt(ray) ? 'object' : null;
-  const onMenu = menu && hand.pinchAt ? wristChoice(menu, hand.pinchAt) : null;
-  const onPointMenu = pointed && hand.pinchAt ? pointChoice(pointed.menu, hand.pinchAt) : null;
-  // On a button, the button says what it does.
-  const cue = onMenu?.kind === 'button' || onMenu?.kind === 'tab' || onPointMenu ? null : pinchCue({
-    aligned: aligned() !== null,
-    onPiece: onMenu?.kind === 'piece',
-    onExit: exitOffer !== null && (hand.fingerRay !== null || hand.kind !== 'hand'),
-    aimed,
-    small: scaling.view.scale < 1,
-  });
-  room?.showCue(cue ? CUE_TEXT[cue] : null, at);
-}
-
 /** The exit a ray points at and when it last did (#282): "Exit · guide here" shows there. */
 let exitOffer: { exit: string; seen: number } | null = null;
 
@@ -1741,7 +1714,7 @@ function exitAimedAt(ray: Ray): string | null {
 function chooseExit(exit: string | null, time: number): void {
   const version = state?.room.room_version;
   if (version === null || version === undefined || !client.sendGuideExit(version, exit)) return;
-  gesture(exit ? `Guiding the phone user to ${exitName(state?.room.exits ?? [], exit)}` : 'Guiding stopped', time);
+  gesture(exit ? `Guiding to ${exitName(state?.room.exits ?? [], exit)}` : 'Guiding stopped', time);
 }
 
 function publishPresence(time: number): void {
@@ -1853,7 +1826,6 @@ async function start(): Promise<void> {
     pause('ended');
     room?.setPresenting(false);
     room?.showRays([]);
-    room?.showCue(null);
     room?.showPointMenu(null);
     pointed = null;
     hud.show(null);

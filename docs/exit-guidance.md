@@ -20,7 +20,7 @@ It was built in five parts on one branch:
    - The exit's outline turns yellow, and **Exit · guide here** floats over it.
 3. **Pinch** to confirm. This must be while the offer shows, or within 0.8 s of the ray leaving it, so the pinch that ends the pointing still counts.
    - The outline turns green.
-   - The headset says "Guiding the phone user to the door".
+   - The headset says "Guiding to the door".
 4. **The phone guides its user.** They see:
    - green chevrons on the floor along the route;
    - "Exit 3.2 m · follow the arrows";
