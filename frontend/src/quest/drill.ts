@@ -164,3 +164,21 @@ export function objectStatus(
   if (!drill.hazard_id) return status(drill.error ?? 'ready');
   return status(drillPlaying(drill, hazards) ? 'on fire, Stop fire to end' : 'ready, pinch Start fire');
 }
+
+/**
+ * What Start drill on the point menu does for thing `id`, called `label` (#383): the hazard to
+ * start when this thing's fire is ready and not yet running, and what to tell the commander. A
+ * new object's fire (#233) belongs to the piece it stands as.
+ */
+export function startDrillOn(
+  drill: DrillState | null, hazards: readonly SessionHazard[], id: string, label: string,
+): { start: string | null; say: string } {
+  const mine = drill !== null && (drill.entity === id || drill.body_entity === id);
+  if (!drill || !mine) return { start: null, say: `${label} has no fire yet · pinch Set on fire first` };
+  if (drill.state === 'preparing') return { start: null, say: `${label}'s fire is still being made · a few minutes` };
+  if (!drill.hazard_id) {
+    return { start: null, say: `Couldn't prepare: ${drill.error ?? 'no fire was made'} · pinch Set on fire to try again` };
+  }
+  if (drillPlaying(drill, hazards)) return { start: null, say: `${label} is already on fire · Stop fire is on the Drill tab` };
+  return { start: drill.hazard_id, say: `${label} is on fire · the drill has started` };
+}

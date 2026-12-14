@@ -24,7 +24,7 @@ import {
 import { FloorTouch, refloored, saveFloor, savedFloor, withFloor } from './floor-touch';
 import { Dictation } from './dictation';
 import { roomMarks, understoodLine, voiceLines, type DrillPlanReply, type RoomMark, type VoiceStatus } from './voice-status';
-import { askLine, drillLine, drillObjects, drillPlaying, fireMarks, fireStep, objectStatus, type DrillState } from './drill';
+import { askLine, drillLine, drillObjects, drillPlaying, fireMarks, fireStep, objectStatus, startDrillOn, type DrillState } from './drill';
 import { pieceLine, progressFraction, ticked, type JobProgress } from './progress';
 import { OFFER_GRACE_MS, exitAlongRay, exitName, guidingLine } from './exits';
 import { Dwell, unmuteHint, watchFacing } from './gestures';
@@ -32,7 +32,7 @@ import { readFrame, type FrameSample, type InputSample, type Pose, type Ray } fr
 import { Hud } from './hud';
 import { PieceResize, TAP_MS, isTap, sizeLabel } from './piece-resize';
 import { CUE_TEXT, modeBanner, pinchCue } from './pinch-cue';
-import { READY_FIRES, isReadyFire, pointChoice, pointMenu, type PointAction, type PointMenu } from './point-menu';
+import { pointChoice, pointMenu, type PointAction, type PointMenu } from './point-menu';
 import { updateJointPinches } from './joint-pinch';
 import { QuestRoom, type DrawnRay } from './room-view';
 import { ThrowVelocity } from './throw';
@@ -1275,15 +1275,11 @@ function pointAction(input: InputSample, action: PointAction, time: number): voi
     gesture(action === 'put_out' ? 'Put out · the occupant is told the fire is out' : 'Too big · the occupant is told to get out', time);
     return;
   }
-  if (isReadyFire(action)) {
-    // A new object beside this one, set on fire (#233, #277): no speaking or typing needed.
-    const description = READY_FIRES[action];
-    wristTab = 'drill';
-    forgetSpoken();
-    drillChosen = null;
-    drillJob = null;
-    client.sendPrepareDrill(version, { description, near: object.id });
-    gesture(`Making ${description} beside ${object.label}, on fire · a few minutes`, time);
+  if (action === 'start') {
+    // Start drill (#383): this thing's fire, once ready; else why not.
+    const { start, say } = startDrillOn(currentDrill(), state?.room.hazards ?? [], object.id, object.label);
+    if (start) client.sendHazardControl('start_hazard', version, start);
+    gesture(say, time);
   } else if (action === 'fire') {
     wristTab = 'drill';
     forgetSpoken();
@@ -1308,6 +1304,8 @@ function wristLine(): string {
   if (touchingFloor) return 'Rest a hand flat on the floor for a second';
   // The Voice tab shows its panel of lines instead (#377).
   if (wristTab === 'voice') return '';
+  // Where the phone user is being guided, or how to start (#383).
+  if (wristTab === 'guidance') return guidingLine(guidance(), state?.room.exits ?? []) ?? 'Point at an exit and pinch to guide the trainee out';
   if (wristTab === 'drill') {
     if (speaking && dictatingFor === 'drill') return drillSay.value.trim() ? 'Listening: ' + drillSay.value.trim() : dictationQuiet ?? 'Listening… say what happens, then let go';
     if (planning) return 'Working out: ' + planning;
@@ -1435,7 +1433,7 @@ function frame(xrFrame: XRFrame, time: number): void {
     : null;
   room?.showWristMenu(catalogueItems, menu, wristLine(), {
     speaking: speaking !== null, making: making !== null, fire: fireNow(),
-    progress: wristTab !== 'room'
+    progress: wristTab === 'drill' || wristTab === 'voice'
       ? (currentDrill()?.state === 'preparing' ? progressFraction(drillProgress()) : null)
       : progressFraction(pieceProgress()),
     flooring: touchingFloor, muted: voice.on && voice.status.muted,

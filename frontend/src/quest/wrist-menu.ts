@@ -1,32 +1,35 @@
 /**
- * The wrist menu above the left hand (#204, redesigned in #277): three tabs, Drill, Room and Voice.
+ * The wrist menu above the left hand (#204, redesigned in #277): four tabs, Drill, Room, Voice
+ * and Guidance (#383).
  *
- * - Drill, open first: the drill's line, one big fire button that moves through Prepare, making,
- *   Start and Stop, with Call off beside it; Hold to speak (say what happens); Guiding · Stop, only
- *   while the phone user is guided; and Mute.
+ * - Drill, open first: the drill's line, and one row: the big fire button that moves through
+ *   Prepare, making, Start and Stop, with Call off beside it.
  * - Room: the furniture catalogue, then the safety equipment to place (#346) in the same row, as
  *   the room's other objects; Hold to speak and Make it (a new piece), and Floor.
  * - Voice (#377): where a spoken drill stands, always shown on a panel of lines, with Hold to
- *   speak and the fire button.
+ *   speak and the fire button, the same size.
+ * - Guidance (#383): where the phone user is guided, with Guiding · Stop while they are, and Mute.
  *
- * Exit VR sits small in the top corner on both. Checking the left wrist like a watch shows the menu
+ * Exit VR sits small in the top corner on every tab. Checking the left wrist like a watch shows the menu
  * (#337). Positions are in the `local` space, laid out across the person's view as the head faces.
  */
 import type { Position } from '../protocol';
 
-export const WRIST_TABS = ['drill', 'room', 'voice'] as const;
+export const WRIST_TABS = ['drill', 'room', 'voice', 'guidance'] as const;
 export type WristTab = typeof WRIST_TABS[number];
-export const TAB_NAMES: Record<WristTab, string> = { drill: 'Drill', room: 'Room', voice: 'Voice' };
+export const TAB_NAMES: Record<WristTab, string> = { drill: 'Drill', room: 'Room', voice: 'Voice', guidance: 'Guidance' };
 
 export type WristButton = 'fire' | 'cancel' | 'speak' | 'guide' | 'mute' | 'make' | 'floor' | 'exit';
 
-/** Each button's width in metres; a button is a third as tall as it is wide. */
+/** Each button's width in metres, unless its tab makes it wider; a button is a third as tall as it is wide. */
 export const BUTTON_WIDTH: Record<WristButton, number> = {
   fire: 0.15, cancel: 0.1, speak: 0.1, guide: 0.1, mute: 0.1, make: 0.1, floor: 0.1, exit: 0.07,
 };
 export const TAB_WIDTH = 0.09;
 /** The tabs' middles are this far apart, leaving a centimetre between them. */
 const TAB_APART = TAB_WIDTH + 0.01;
+/** Exit VR is this far to the right, clear of the last tab. */
+const EXIT_ALONG = 0.25;
 /** The line of text is this wide. */
 export const LINE_WIDTH = 0.3;
 /** The Voice tab's panel of lines (#377): as wide as the line, this tall. */
@@ -67,6 +70,8 @@ export interface WristMenu {
   safety: Position[];
   /** The tab's buttons by name. */
   buttons: Partial<Record<WristButton, Position>>;
+  /** Each shown button's width on this tab: as `BUTTON_WIDTH`, or as wide as the fire button beside it (#383). */
+  widths: Partial<Record<WristButton, number>>;
 }
 
 /** What a pinch on the menu is on. */
@@ -83,7 +88,7 @@ export interface WristOptions {
   pieces?: number;
   /** How many safety items there are to place (#346). */
   safety?: number;
-  /** Whether the phone user is being guided: Guiding · Stop shows only then. */
+  /** Whether the phone user is being guided: Guiding · Stop shows on the Guidance tab only then. */
   guiding?: boolean;
 }
 
@@ -94,13 +99,17 @@ export function wristMenu(hand: Position, headYaw: number, tab: WristTab, option
   const at = (along: number, above: number): Position => ({
     x: hand.x + right.x * along, y: hand.y + above, z: hand.z + right.z * along,
   });
-  const buttons: WristMenu['buttons'] = { exit: at(0.19, TAB_ABOVE) };
+  const buttons: WristMenu['buttons'] = { exit: at(EXIT_ALONG, TAB_ABOVE) };
+  const wide: Partial<Record<WristButton, number>> = {};
   if (tab === 'voice') {
-    Object.assign(buttons, { speak: at(-0.1, SECOND_ROW), fire: at(0.06, SECOND_ROW) });
+    Object.assign(buttons, { speak: at(-0.08, SECOND_ROW), fire: at(0.08, SECOND_ROW) });
+    wide.speak = BUTTON_WIDTH.fire;
   } else if (tab === 'drill') {
     Object.assign(buttons, { fire: at(-0.06, FIRST_ROW), cancel: at(0.08, FIRST_ROW) });
-    Object.assign(buttons, { speak: at(-0.11, SECOND_ROW), mute: at(0.11, SECOND_ROW) });
-    if (options.guiding) buttons.guide = at(0, SECOND_ROW);
+  } else if (tab === 'guidance') {
+    buttons.mute = at(0.08, FIRST_ROW);
+    if (options.guiding) buttons.guide = at(-0.06, FIRST_ROW);
+    wide.guide = BUTTON_WIDTH.fire;
   } else {
     Object.assign(buttons, { speak: at(-0.11, SECOND_ROW), make: at(0, SECOND_ROW), floor: at(0.11, SECOND_ROW) });
   }
@@ -109,14 +118,18 @@ export function wristMenu(hand: Position, headYaw: number, tab: WristTab, option
   // The Room tab's row: the catalogue's pieces, then the safety equipment, as one set of objects.
   const pieceCount = tab === 'room' ? options.pieces ?? 0 : 0;
   const slots = tab === 'room' ? row(pieceCount + (options.safety ?? 0), SLOT_METRES, FIRST_ROW) : [];
+  const widths: WristMenu['widths'] = {};
+  for (const button of Object.keys(buttons) as WristButton[]) widths[button] = wide[button] ?? BUTTON_WIDTH[button];
+  const tabs = Object.fromEntries(WRIST_TABS.map((name, index) => [name, at((index - (WRIST_TABS.length - 1) / 2) * TAB_APART, TAB_ABOVE)]));
   return {
     tab, right,
-    tabs: { drill: at(-TAB_APART, TAB_ABOVE), room: at(0, TAB_ABOVE), voice: at(TAB_APART, TAB_ABOVE) },
+    tabs: tabs as Record<WristTab, Position>,
     line: at(0, LINE_ABOVE),
     panel: tab === 'voice' ? at(0, PANEL_ABOVE) : null,
     pieces: slots.slice(0, pieceCount),
     safety: slots.slice(pieceCount),
     buttons,
+    widths,
   };
 }
 
@@ -152,7 +165,7 @@ export function wristChoice(menu: WristMenu, point: Position): WristChoice {
     consider({ kind: 'safety', index }, onButton(menu.right, item, SLOT_METRES - 2 * EDGE, point, PIECE_HALF_HEIGHT, PIECE_DEPTH));
   });
   for (const [button, at] of Object.entries(menu.buttons) as [WristButton, Position][]) {
-    consider({ kind: 'button', button }, onButton(menu.right, at, BUTTON_WIDTH[button], point));
+    consider({ kind: 'button', button }, onButton(menu.right, at, menu.widths[button] ?? BUTTON_WIDTH[button], point));
   }
   return best;
 }

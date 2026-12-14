@@ -137,9 +137,7 @@ export class QuestRoom {
     move: buttonSprite(POINT_NAMES.move, '#2f6fc6', 'point:move', POINT_BUTTON_METRES),
     resize: buttonSprite(POINT_NAMES.resize, '#2f8f5f', 'point:resize', POINT_BUTTON_METRES),
     remove: buttonSprite(POINT_NAMES.remove, '#5b6472', 'point:remove', POINT_BUTTON_METRES),
-    heater: buttonSprite(POINT_NAMES.heater, '#c6532f', 'point:heater', POINT_BUTTON_METRES),
-    candle: buttonSprite(POINT_NAMES.candle, '#c6532f', 'point:candle', POINT_BUTTON_METRES),
-    charger: buttonSprite(POINT_NAMES.charger, '#c6532f', 'point:charger', POINT_BUTTON_METRES),
+    start: buttonSprite(POINT_NAMES.start, '#2f8f5f', 'point:start', POINT_BUTTON_METRES),
     put_out: buttonSprite(POINT_NAMES.put_out, '#2f8f5f', 'point:put_out', POINT_BUTTON_METRES),
     too_big: buttonSprite(POINT_NAMES.too_big, '#c6532f', 'point:too_big', POINT_BUTTON_METRES),
   };
@@ -478,8 +476,12 @@ export class QuestRoom {
       idle.visible = at !== undefined && !showBusy;
       if (other) other.visible = at !== undefined && showBusy;
       if (at) {
-        idle.position.set(at.x, at.y, at.z);
-        other?.position.set(at.x, at.y, at.z);
+        // As wide as this tab makes it: Hold to speak matches the fire button on the Voice tab (#383).
+        const width = menu.widths[name] ?? BUTTON_WIDTH[name];
+        for (const face of other ? [idle, other] : [idle]) {
+          face.position.set(at.x, at.y, at.z);
+          face.scale.set(width, width / 3, 1);
+        }
       }
     }
     // Each piece and safety item with its slot, if its tab shows it.

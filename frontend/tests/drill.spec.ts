@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { SessionHazard } from '../src/hazard-playback';
 import type { RoomEntity } from '../src/protocol';
-import { askLine, drillLine, drillObjects, drillPlaying, fireMarks, fireStep, objectStatus, progressFraction, ticked, type DrillProgress, type DrillState } from '../src/quest/drill';
+import { askLine, drillLine, drillObjects, drillPlaying, fireMarks, fireStep, objectStatus, startDrillOn, progressFraction, ticked, type DrillProgress, type DrillState } from '../src/quest/drill';
 
 // The headset's drill (#234): which objects the Drill menu offers, and what it says.
 
@@ -157,4 +157,22 @@ test('a new object\'s status stands where it will be, then over it once placed (
     .toEqual({ anchor: 'hzb_bin_1', at: null, text: 'A small bin · ready, pinch Start fire', bar: null });
   // Told nowhere to stand: no status.
   expect(objectStatus({ ...bin, at: null }, [], { state: 'queued' }, ROOM)).toBeNull();
+});
+
+test('Start drill on a thing starts its ready fire, and says why not otherwise (#383)', () => {
+  const ready = drill('ready', { hazard_id: 'hazard_3' });
+  expect(startDrillOn(ready, [HAZARD], 'layout_bed_2', 'Bed')).toEqual({ start: 'hazard_3', say: 'Bed is on fire · the drill has started' });
+  expect(startDrillOn(ready, [{ ...HAZARD, playing: true }], 'layout_bed_2', 'Bed'))
+    .toEqual({ start: null, say: 'Bed is already on fire · Stop fire is on the Drill tab' });
+  expect(startDrillOn(drill('preparing'), [], 'layout_bed_2', 'Bed'))
+    .toEqual({ start: null, say: 'Bed\'s fire is still being made · a few minutes' });
+  expect(startDrillOn(drill('failed', { error: 'the video service is busy' }), [], 'layout_bed_2', 'Bed'))
+    .toEqual({ start: null, say: 'Couldn\'t prepare: the video service is busy · pinch Set on fire to try again' });
+  // Another thing's drill, or none: it says to set this one on fire first.
+  expect(startDrillOn(ready, [HAZARD], 'layout_desk_1', 'Desk'))
+    .toEqual({ start: null, say: 'Desk has no fire yet · pinch Set on fire first' });
+  expect(startDrillOn(null, [], 'layout_desk_1', 'Desk').start).toBeNull();
+  // A new object's fire (#233) is started from the piece it stands as.
+  const bin = drill('ready', { entity: null, description: 'a small bin', hazard_id: 'hazard_3', body_entity: 'hzb_bin_1' });
+  expect(startDrillOn(bin, [HAZARD], 'hzb_bin_1', 'Small bin').start).toBe('hazard_3');
 });
