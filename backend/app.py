@@ -85,6 +85,7 @@ from backend.protocol import (
     CalibrateMessage,
     CancelDrillMessage,
     ClearAlignmentMessage,
+    ClearSmokeMessage,
     EntityTransformMessage,
     GripMessage,
     GuideExitMessage,
@@ -102,6 +103,7 @@ from backend.protocol import (
     RoomLoadedMessage,
     SafetyVerdictMessage,
     SelectMessage,
+    SetSmokeMessage,
     VoiceMuteMessage,
     VoiceReadyMessage,
     VoiceSignalMessage,
@@ -147,6 +149,8 @@ type Incoming = (
     | VoiceSignalMessage
     | AddFurnitureMessage
     | SafetyVerdictMessage
+    | SetSmokeMessage
+    | ClearSmokeMessage
     | RemoveFurnitureMessage
     | AddHazardMessage
     | HazardControlMessage
@@ -174,6 +178,8 @@ INCOMING: dict[str, type[Incoming]] = {
     "voice_signal": VoiceSignalMessage,
     "add_furniture": AddFurnitureMessage,
     "safety_verdict": SafetyVerdictMessage,
+    "set_smoke": SetSmokeMessage,
+    "clear_smoke": ClearSmokeMessage,
     "remove_furniture": RemoveFurnitureMessage,
     "add_hazard": AddHazardMessage,
     "start_hazard": HazardControlMessage,
@@ -1417,6 +1423,26 @@ def create_app(
                             continue
                         if isinstance(incoming, HazardControlMessage):
                             log_hazard(incoming.type, incoming.id)
+                        await room.broadcast()
+                    elif isinstance(incoming, (SetSmokeMessage, ClearSmokeMessage)):
+                        if role != "vr_solver":
+                            await reject("role_forbidden", "Only the headset changes the smoke.")
+                            continue
+                        if room.load_error is not None or room.room_version is None:
+                            await reject(
+                                "room_unavailable",
+                                room.load_error or "Prepared room is unavailable.",
+                            )
+                            continue
+                        if incoming.room_version != room.room_version:
+                            await reject(*ROOM_VERSION_MISMATCH)
+                            continue
+                        if isinstance(incoming, SetSmokeMessage):
+                            room.smoke = incoming.on
+                        else:
+                            for put_out in room.put_out_fires():
+                                log_hazard("stop_hazard", put_out)
+                        room.revision += 1
                         await room.broadcast()
                     elif isinstance(incoming, SafetyVerdictMessage):
                         if role != "vr_solver":

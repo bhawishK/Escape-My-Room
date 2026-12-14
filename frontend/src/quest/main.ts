@@ -464,6 +464,9 @@ const drillForm = element<HTMLFormElement>('drill-form');
 const drillObject = element<HTMLSelectElement>('drill-object');
 const drillRun = element<HTMLButtonElement>('drill-run');
 const drillCancel = element<HTMLButtonElement>('drill-cancel');
+/** The room's smoke on both devices (#401): hidden or shown, and every burning fire put out. */
+const smokeToggle = element<HTMLButtonElement>('smoke-toggle');
+const smokeClear = element<HTMLButtonElement>('smoke-clear');
 const drillStatus = element('drill-status');
 const drillLibrary = element('drill-library');
 const drillProgressBar = element<HTMLProgressElement>('drill-progress');
@@ -565,6 +568,11 @@ function showDrill(next: SessionState): void {
   drillRun.disabled = drill?.state !== 'ready';
   drillRun.textContent = running ? 'Stop' : 'Start';
   drillCancel.disabled = drill === null;
+  // The button says what pressing it does.
+  const smokeOn = next.room.smoke !== false;
+  smokeToggle.textContent = smokeOn ? 'Hide smoke' : 'Show smoke';
+  smokeToggle.setAttribute('aria-pressed', String(smokeOn));
+  smokeClear.disabled = !(next.room.hazards ?? []).some(hazard => hazard.playing);
   if (drill?.state !== 'preparing') drillJob = null;
   // A drill that has gone, called off here, on the phone or by the server, takes its marks (#378);
   // not one still to come, just planned. The question of which object (#375) stays until it is
@@ -721,6 +729,15 @@ function floorTouched(height: number, time: number): void {
 }
 
 /** Calls the drill off: its fire leaves the room. */
+smokeToggle.addEventListener('click', () => {
+  const version = state?.room.room_version;
+  if (version !== null && version !== undefined) client.sendSmoke(version, state?.room.smoke === false);
+});
+smokeClear.addEventListener('click', () => {
+  const version = state?.room.room_version;
+  if (version !== null && version !== undefined) client.sendClearSmoke(version);
+});
+
 function cancelDrill(): void {
   // Called off: its object is no longer marked (#378).
   spokenMarks = [];

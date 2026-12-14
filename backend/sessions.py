@@ -279,6 +279,8 @@ class PrototypeRoom:
     verdict_offer: dict[str, str] | None = None
     verdict: dict[str, str] | None = None
     verdicts_given: set[str] = field(default_factory=lambda: set[str]())
+    # Whether both devices draw the room's smoke (#401); the headset page turns it off and on.
+    smoke: bool = True
     alignment: dict[Role, Alignment] = field(
         default_factory=lambda: {
             "mobile_master": Alignment(),
@@ -368,6 +370,7 @@ class PrototypeRoom:
                 "guidance": self.guidance.wire() if available and self.guidance else None,
                 "verdict_offer": self.verdict_offer if available else None,
                 "verdict": self.verdict if available else None,
+                "smoke": self.smoke,
             },
         }
 
@@ -881,6 +884,15 @@ class PrototypeRoom:
         if item is None or burning is None:
             return None
         return distance_to(burning, item.position.x, item.position.z)
+
+    def put_out_fires(self) -> list[str]:
+        """Clear smoke (#401): every fire burning is put out, as the extinguisher puts one out, so
+        its smoke goes for good. The fires put out."""
+        out = [hazard for hazard in self.hazards if hazard.started_at is not None]
+        for hazard in out:
+            hazard.started_at = None
+            hazard.out = True
+        return [hazard.id for hazard in out]
 
     def give_verdict(
         self, room_version: int, hazard_id: str, choice: Literal["put_out", "too_big"]

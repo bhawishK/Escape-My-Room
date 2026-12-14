@@ -176,6 +176,41 @@ test('the phone plays the headset\'s hazard in step, every other frame on a low-
   await phone.close();
 });
 
+test('the headset page hides and shows the smoke on both devices, and Clear smoke puts every fire out (#401)', async ({ browser, page }) => {
+  test.setTimeout(120_000);
+  keepHazard();
+  const send = await headset(page);
+  const phone = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await phone.goto(`${ORIGIN}/?low-end`);
+  await phone.getByRole('button', { name: 'Connect phone', exact: true }).click();
+  await expect(phone.locator('#scene')).toHaveAttribute('data-splat', 'shown', { timeout: 30_000 });
+  const quest = page.getByTestId('quest-scene');
+  const phoneScene = phone.locator('#scene');
+
+  send({ type: 'add_hazard', room_version: 1, asset: ASSET });
+  const id = await readyHazard(phoneScene);
+  send({ type: 'start_hazard', room_version: 1, id });
+  await expect(phoneScene).toHaveAttribute('data-hazard-smoke', id, { timeout: 10_000 });
+  await expect(quest).toHaveAttribute('data-hazard-smoke', id, { timeout: 10_000 });
+
+  // Hidden on both; the fire burns on.
+  await page.getByRole('button', { name: 'Hide smoke' }).click();
+  await expect(phoneScene).toHaveAttribute('data-hazard-smoke', '');
+  await expect(quest).toHaveAttribute('data-hazard-smoke', '');
+  await expect(phoneScene).toHaveAttribute('data-hazard-sound', id);
+  // Shown again.
+  await page.getByRole('button', { name: 'Show smoke' }).click();
+  await expect(phoneScene).toHaveAttribute('data-hazard-smoke', id);
+  await expect(quest).toHaveAttribute('data-hazard-smoke', id);
+
+  // Clear smoke puts the fire out, so its smoke and its sound stop on both.
+  await page.getByRole('button', { name: 'Clear smoke' }).click();
+  await expect(phoneScene).toHaveAttribute('data-hazard-smoke', '');
+  await expect(quest).toHaveAttribute('data-hazard-smoke', '');
+  await expect(phoneScene).toHaveAttribute('data-hazard-sound', '');
+  await phone.close();
+});
+
 test('the Drill panel prepares a fire on the chosen object, starts and stops it, and the phone sees it only once it runs', async ({ browser, page }) => {
   test.setTimeout(120_000);
   // A fire already made for the box in this room (#234): preparing finds it at once.

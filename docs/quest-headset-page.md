@@ -45,6 +45,7 @@ It joins the same session as the phone's page, as the headset (`vr_solver`), wit
 | Move, resize or remove a placed piece | — | **Tap** it: its menu opens with **Move**, **Resize**, **Remove** and **Start drill** (for a new object's fire, which stands as a placed piece). Move takes hold of it; after Resize, pinch with both hands and pull apart or together, from 0.25 to 3 times its catalogue size, and let go to finish. A tap on nothing closes the menu; it also closes by itself after 20 s (#202, #297) |
 | Touch the floor | — | **Floor** on the Room tab, then rest a hand flat on the floor for a second; pinch **Floor** again to stop (#218) |
 | Leave VR | The same | Pinch **Exit VR**, the button in its own row under every tab's buttons (#200, #277, #397) |
+| Smoke | — | On the headset's web page, under the Drill card: **Hide smoke** / **Show smoke** hides or shows the room's smoke on the phone and the Quest together, while the fires burn on; **Clear smoke** puts out every fire burning, so their smoke goes for good (#401) |
 | Start a topic | Look at an object for 1.5 s | The same |
 | Yes / no | Nod twice / shake twice | The same |
 | Mute or unmute the voice call | B or Y | Pinch **Mute** on the Voice tab; **Unmute** to unmute (#273, #383) |
@@ -61,6 +62,7 @@ Issue #300. Built and tested on a laptop; write the result beside each line, wit
 | Tapping a room object opens its menu; **Set on fire** prepares it, and the fire button shows **Making…** | |
 | When the fire is made, the fire button shows **Start fire**, then **Stop fire** while it runs; **Call off** takes it away | |
 | Pointing at a door and pinching guides; **Guiding · Stop** shows and stops it | |
+| On the headset's web page, **Hide smoke** clears the smoke on both devices and **Clear smoke** puts the fires out | |
 | Tapping a placed piece opens **Move**, **Resize**, **Remove**, and each works | |
 | Holding a pinch on a piece still grabs it, without opening the menu | |
 | Resize and Floor show their banner, and the way out works | |
