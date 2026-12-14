@@ -27,25 +27,33 @@ test('the menu sits 10 cm further from the eyes than the hand, three quarters it
   close(wristMenu(HAND, -Math.PI / 2, 'drill').line, { x: 0.1, y: 1.195, z: -0.4 });
 });
 
-test('the four tabs sit side by side at the top, Drill, Room, Voice and Guidance, with Exit VR small in the corner (#383)', () => {
+test('the four tabs sit side by side at the top, Drill, Room, Voice and Guidance, and nothing else (#383, #397)', () => {
   const menu = wristMenu(HAND, 0, 'drill');
   close(menu.tabs.drill, { x: -0.1125, y: 1.23625, z: -0.5 });
   close(menu.tabs.room, { x: -0.0375, y: 1.23625, z: -0.5 });
   close(menu.tabs.voice, { x: 0.0375, y: 1.23625, z: -0.5 });
   close(menu.tabs.guidance, { x: 0.1125, y: 1.23625, z: -0.5 });
-  close(menu.buttons.exit, { x: 0.1875, y: 1.23625, z: -0.5 });
-  // None overlaps the next: the last tab ends before Exit VR starts.
-  expect(0.1125 + TAB_WIDTH / 2).toBeLessThan(0.1875 - BUTTON_WIDTH.exit / 2);
   expect(-0.1125 + TAB_WIDTH / 2).toBeLessThan(-0.0375 - TAB_WIDTH / 2);
-  // Exit VR is the tabs' size; every other button is one size, the fire button's (#390).
-  expect(BUTTON_WIDTH.exit).toBe(TAB_WIDTH);
-  const { exit: _exit, ...others } = BUTTON_WIDTH;
-  for (const width of Object.values(others)) expect(width).toBeCloseTo(0.1125, 5);
+  // Every button is one size, the fire button's (#390), Exit VR too (#397).
+  for (const width of Object.values(BUTTON_WIDTH)) expect(width).toBeCloseTo(0.1125, 5);
   // Facing left (-x), the person's right is -z, and the menu is 10 cm further along -x.
   close(wristMenu(HAND, Math.PI / 2, 'drill').tabs.drill, { x: -0.1, y: 1.23625, z: -0.4 + 0.1125 });
   expect(wristChoice(menu, { x: -0.0225, y: 1.24, z: -0.5 })).toEqual({ kind: 'tab', tab: 'room' });
   expect(wristChoice(menu, { x: 0.1275, y: 1.24, z: -0.5 })).toEqual({ kind: 'tab', tab: 'guidance' });
-  expect(wristChoice(menu, { x: 0.195, y: 1.23625, z: -0.5 })).toEqual({ kind: 'button', button: 'exit' });
+  // Right of Guidance, where Exit VR was, is nothing now.
+  expect(wristChoice(menu, { x: 0.195, y: 1.23625, z: -0.5 })).toBeNull();
+});
+
+test('Exit VR is a button in its own row under the tab\'s buttons, in the same spot on every tab (#397)', () => {
+  for (const tab of ['drill', 'room', 'voice', 'guidance'] as const) {
+    const menu = wristMenu(HAND, 0, tab, { pieces: 3, safety: 1, guiding: true });
+    // Centred, 4.5 cm above the hand, below the lowest row of buttons (9.75 cm).
+    close(menu.buttons.exit, { x: 0, y: 1.045, z: -0.5 });
+    expect(menu.widths.exit).toBeCloseTo(0.1125, 5);
+    expect(wristChoice(menu, { x: 0.05, y: 1.05, z: -0.5 })).toEqual({ kind: 'button', button: 'exit' });
+  }
+  // On Voice, its lowest row's middle button is still itself, just above Exit VR.
+  expect(wristChoice(wristMenu(HAND, 0, 'voice'), { x: 0, y: 1.09, z: -0.5 })).toEqual({ kind: 'button', button: 'fire' });
 });
 
 test('the Voice tab has its status panel, and Hold to speak, the fire button and Mute, all the same size (#377, #383)', () => {
