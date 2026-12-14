@@ -18,7 +18,7 @@ import type { FireStep, ObjectStatus } from './drill';
 import { POINT_BUTTON_METRES, POINT_NAMES, type PointAction, type PointMenu } from './point-menu';
 import { LABEL_ASPECT, labelAbove } from './label-place';
 import type { RoomMark } from './voice-status';
-import { BUTTON_WIDTH, LINE_WIDTH, PANEL_HEIGHT, TAB_NAMES, TAB_WIDTH, WRIST_TABS, type WristButton, type WristMenu } from './wrist-menu';
+import { BUTTON_WIDTH, LINE_WIDTH, MENU_SCALE, PANEL_HEIGHT, TAB_NAMES, TAB_WIDTH, WRIST_TABS, type WristButton, type WristMenu } from './wrist-menu';
 
 /** A ray drawn from a controller, a hand or a fingertip, in the `local` reference space. */
 export interface DrawnRay {
@@ -34,7 +34,7 @@ const REACH_METRES = RAY_REACH_METERS;
 const CARD_METRES = 0.14;
 const CARD_ABOVE_HAND = 0.1;
 /** Palette previews fit a cube this size; the held piece's label is this wide, this far above it. */
-const PREVIEW_METRES = 0.065;
+const PREVIEW_METRES = 0.065 * MENU_SCALE;
 const LABEL_WIDTH = 0.18;
 const LABEL_ABOVE = 0.03;
 /** The label of a piece being resized (#202): this wide, this far above its top. */
