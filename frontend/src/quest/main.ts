@@ -24,7 +24,7 @@ import {
 import { FloorTouch, refloored, saveFloor, savedFloor, withFloor } from './floor-touch';
 import { Dictation } from './dictation';
 import { roomMarks, understoodLine, voiceLines, type DrillPlanReply, type RoomMark, type VoiceStatus } from './voice-status';
-import { askLine, drillLine, drillObjects, drillPlaying, fireMarks, fireStep, type DrillState } from './drill';
+import { askLine, drillLine, drillObjects, drillPlaying, fireMarks, fireStep, objectStatus, type DrillState } from './drill';
 import { pieceLine, progressFraction, ticked, type JobProgress } from './progress';
 import { OFFER_GRACE_MS, exitAlongRay, exitName, guidingLine } from './exits';
 import { Dwell, unmuteHint, watchFacing } from './gestures';
@@ -1442,6 +1442,9 @@ function frame(xrFrame: XRFrame, time: number): void {
   }, safetyItems, wristTab === 'voice' ? voiceLines(voiceStatus()) : []);
   // The spoken drill's objects, outlined and labelled where they stand (#378).
   room?.showSpokenMarks(spokenMarks, head?.position ?? null, spokenMarks.length ? entities() : []);
+  // The drill's status over its object (#379): how far its fire is, then ready or on fire.
+  const statusAbove = objectStatus(currentDrill(), state?.room.hazards ?? [], drillProgress(), entities());
+  room?.showObjectStatus(statusAbove, head?.position ?? null, statusAbove?.anchor ? entities() : []);
 
   // Touching the floor (#218): a hand resting flat on the real floor sets the room's floor there.
   if (touchingFloor) {

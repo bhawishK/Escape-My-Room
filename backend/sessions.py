@@ -90,6 +90,10 @@ class Drill:
             "job": self.job,
             "hazard_id": self.hazard_id,
             "error": self.error,
+            # Where a new object will stand, then which object it is once placed, so the headset
+            # shows its status there (#379).
+            "at": list(self.at) if self.at is not None else None,
+            "body_entity": self.body_entity,
         }
 
 

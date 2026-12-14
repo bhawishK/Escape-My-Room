@@ -32,6 +32,9 @@ def test_a_new_object_is_made_placed_near_what_is_named_and_set_on_fire(start_se
         preparing = state_where(headset, lambda s: (s["drill"] or {}).get("state") == "preparing")
         assert preparing["drill"]["entity"] is None
         assert preparing["drill"]["description"] == "a space heater"
+        # The headset is told where it will stand, to show its status there (#379).
+        spot = preparing["drill"]["at"]
+        assert spot is not None and len(spot) == 2
 
         done = ready(headset)
         drill = done["drill"]
@@ -49,6 +52,9 @@ def test_a_new_object_is_made_placed_near_what_is_named_and_set_on_fire(start_se
         # The fire is moved onto it.
         x, _, z = hazard["placement"]["position"]
         assert abs(x - body["position"]["x"]) < 1.0 and abs(z - body["position"]["z"]) < 1.0
+        # It stands about where the headset was told (its mesh centred on the spot), and the headset knows which it is (#379).
+        assert drill["body_entity"] == body["id"]
+        assert abs(spot[0] - body["position"]["x"]) < 0.3 and abs(spot[1] - body["position"]["z"]) < 0.3
         # Its mesh is served, and not offered among the furniture.
         assert (
             httpx.get(f"{url}/api/hazards/{hazard['asset']}/body.glb", timeout=5).status_code == 200

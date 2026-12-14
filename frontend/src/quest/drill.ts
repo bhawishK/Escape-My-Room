@@ -18,6 +18,9 @@ export interface DrillState {
   job: string | null;
   hazard_id: string | null;
   error: string | null;
+  /** Where a new object (#233) will stand, as x and z in the room, then the object it is once placed (#379). */
+  at?: [number, number] | null;
+  body_entity?: string | null;
 }
 
 /** What isn't an object to set on fire: the floor, the walls. */
@@ -47,16 +50,15 @@ export function drillLine(
   chosen: string | null,
   progress: DrillProgress | null,
 ): string {
-  const label = (id: string) => entities.find(entity => entity.id === id)?.label ?? id.replace(/_/g, ' ');
+  const label = labeller(entities);
   // Another object chosen than the drill's: Prepare would make a drill on it instead.
   if (chosen && drill?.entity !== null && chosen !== drill?.entity) return `${label(chosen)} · pinch Prepare`;
   if (!drill) return 'Choose an object, then pinch Prepare';
   // A new object (#233) is named by its description, with a capital.
-  const said = drill.description ?? 'A new object';
-  const name = drill.entity ? label(drill.entity) : said.charAt(0).toUpperCase() + said.slice(1);
+  const name = drill.entity ? label(drill.entity) : newObjectName(drill);
   const plan = `${name} ${drill.hazard}`;
   if (drill.state === 'failed') return `Couldn't prepare: ${drill.error ?? 'try again'}`;
-  if (drill.state === 'preparing') return `${plan} · ${progressWords(progress, 'fire') ?? `${STATES[progress?.state ?? 'queued'] ?? 'making it'}…`}`;
+  if (drill.state === 'preparing') return `${plan} · ${preparingWords(progress)}`;
   // A new object without its fire: its shape stands alone, and says why.
   if (!drill.hazard_id) return `${name} · ${drill.error ?? 'ready'}`;
   const playing = hazards.find(hazard => hazard.id === drill.hazard_id)?.playing ?? false;
@@ -112,4 +114,53 @@ export function askLine(candidates: readonly DrillCandidate[]): string {
   if (alike) return `Which ${names[0]}: ${either(candidates.map(candidate => candidate.where ?? 'another'))}?${after}`;
   const each = candidates.map((candidate, i) => `the ${names[i]}${candidate.where ? ' ' + candidate.where : ''}`);
   return `Which: ${either(each)}?${after}`;
+}
+
+/** An object's label by its id, or its id in words. */
+function labeller(entities: readonly RoomEntity[]): (id: string) => string {
+  return id => entities.find(entity => entity.id === id)?.label ?? id.replace(/_/g, ' ');
+}
+
+/** A new object (#233) is named by its description, with a capital. */
+function newObjectName(drill: DrillState): string {
+  const said = drill.description ?? 'a new object';
+  return said.charAt(0).toUpperCase() + said.slice(1);
+}
+
+/** How far a fire being prepared is, in words: its step, or its job's state for a server that doesn't say its step. */
+function preparingWords(progress: DrillProgress | null): string {
+  return progressWords(progress, 'fire') ?? `${STATES[progress?.state ?? 'queued'] ?? 'making it'}…`;
+}
+
+/** The status shown over the object a fire is made for (#379): where, what it says, and its bar from 0 to 1. */
+export interface ObjectStatus {
+  /** The room object it stands above: the drill's own, or a new object's once placed (#233). */
+  anchor: string | null;
+  /** Otherwise the floor spot a new object will stand on, in the room. */
+  at: { x: number; z: number } | null;
+  text: string;
+  bar: number | null;
+}
+
+/**
+ * The status over the drill's object (#379): how far along its fire is, then ready, on fire or
+ * why not. A new object's stands where it will be, then over it once placed. Null with no drill,
+ * or with nowhere to stand.
+ */
+export function objectStatus(
+  drill: DrillState | null,
+  hazards: readonly SessionHazard[],
+  progress: DrillProgress | null,
+  entities: readonly RoomEntity[],
+): ObjectStatus | null {
+  if (!drill) return null;
+  const anchor = drill.entity ?? drill.body_entity ?? null;
+  const at = anchor || !drill.at ? null : { x: drill.at[0], z: drill.at[1] };
+  if (!anchor && !at) return null;
+  const name = drill.entity ? labeller(entities)(drill.entity) : newObjectName(drill);
+  const status = (text: string, bar: number | null = null): ObjectStatus => ({ anchor, at, text: `${name} · ${text}`, bar });
+  if (drill.state === 'failed') return status(`couldn't prepare: ${drill.error ?? 'try again'}`);
+  if (drill.state === 'preparing') return status(preparingWords(progress), progressFraction(progress));
+  if (!drill.hazard_id) return status(drill.error ?? 'ready');
+  return status(drillPlaying(drill, hazards) ? 'on fire, Stop fire to end' : 'ready, pinch Start fire');
 }
