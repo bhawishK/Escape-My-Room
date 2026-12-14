@@ -1,34 +1,27 @@
 /**
- * The menu a tap opens at what it points at (#297, part of #277). A quick pinch on a room object
- * offers Set on fire; a placed piece, Move, Resize and Remove. Below, on both, ready-made fires to
- * stand beside it, for when speaking isn't heard. At a fire the occupant has reached with the
- * extinguisher or blanket, the commander's verdict: Put out, or Too big · get out (#348). The menu stands in line between
- * the eyes and the object, near enough to pinch with a fingertip, and stays where it opened.
+ * The menu a tap opens at what it points at (#297, part of #277), in one row (#383). A quick pinch
+ * on a room object offers Set on fire and Start drill; a placed piece, Move, Resize, Remove and
+ * Start drill. At a fire the occupant has reached with the extinguisher or blanket, the
+ * commander's verdict: Put out, or Too big · get out (#348). The menu stands in line between the
+ * eyes and the object, near enough to pinch with a fingertip, and stays where it opened.
  * Positions are in the `local` space.
  */
 import type { Position } from '../protocol';
 import { onButton } from './wrist-menu';
 
-export type ReadyFire = 'heater' | 'candle' | 'charger';
-export type PointAction = 'fire' | ReadyFire | 'move' | 'resize' | 'remove' | 'put_out' | 'too_big';
+export type PointAction = 'fire' | 'start' | 'move' | 'resize' | 'remove' | 'put_out' | 'too_big';
 export type PointKind = 'object' | 'furniture' | 'verdict';
 
 /** What each kind of thing offers, row by row from the top, left to right. */
 export const POINT_ROWS: Record<PointKind, readonly (readonly PointAction[])[]> = {
-  object: [['fire'], ['heater', 'candle', 'charger']],
-  furniture: [['move', 'resize', 'remove'], ['heater', 'candle', 'charger']],
+  object: [['fire', 'start']],
+  furniture: [['move', 'resize', 'remove', 'start']],
   verdict: [['put_out', 'too_big']],
 };
 export const POINT_NAMES: Record<PointAction, string> = {
-  fire: 'Set on fire', heater: 'Fire: heater', candle: 'Fire: candle', charger: 'Fire: charger',
+  fire: 'Set on fire', start: 'Start drill',
   move: 'Move', resize: 'Resize', remove: 'Remove', put_out: 'Put out', too_big: 'Too big · get out',
 };
-/** What each ready-made fire is, as the server is asked to make it beside the object (#277). */
-export const READY_FIRES: Record<ReadyFire, string> = {
-  heater: 'a space heater', candle: 'a lit candle', charger: 'a phone charger',
-};
-export const isReadyFire = (action: PointAction): action is ReadyFire => action in READY_FIRES;
-
 /** A button is this wide, a third as tall, and this far from the next. */
 export const POINT_BUTTON_METRES = 0.1;
 const APART_METRES = 0.11;

@@ -4,7 +4,7 @@ import {
 } from '../src/quest/wrist-menu';
 import type { Position } from '../src/protocol';
 
-// #204, redesigned in #277: tabs Drill and Room, and Voice (#377), with bigger buttons; shown on checking the left wrist like a watch (#337).
+// #204, redesigned in #277: tabs Drill and Room, Voice (#377) and Guidance (#383), with bigger buttons; shown on checking the left wrist like a watch (#337).
 
 function close(actual: Position | undefined, expected: Position): void {
   expect(actual).toBeDefined();
@@ -15,51 +15,65 @@ function close(actual: Position | undefined, expected: Position): void {
 
 const HAND = { x: 0, y: 1, z: -0.4 };
 
-test('the three tabs sit side by side at the top, Drill, Room and Voice, with Exit VR small in the corner', () => {
+test('the four tabs sit side by side at the top, Drill, Room, Voice and Guidance, with Exit VR small in the corner (#383)', () => {
   const menu = wristMenu(HAND, 0, 'drill');
-  close(menu.tabs.drill, { x: -0.1, y: 1.315, z: -0.4 });
-  close(menu.tabs.room, { x: 0, y: 1.315, z: -0.4 });
-  close(menu.tabs.voice, { x: 0.1, y: 1.315, z: -0.4 });
-  close(menu.buttons.exit, { x: 0.19, y: 1.315, z: -0.4 });
-  // None overlaps the next: the voice tab ends before Exit VR starts.
-  expect(0.1 + TAB_WIDTH / 2).toBeLessThan(0.19 - BUTTON_WIDTH.exit / 2);
-  expect(-0.1 + TAB_WIDTH / 2).toBeLessThan(0 - TAB_WIDTH / 2);
+  close(menu.tabs.drill, { x: -0.15, y: 1.315, z: -0.4 });
+  close(menu.tabs.room, { x: -0.05, y: 1.315, z: -0.4 });
+  close(menu.tabs.voice, { x: 0.05, y: 1.315, z: -0.4 });
+  close(menu.tabs.guidance, { x: 0.15, y: 1.315, z: -0.4 });
+  close(menu.buttons.exit, { x: 0.25, y: 1.315, z: -0.4 });
+  // None overlaps the next: the last tab ends before Exit VR starts.
+  expect(0.15 + TAB_WIDTH / 2).toBeLessThan(0.25 - BUTTON_WIDTH.exit / 2);
+  expect(-0.15 + TAB_WIDTH / 2).toBeLessThan(-0.05 - TAB_WIDTH / 2);
   expect(BUTTON_WIDTH.exit).toBeLessThan(BUTTON_WIDTH.cancel);
   // Facing left (-x), the person's right is -z.
-  close(wristMenu(HAND, Math.PI / 2, 'drill').tabs.drill, { x: 0, y: 1.315, z: -0.4 + 0.1 });
-  expect(wristChoice(menu, { x: 0.02, y: 1.32, z: -0.4 })).toEqual({ kind: 'tab', tab: 'room' });
-  expect(wristChoice(menu, { x: 0.12, y: 1.32, z: -0.4 })).toEqual({ kind: 'tab', tab: 'voice' });
-  expect(wristChoice(menu, { x: 0.2, y: 1.315, z: -0.4 })).toEqual({ kind: 'button', button: 'exit' });
+  close(wristMenu(HAND, Math.PI / 2, 'drill').tabs.drill, { x: 0, y: 1.315, z: -0.4 + 0.15 });
+  expect(wristChoice(menu, { x: -0.03, y: 1.32, z: -0.4 })).toEqual({ kind: 'tab', tab: 'room' });
+  expect(wristChoice(menu, { x: 0.17, y: 1.32, z: -0.4 })).toEqual({ kind: 'tab', tab: 'guidance' });
+  expect(wristChoice(menu, { x: 0.26, y: 1.315, z: -0.4 })).toEqual({ kind: 'button', button: 'exit' });
 });
 
-test('the Voice tab has its status panel, Hold to speak and the fire button (#377)', () => {
+test('the Voice tab has its status panel, and Hold to speak and the fire button the same size (#377, #383)', () => {
   const voice = wristMenu(HAND, 0, 'voice');
   close(voice.panel ?? undefined, { x: 0, y: 1.225, z: -0.4 });
-  close(voice.buttons.speak, { x: -0.1, y: 1.13, z: -0.4 });
-  close(voice.buttons.fire, { x: 0.06, y: 1.13, z: -0.4 });
+  close(voice.buttons.speak, { x: -0.08, y: 1.13, z: -0.4 });
+  close(voice.buttons.fire, { x: 0.08, y: 1.13, z: -0.4 });
+  expect(voice.widths.speak).toBe(BUTTON_WIDTH.fire);
+  expect(voice.widths.fire).toBe(BUTTON_WIDTH.fire);
   expect(voice.buttons.cancel).toBeUndefined();
   expect(voice.buttons.mute).toBeUndefined();
-  expect(wristChoice(voice, { x: -0.12, y: 1.13, z: -0.4 })).toEqual({ kind: 'button', button: 'speak' });
-  expect(wristChoice(voice, { x: 0.1, y: 1.135, z: -0.4 })).toEqual({ kind: 'button', button: 'fire' });
+  // Its whole width presses it: 15 cm, not the 10 of Hold to speak elsewhere.
+  expect(wristChoice(voice, { x: -0.15, y: 1.13, z: -0.4 })).toEqual({ kind: 'button', button: 'speak' });
+  expect(wristChoice(voice, { x: 0.14, y: 1.135, z: -0.4 })).toEqual({ kind: 'button', button: 'fire' });
   // The panel is read, not pressed.
   expect(wristChoice(voice, { x: 0, y: 1.225, z: -0.4 })).toBeNull();
   // The other tabs have no panel.
   expect(wristMenu(HAND, 0, 'drill').panel).toBeNull();
 });
 
-test('the Drill tab has the big fire button and Call off, Hold to speak and Mute, and Guiding only while guiding', () => {
-  const drill = wristMenu(HAND, 0, 'drill', { pieces: 3 });
+test('the Drill tab has one row: the big fire button and Call off (#383)', () => {
+  const drill = wristMenu(HAND, 0, 'drill', { pieces: 3, guiding: true });
   expect(drill.pieces).toEqual([]);
   close(drill.buttons.fire, { x: -0.06, y: 1.2, z: -0.4 });
   close(drill.buttons.cancel, { x: 0.08, y: 1.2, z: -0.4 });
-  close(drill.buttons.speak, { x: -0.11, y: 1.13, z: -0.4 });
-  close(drill.buttons.mute, { x: 0.11, y: 1.13, z: -0.4 });
-  expect(drill.buttons.guide).toBeUndefined();
-  expect(drill.buttons.make).toBeUndefined();
+  expect(Object.keys(drill.buttons).sort()).toEqual(['cancel', 'exit', 'fire']);
+  expect(drill.widths.fire).toBe(BUTTON_WIDTH.fire);
   // The fire button is the biggest, and every button about twice the old 7 cm.
   expect(Math.max(...Object.values(BUTTON_WIDTH))).toBe(BUTTON_WIDTH.fire);
   expect(BUTTON_WIDTH.speak).toBeGreaterThanOrEqual(0.1);
-  close(wristMenu(HAND, 0, 'drill', { guiding: true }).buttons.guide, { x: 0, y: 1.13, z: -0.4 });
+});
+
+test('the Guidance tab has Mute, and Guiding · Stop only while guiding, under its line (#383)', () => {
+  const guidance = wristMenu(HAND, 0, 'guidance');
+  close(guidance.buttons.mute, { x: 0.08, y: 1.2, z: -0.4 });
+  expect(guidance.buttons.guide).toBeUndefined();
+  expect(guidance.panel).toBeNull();
+  const guiding = wristMenu(HAND, 0, 'guidance', { guiding: true });
+  close(guiding.buttons.guide, { x: -0.06, y: 1.2, z: -0.4 });
+  expect(guiding.widths.guide).toBe(BUTTON_WIDTH.fire);
+  expect(wristChoice(guiding, { x: -0.12, y: 1.2, z: -0.4 })).toEqual({ kind: 'button', button: 'guide' });
+  // Nothing else is on it.
+  expect(Object.keys(guiding.buttons).sort()).toEqual(['exit', 'guide', 'mute']);
 });
 
 test('the safety equipment sits in the Room tab\'s row after the furniture, and a pinch on it takes it (#346)', () => {
