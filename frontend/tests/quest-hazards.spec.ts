@@ -208,6 +208,10 @@ test('the headset page hides and shows the smoke on both devices, and Clear smok
   await expect(phoneScene).toHaveAttribute('data-hazard-smoke', '');
   await expect(quest).toHaveAttribute('data-hazard-smoke', '');
   await expect(phoneScene).toHaveAttribute('data-hazard-sound', '');
+  // The put-out fire stays, burnt, until taken away: taken away here for the tests after.
+  send({ type: 'remove_hazard', room_version: 1, id });
+  await expect(phoneScene).toHaveAttribute('data-hazards', '');
+  await expect(quest).toHaveAttribute('data-hazards', '');
   await phone.close();
 });
 
