@@ -47,7 +47,7 @@ It joins the same session as the phone's page, as the headset (`vr_solver`), wit
 | Leave VR | The same | Pinch the small **Exit VR** in the wrist menu's top corner (#200, #277) |
 | Start a topic | Look at an object for 1.5 s | The same |
 | Yes / no | Nod twice / shake twice | The same |
-| Mute or unmute the voice call | B or Y | Pinch **Mute** on the Guidance tab; **Unmute** to unmute (#273, #383) |
+| Mute or unmute the voice call | B or Y | Pinch **Mute** on the Voice tab; **Unmute** to unmute (#273, #383) |
 | Lose the connection | The same | It connects again by itself after 2 s, and after the page has been hidden 10 s or more, so the drill's line catches up. Not after **Disconnect**, or when another tab has connected as the headset (#299) |
 
 ## Checking the wrist menu on the Quest (#277)
