@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
 import {
-  BUTTON_WIDTH, OPEN_FACING, WATCH_HOLD_MS, WATCH_LET_GO_MS, WatchToggle, wristChoice, wristMenu,
+  BUTTON_WIDTH, OPEN_FACING, TAB_WIDTH, WATCH_HOLD_MS, WATCH_LET_GO_MS, WatchToggle, wristChoice, wristMenu,
 } from '../src/quest/wrist-menu';
 import type { Position } from '../src/protocol';
 
-// #204, redesigned in #277: two tabs, Drill and Room, with bigger buttons; shown on checking the left wrist like a watch (#337).
+// #204, redesigned in #277: tabs Drill and Room, and Voice (#377), with bigger buttons; shown on checking the left wrist like a watch (#337).
 
 function close(actual: Position | undefined, expected: Position): void {
   expect(actual).toBeDefined();
@@ -15,15 +15,36 @@ function close(actual: Position | undefined, expected: Position): void {
 
 const HAND = { x: 0, y: 1, z: -0.4 };
 
-test('the two tabs sit side by side at the top, Drill on the left, with Exit VR small in the corner', () => {
+test('the three tabs sit side by side at the top, Drill, Room and Voice, with Exit VR small in the corner', () => {
   const menu = wristMenu(HAND, 0, 'drill');
-  close(menu.tabs.drill, { x: -0.065, y: 1.315, z: -0.4 });
-  close(menu.tabs.room, { x: 0.065, y: 1.315, z: -0.4 });
-  close(menu.buttons.exit, { x: 0.175, y: 1.315, z: -0.4 });
+  close(menu.tabs.drill, { x: -0.1, y: 1.315, z: -0.4 });
+  close(menu.tabs.room, { x: 0, y: 1.315, z: -0.4 });
+  close(menu.tabs.voice, { x: 0.1, y: 1.315, z: -0.4 });
+  close(menu.buttons.exit, { x: 0.19, y: 1.315, z: -0.4 });
+  // None overlaps the next: the voice tab ends before Exit VR starts.
+  expect(0.1 + TAB_WIDTH / 2).toBeLessThan(0.19 - BUTTON_WIDTH.exit / 2);
+  expect(-0.1 + TAB_WIDTH / 2).toBeLessThan(0 - TAB_WIDTH / 2);
   expect(BUTTON_WIDTH.exit).toBeLessThan(BUTTON_WIDTH.cancel);
   // Facing left (-x), the person's right is -z.
-  close(wristMenu(HAND, Math.PI / 2, 'drill').tabs.drill, { x: 0, y: 1.315, z: -0.4 + 0.065 });
-  expect(wristChoice(menu, { x: 0.09, y: 1.32, z: -0.4 })).toEqual({ kind: 'tab', tab: 'room' });
+  close(wristMenu(HAND, Math.PI / 2, 'drill').tabs.drill, { x: 0, y: 1.315, z: -0.4 + 0.1 });
+  expect(wristChoice(menu, { x: 0.02, y: 1.32, z: -0.4 })).toEqual({ kind: 'tab', tab: 'room' });
+  expect(wristChoice(menu, { x: 0.12, y: 1.32, z: -0.4 })).toEqual({ kind: 'tab', tab: 'voice' });
+  expect(wristChoice(menu, { x: 0.2, y: 1.315, z: -0.4 })).toEqual({ kind: 'button', button: 'exit' });
+});
+
+test('the Voice tab has its status panel, Hold to speak and the fire button (#377)', () => {
+  const voice = wristMenu(HAND, 0, 'voice');
+  close(voice.panel ?? undefined, { x: 0, y: 1.225, z: -0.4 });
+  close(voice.buttons.speak, { x: -0.1, y: 1.13, z: -0.4 });
+  close(voice.buttons.fire, { x: 0.06, y: 1.13, z: -0.4 });
+  expect(voice.buttons.cancel).toBeUndefined();
+  expect(voice.buttons.mute).toBeUndefined();
+  expect(wristChoice(voice, { x: -0.12, y: 1.13, z: -0.4 })).toEqual({ kind: 'button', button: 'speak' });
+  expect(wristChoice(voice, { x: 0.1, y: 1.135, z: -0.4 })).toEqual({ kind: 'button', button: 'fire' });
+  // The panel is read, not pressed.
+  expect(wristChoice(voice, { x: 0, y: 1.225, z: -0.4 })).toBeNull();
+  // The other tabs have no panel.
+  expect(wristMenu(HAND, 0, 'drill').panel).toBeNull();
 });
 
 test('the Drill tab has the big fire button and Call off, Hold to speak and Mute, and Guiding only while guiding', () => {
