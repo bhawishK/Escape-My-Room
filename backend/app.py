@@ -6,6 +6,7 @@ import logging
 import math
 import os
 import re
+import threading
 import time
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
@@ -18,11 +19,13 @@ from fastapi import (
     FastAPI,
     Form,
     HTTPException,
+    Query,
     Request,
     UploadFile,
     WebSocket,
     WebSocketDisconnect,
 )
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
@@ -111,6 +114,12 @@ from backend.room_views import RenderFailure
 from backend.session_log import SessionLogs, enabled_from_environment
 from backend.sessions import Drill, PrototypeRoom
 from backend.speaker_bearing import Speaker
+from backend.transcribe import (
+    Transcriber,
+    TranscriptionFailed,
+    WhisperTranscriber,
+    transcriber_from_environment,
+)
 from backend.videos import (
     CompleteRequest,
     UploadRequest,
@@ -270,10 +279,15 @@ class OverviewChoice(WireModel):
     image_id: str
 
 
+# A Hold to speak recording (#385): minutes of WebM/Opus speech, where a command takes seconds.
+MAX_RECORDING_BYTES = 4 * 1024 * 1024
+
+
 def create_app(
     prepared_dir: Path | None = None,
     data_dir: Path | None = None,
     positioning: Positioning | None = None,
+    transcriber: Transcriber | None = None,
 ) -> FastAPI:
     repository = Path(__file__).resolve().parents[1]
     data = data_dir or Path(os.environ.get("ESCAPE_ROOM_DATA_DIR") or repository / "data")
@@ -584,6 +598,9 @@ def create_app(
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         running["loop"] = asyncio.get_running_loop()
         physics.start()
+        # Whisper loads in the background, so the first Hold to speak doesn't wait for it (#385).
+        if isinstance(transcriber, WhisperTranscriber):
+            threading.Thread(target=transcriber.warm, name="whisper-warm", daemon=True).start()
         try:
             yield
         finally:
@@ -875,6 +892,32 @@ def create_app(
         if not hazards.delete(asset_id):
             raise HTTPException(404, "That fire does not exist.")
         return Response(status_code=204)
+
+    # Speech to text for Hold to speak (#385): Whisper on this server, loaded on first use.
+    transcriber = transcriber or transcriber_from_environment()
+
+    @app.post("/api/transcribe")
+    async def transcribe(
+        request: Request, language: str | None = Query(None, pattern=r"^[a-z]{2,3}$")
+    ) -> dict[str, str]:
+        """The words said in one recording from Hold to speak (#385), sent as the request body."""
+        if transcriber is None:
+            raise HTTPException(503, "Speech to text isn't set up on this server. Type it instead.")
+        # Read no further than the limit, so a huge upload isn't held in memory.
+        audio = bytearray()
+        async for chunk in request.stream():
+            audio += chunk
+            if len(audio) > MAX_RECORDING_BYTES:
+                raise HTTPException(413, "The recording is too long. Say a shorter command.")
+        if not audio:
+            raise HTTPException(400, "Nothing was recorded. Hold to speak, then say it.")
+        try:
+            text = await run_in_threadpool(transcriber.transcribe, bytes(audio), language)
+        except TranscriptionFailed as exc:
+            raise HTTPException(
+                502, f"Speech to text failed: {exc}. Try again, or type it."
+            ) from exc
+        return {"text": text.strip()}
 
     drill_prompts = DrillPrompts.from_environment()
 

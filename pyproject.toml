@@ -31,6 +31,12 @@ generation = [
     "numpy>=2.1,<3",
     "opencv-python-headless>=4.10,<5",
 ]
+# Hold to speak on the GPU server (#385): Whisper turns the headset's recordings into words.
+speech = [
+    "faster-whisper>=1.1,<2",
+    # faster-whisper 1.2.1 opens audio with an option PyAV 19 removed; 17.1 is checked to work.
+    "av>=11,<18",
+]
 # The reconstruction pipeline on the GPU desktop (#135); install torch for its CUDA first, see
 # docs/reconstruction.md.
 gpu = [

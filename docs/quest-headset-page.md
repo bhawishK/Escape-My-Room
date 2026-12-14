@@ -41,7 +41,7 @@ It joins the same session as the phone's page, as the headset (`vr_solver`), wit
 | Set an object on fire | Aim at it and press the trigger quickly | **Tap** it (pinch and let go within 0.35 s): a menu opens in line with it, near enough to pinch, with **Set on fire** and **Start drill** in one row. Set on fire prepares its fire; Start drill, or the Drill tab's fire button, starts it once ready, and otherwise says why not. Point first and then pinch: the pinch takes what the finger was on. Or pinch and hold **Hold to speak** on the Voice tab and say what happens (#297, #277, #383) |
 | Guide the phone user out | Point at a door and press the trigger | Point at a door and pinch. While guiding, **Guiding · Stop** shows on the Guidance tab, under a line saying where they are going; pinch it to stop (#282, #277, #383) |
 | Place a piece | The same, on the Room tab | Pinch a piece on the **Room** tab, carry it and let go where it goes (#184) |
-| Make a new piece | The same, on the Room tab | On **Room**, pinch and hold **Hold to speak**, say the piece, let go, then pinch **Make it** (**Stop** while it is made). Saying nothing for 3 s says so, and points to the typing box on the headset page (#299) |
+| Make a new piece | The same, on the Room tab | On **Room**, pinch and hold **Hold to speak**, say the piece, let go, then pinch **Make it** (**Stop** while it is made). The recording is heard by Whisper on the server once you let go (#385): **Working out what you said…** shows meanwhile, and a recording with no words says **Nothing was heard** |
 | Move, resize or remove a placed piece | — | **Tap** it: its menu opens with **Move**, **Resize**, **Remove** and **Start drill** (for a new object's fire, which stands as a placed piece). Move takes hold of it; after Resize, pinch with both hands and pull apart or together, from 0.25 to 3 times its catalogue size, and let go to finish. A tap on nothing closes the menu; it also closes by itself after 20 s (#202, #297) |
 | Touch the floor | — | **Floor** on the Room tab, then rest a hand flat on the floor for a second; pinch **Floor** again to stop (#218) |
 | Leave VR | The same | Pinch the small **Exit VR** in the wrist menu's top corner (#200, #277) |
@@ -64,7 +64,7 @@ Issue #300. Built and tested on a laptop; write the result beside each line, wit
 | Tapping a placed piece opens **Move**, **Resize**, **Remove**, and each works | |
 | Holding a pinch on a piece still grabs it, without opening the menu | |
 | Resize and Floor show their banner, and the way out works | |
-| Hold to speak with nothing said shows "Nothing heard yet" within about 3 s | |
+| Hold to speak, say a command, let go: the words appear within a few seconds (Whisper on the server, #385); with nothing said, "Nothing was heard" | |
 | Taking the headset off for a minute and back: the drill's line is up to date | |
 | **Exit VR** in the corner leaves VR | |
 
