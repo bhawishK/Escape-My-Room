@@ -21,11 +21,15 @@ export const TAB_NAMES: Record<WristTab, string> = { drill: 'Drill', room: 'Room
 
 export type WristButton = 'fire' | 'cancel' | 'speak' | 'guide' | 'mute' | 'make' | 'floor' | 'exit';
 
-/** Each button's width in metres, unless its tab makes it wider; a button is a third as tall as it is wide. */
-export const BUTTON_WIDTH: Record<WristButton, number> = {
-  fire: 0.15, cancel: 0.1, speak: 0.1, guide: 0.1, mute: 0.1, make: 0.1, floor: 0.1, exit: 0.07,
-};
+/** The tabs' width in metres; Exit VR, beside them, is the same. */
 export const TAB_WIDTH = 0.09;
+/** Every other button is one size (#390), this wide; a button is a third as tall as it is wide. */
+const BUTTON = 0.15;
+export const BUTTON_WIDTH: Record<WristButton, number> = {
+  fire: BUTTON, cancel: BUTTON, speak: BUTTON, guide: BUTTON, mute: BUTTON, make: BUTTON, floor: BUTTON, exit: TAB_WIDTH,
+};
+/** A row of buttons: their middles this far apart, a centimetre between them. */
+const BUTTON_APART = BUTTON + 0.01;
 /** The tabs' middles are this far apart, leaving a centimetre between them. */
 const TAB_APART = TAB_WIDTH + 0.01;
 /** Exit VR is this far to the right, clear of the last tab. */
@@ -70,7 +74,7 @@ export interface WristMenu {
   safety: Position[];
   /** The tab's buttons by name. */
   buttons: Partial<Record<WristButton, Position>>;
-  /** Each shown button's width on this tab: as `BUTTON_WIDTH`, or as wide as the fire button beside it (#383). */
+  /** Each shown button's width on this tab, as `BUTTON_WIDTH`. */
   widths: Partial<Record<WristButton, number>>;
 }
 
@@ -100,25 +104,21 @@ export function wristMenu(hand: Position, headYaw: number, tab: WristTab, option
     x: hand.x + right.x * along, y: hand.y + above, z: hand.z + right.z * along,
   });
   const buttons: WristMenu['buttons'] = { exit: at(EXIT_ALONG, TAB_ABOVE) };
-  const wide: Partial<Record<WristButton, number>> = {};
-  if (tab === 'voice') {
-    Object.assign(buttons, { speak: at(-0.16, SECOND_ROW), fire: at(0, SECOND_ROW), mute: at(0.16, SECOND_ROW) });
-    Object.assign(wide, { speak: BUTTON_WIDTH.fire, mute: BUTTON_WIDTH.fire });
-  } else if (tab === 'drill') {
-    Object.assign(buttons, { fire: at(-0.06, FIRST_ROW), cancel: at(0.08, FIRST_ROW) });
-  } else if (tab === 'guidance') {
-    if (options.guiding) buttons.guide = at(0, FIRST_ROW);
-    wide.guide = BUTTON_WIDTH.fire;
-  } else {
-    Object.assign(buttons, { speak: at(-0.11, SECOND_ROW), make: at(0, SECOND_ROW), floor: at(0.11, SECOND_ROW) });
-  }
+  // Each tab's buttons in a row, centred, in this order.
+  const place = (names: WristButton[], above: number) => names.forEach((name, index) => {
+    buttons[name] = at((index - (names.length - 1) / 2) * BUTTON_APART, above);
+  });
+  if (tab === 'voice') place(['speak', 'fire', 'mute'], SECOND_ROW);
+  else if (tab === 'drill') place(['fire', 'cancel'], FIRST_ROW);
+  else if (tab === 'guidance') place(options.guiding ? ['guide'] : [], FIRST_ROW);
+  else place(['speak', 'make', 'floor'], SECOND_ROW);
   const row = (count: number, apart: number, above: number) =>
     Array.from({ length: count }, (_, index) => at((index - (count - 1) / 2) * apart, above));
   // The Room tab's row: the catalogue's pieces, then the safety equipment, as one set of objects.
   const pieceCount = tab === 'room' ? options.pieces ?? 0 : 0;
   const slots = tab === 'room' ? row(pieceCount + (options.safety ?? 0), SLOT_METRES, FIRST_ROW) : [];
   const widths: WristMenu['widths'] = {};
-  for (const button of Object.keys(buttons) as WristButton[]) widths[button] = wide[button] ?? BUTTON_WIDTH[button];
+  for (const button of Object.keys(buttons) as WristButton[]) widths[button] = BUTTON_WIDTH[button];
   const tabs = Object.fromEntries(WRIST_TABS.map((name, index) => [name, at((index - (WRIST_TABS.length - 1) / 2) * TAB_APART, TAB_ABOVE)]));
   return {
     tab, right,

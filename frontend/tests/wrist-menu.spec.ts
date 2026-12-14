@@ -25,7 +25,10 @@ test('the four tabs sit side by side at the top, Drill, Room, Voice and Guidance
   // None overlaps the next: the last tab ends before Exit VR starts.
   expect(0.15 + TAB_WIDTH / 2).toBeLessThan(0.25 - BUTTON_WIDTH.exit / 2);
   expect(-0.15 + TAB_WIDTH / 2).toBeLessThan(-0.05 - TAB_WIDTH / 2);
-  expect(BUTTON_WIDTH.exit).toBeLessThan(BUTTON_WIDTH.cancel);
+  // Exit VR is the tabs' size; every other button is one size, the fire button's (#390).
+  expect(BUTTON_WIDTH.exit).toBe(TAB_WIDTH);
+  const { exit: _exit, ...others } = BUTTON_WIDTH;
+  for (const width of Object.values(others)) expect(width).toBe(0.15);
   // Facing left (-x), the person's right is -z.
   close(wristMenu(HAND, Math.PI / 2, 'drill').tabs.drill, { x: 0, y: 1.315, z: -0.4 + 0.15 });
   expect(wristChoice(menu, { x: -0.03, y: 1.32, z: -0.4 })).toEqual({ kind: 'tab', tab: 'room' });
@@ -54,13 +57,10 @@ test('the Voice tab has its status panel, and Hold to speak, the fire button and
 test('the Drill tab has one row: the big fire button and Call off (#383)', () => {
   const drill = wristMenu(HAND, 0, 'drill', { pieces: 3, guiding: true });
   expect(drill.pieces).toEqual([]);
-  close(drill.buttons.fire, { x: -0.06, y: 1.2, z: -0.4 });
+  close(drill.buttons.fire, { x: -0.08, y: 1.2, z: -0.4 });
   close(drill.buttons.cancel, { x: 0.08, y: 1.2, z: -0.4 });
   expect(Object.keys(drill.buttons).sort()).toEqual(['cancel', 'exit', 'fire']);
   expect(drill.widths.fire).toBe(BUTTON_WIDTH.fire);
-  // The fire button is the biggest, and every button about twice the old 7 cm.
-  expect(Math.max(...Object.values(BUTTON_WIDTH))).toBe(BUTTON_WIDTH.fire);
-  expect(BUTTON_WIDTH.speak).toBeGreaterThanOrEqual(0.1);
 });
 
 test('the Guidance tab has Guiding · Stop only while guiding, under its line (#383)', () => {
@@ -92,9 +92,10 @@ test('the Room tab has the catalogue, Hold to speak, Make it and Floor', () => {
   const room = wristMenu(HAND, 0, 'room', { pieces: 3 });
   expect(room.pieces).toHaveLength(3);
   close(room.pieces[0], { x: -0.08, y: 1.2, z: -0.4 });
-  close(room.buttons.speak, { x: -0.11, y: 1.13, z: -0.4 });
+  // Spaced as the Voice tab's three (#390).
+  close(room.buttons.speak, { x: -0.16, y: 1.13, z: -0.4 });
   close(room.buttons.make, { x: 0, y: 1.13, z: -0.4 });
-  close(room.buttons.floor, { x: 0.11, y: 1.13, z: -0.4 });
+  close(room.buttons.floor, { x: 0.16, y: 1.13, z: -0.4 });
   expect(room.buttons.fire).toBeUndefined();
 });
 
