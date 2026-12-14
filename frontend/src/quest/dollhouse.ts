@@ -112,10 +112,12 @@ export class DollhouseScaling {
 /**
  * How far a grip or head is turned about the vertical, in radians, as three.js turns rotation.y:
  * the twist of its quaternion about y. Unlike reading where its forward axis points, this stays
- * steady however the hand or head is tilted, straight up included.
+ * steady however the hand or head is tilted, straight up included. Always within −π and π, as the
+ * server takes a heading (#386): twice the half-angle alone runs to ±2π past a half turn.
  */
 export function yawOf(orientation: Rotation): number {
-  return 2 * Math.atan2(orientation.y, orientation.w);
+  const yaw = 2 * Math.atan2(orientation.y, orientation.w);
+  return yaw > Math.PI ? yaw - 2 * Math.PI : yaw <= -Math.PI ? yaw + 2 * Math.PI : yaw;
 }
 
 /**

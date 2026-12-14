@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { pinchPoint } from '../src/quest/gestures';
 import {
   DollhouseCarry, DollhouseScaling, GripSmoother, LIFE_SIZE, dollhousePlacement, fromDollhouse, paletteSlots, residentFigure, scaleLabel, slotAt, throwInRoom, orientationFromDollhouse, orientationToDollhouse, toDollhouse,
-  velocityFromDollhouse, velocityToDollhouse, type DollhouseView,
+  velocityFromDollhouse, velocityToDollhouse, yawOf, type DollhouseView,
 } from '../src/quest/dollhouse';
 
 // The dollhouse on the headset page (#180): the room drawn smaller, in the headset's `local` space.
@@ -343,4 +343,22 @@ test('a pinch within 3.5 cm of a slot takes that piece; anywhere else takes none
   expect(slotAt(slots, { x: 0.07, y: 1.13, z: -0.41 })).toBe(2);
   expect(slotAt(slots, { x: 0.01, y: 1.12, z: -0.4 })).toBe(1);
   expect(slotAt(slots, { x: 0.03, y: 1.2, z: -0.4 })).toBeNull();
+});
+
+test('a heading is always between −180° and 180°, as the server takes it, however far the head turned (#386)', () => {
+  const turned = (degrees: number) => {
+    const half = (degrees * Math.PI) / 360;
+    return { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) };
+  };
+  expect(yawOf(turned(90))).toBeCloseTo(Math.PI / 2, 6);
+  // Past 180° it reads as the same way round the other side: 200° is −160°.
+  expect(yawOf(turned(200))).toBeCloseTo((-160 * Math.PI) / 180, 6);
+  expect(yawOf(turned(-200))).toBeCloseTo((160 * Math.PI) / 180, 6);
+  // The same turn written as the negated quaternion gives the same heading.
+  const q = turned(30);
+  expect(yawOf({ x: -q.x, y: -q.y, z: -q.z, w: -q.w })).toBeCloseTo(Math.PI / 6, 6);
+  for (let degrees = -720; degrees <= 720; degrees += 15) {
+    const yaw = yawOf(turned(degrees));
+    expect(Math.abs(yaw)).toBeLessThanOrEqual(Math.PI);
+  }
 });
