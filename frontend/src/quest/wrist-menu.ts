@@ -10,7 +10,7 @@
  *   speak, the fire button and Mute (the voice call), all the same size.
  * - Guidance (#383): where the phone user is guided, with Guiding · Stop while they are.
  *
- * Exit VR is a button under every tab's buttons, in the same spot (#397). Checking the left wrist like a watch shows the menu
+ * Exit VR is a small button right under every tab's buttons (#397, #399). Checking the left wrist like a watch shows the menu
  * (#337). Positions are in the `local` space, laid out across the person's view as the head faces.
  */
 import type { Position } from '../protocol';
@@ -28,17 +28,20 @@ export type WristButton = 'fire' | 'cancel' | 'speak' | 'guide' | 'mute' | 'make
  * doesn't shrink with the menu.
  */
 export const MENU_SCALE = 0.75;
-export const MENU_AWAY = 0.1;
-/** The whole menu this much higher, so Exit VR, its lowest row, clears the holding hand's fingers (#397). */
-export const MENU_LIFT = 0.05;
+export const MENU_AWAY = 0.15;
+/**
+ * The whole menu this much higher, so Exit VR, its lowest row, clears the holding hand's fingers
+ * (#397), and a little more, with the distance, for a tidier demo view (#399).
+ */
+export const MENU_LIFT = 0.08;
 const S = MENU_SCALE;
 
 /** The tabs' width in metres. */
 export const TAB_WIDTH = 0.09 * S;
-/** Every button is one size (#390), Exit VR too (#397), this wide; a third as tall as it is wide. */
+/** Every button is one size (#390), this wide, and Exit VR the tabs' size (#399); a third as tall as it is wide. */
 const BUTTON = 0.15 * S;
 export const BUTTON_WIDTH: Record<WristButton, number> = {
-  fire: BUTTON, cancel: BUTTON, speak: BUTTON, guide: BUTTON, mute: BUTTON, make: BUTTON, floor: BUTTON, exit: BUTTON,
+  fire: BUTTON, cancel: BUTTON, speak: BUTTON, guide: BUTTON, mute: BUTTON, make: BUTTON, floor: BUTTON, exit: TAB_WIDTH,
 };
 /** A row of buttons: their middles this far apart, a centimetre between them. */
 const BUTTON_APART = BUTTON + 0.01 * S;
@@ -55,8 +58,11 @@ const LINE_ABOVE = 0.26 * S;
 const PANEL_ABOVE = 0.225 * S;
 const FIRST_ROW = 0.2 * S;
 const SECOND_ROW = 0.13 * S;
-/** Exit VR's own row, under every tab's buttons, in the same spot on every tab (#397). */
-const EXIT_ROW = 0.06 * S;
+/**
+ * Exit VR's own row, this far under the tab's lowest row of buttons (#397, #399): the same gap
+ * between them as between buttons in a row.
+ */
+const EXIT_BELOW = BUTTON / 6 + TAB_WIDTH / 6 + 0.01 * S;
 /** The catalogue's pieces this far apart. */
 export const SLOT_METRES = 0.08 * S;
 /**
@@ -116,15 +122,18 @@ export function wristMenu(hand: Position, headYaw: number, tab: WristTab, option
   const at = (along: number, above: number): Position => ({
     x: hand.x + away.x + right.x * along, y: hand.y + MENU_LIFT + above, z: hand.z + away.z + right.z * along,
   });
-  const buttons: WristMenu['buttons'] = { exit: at(0, EXIT_ROW) };
+  const buttons: WristMenu['buttons'] = {};
   // Each tab's buttons in a row, centred, in this order.
   const place = (names: WristButton[], above: number) => names.forEach((name, index) => {
     buttons[name] = at((index - (names.length - 1) / 2) * BUTTON_APART, above);
   });
+  // Each tab's lowest row; Exit VR goes right under it, so no empty row is left above it.
+  const lowest = tab === 'voice' || tab === 'room' ? SECOND_ROW : FIRST_ROW;
   if (tab === 'voice') place(['speak', 'fire', 'mute'], SECOND_ROW);
   else if (tab === 'drill') place(['fire', 'cancel'], FIRST_ROW);
   else if (tab === 'guidance') place(options.guiding ? ['guide'] : [], FIRST_ROW);
   else place(['speak', 'make', 'floor'], SECOND_ROW);
+  buttons.exit = at(0, lowest - EXIT_BELOW);
   const row = (count: number, apart: number, above: number) =>
     Array.from({ length: count }, (_, index) => at((index - (count - 1) / 2) * apart, above));
   // The Room tab's row: the catalogue's pieces, then the safety equipment, as one set of objects.
