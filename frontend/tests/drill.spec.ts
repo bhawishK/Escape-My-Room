@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { SessionHazard } from '../src/hazard-playback';
 import type { RoomEntity } from '../src/protocol';
-import { askLine, drillLine, drillObjects, drillPlaying, fireMarks, fireStep, progressFraction, ticked, type DrillProgress, type DrillState } from '../src/quest/drill';
+import { askLine, drillLine, drillObjects, drillPlaying, fireMarks, fireStep, objectStatus, progressFraction, ticked, type DrillProgress, type DrillState } from '../src/quest/drill';
 
 // The headset's drill (#234): which objects the Drill menu offers, and what it says.
 
@@ -128,4 +128,33 @@ test('the commander is asked which object, by where each is from them', () => {
     .toBe('Which: the sofa 2.0 m in front of you, or the chair 1.0 m to your left? Say it again, or tap it');
   // Not knowing where the commander is, it can only say how many.
   expect(askLine([sofa('s1', null), sofa('s2', null)])).toBe('Which sofa? There are 2. Say it again, or tap it');
+});
+
+// The fire's status above its object (#379).
+test('the object being prepared is labelled with how far along it is, then ready, on fire or why not', () => {
+  const going = making({ state: 'video_ready', step: 'videos', step_number: 3, videos_done: 1, videos: 2, seconds: 102 });
+  expect(objectStatus(drill('preparing', { job: 'j1' }), [], going, ROOM)).toEqual({
+    anchor: 'layout_bed_2', at: null, text: 'Bed · 3/5 making the videos (1/2) · 1:42', bar: 0.5,
+  });
+  // A server that doesn't say its steps: its state in words, no bar.
+  expect(objectStatus(drill('preparing'), [], { state: 'image_ready' }, ROOM))
+    .toEqual({ anchor: 'layout_bed_2', at: null, text: 'Bed · picture done, making the video…', bar: null });
+  expect(objectStatus(drill('ready', { hazard_id: 'hazard_3' }), [HAZARD], null, ROOM))
+    .toEqual({ anchor: 'layout_bed_2', at: null, text: 'Bed · ready, pinch Start fire', bar: null });
+  expect(objectStatus(drill('ready', { hazard_id: 'hazard_3' }), [{ ...HAZARD, playing: true }], null, ROOM))
+    .toEqual({ anchor: 'layout_bed_2', at: null, text: 'Bed · on fire, Stop fire to end', bar: null });
+  expect(objectStatus(drill('failed', { error: 'the video service is busy' }), [], null, ROOM))
+    .toEqual({ anchor: 'layout_bed_2', at: null, text: 'Bed · couldn\'t prepare: the video service is busy', bar: null });
+  expect(objectStatus(null, [], null, ROOM)).toBeNull();
+});
+
+test('a new object\'s status stands where it will be, then over it once placed (#233, #379)', () => {
+  const bin = drill('preparing', { entity: null, description: 'a small bin', at: [0.5, -1.2] });
+  expect(objectStatus(bin, [], { state: 'queued' }, ROOM))
+    .toEqual({ anchor: null, at: { x: 0.5, z: -1.2 }, text: 'A small bin · starting…', bar: null });
+  const placed = { ...bin, state: 'ready' as const, hazard_id: 'hazard_3', body_entity: 'hzb_bin_1' };
+  expect(objectStatus(placed, [HAZARD], null, ROOM))
+    .toEqual({ anchor: 'hzb_bin_1', at: null, text: 'A small bin · ready, pinch Start fire', bar: null });
+  // Told nowhere to stand: no status.
+  expect(objectStatus({ ...bin, at: null }, [], { state: 'queued' }, ROOM)).toBeNull();
 });

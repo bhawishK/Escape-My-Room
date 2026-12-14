@@ -14,8 +14,9 @@ import { SMOKE_SPLATS } from '../smoke';
 import { HazardFrames, type HazardRoom } from '../hazard-frames';
 import { exitLook } from './exits';
 import { cutAway, wallBox, wallOutline, type WallSegment } from './walls';
-import type { FireStep } from './drill';
+import type { FireStep, ObjectStatus } from './drill';
 import { POINT_BUTTON_METRES, POINT_NAMES, type PointAction, type PointMenu } from './point-menu';
+import { LABEL_ASPECT, labelAbove } from './label-place';
 import type { RoomMark } from './voice-status';
 import { BUTTON_WIDTH, LINE_WIDTH, PANEL_HEIGHT, TAB_NAMES, TAB_WIDTH, WRIST_TABS, type WristButton, type WristMenu } from './wrist-menu';
 
@@ -163,6 +164,9 @@ export class QuestRoom {
   private readonly fireMarks = new Map<string, THREE.Sprite>();
   /** The spoken drill's objects (#378): each outlined, with its label above, by id. */
   private readonly spokenMarks = new Map<string, { box: THREE.Box3Helper; label: THREE.Sprite; text: string }>();
+  /** The drill's status over its object (#379), and what it was last drawn saying. */
+  private readonly statusLabel = textSprite('');
+  private statusDrawn = '';
   /** A box measured again each frame for the spoken marks, so none is made per frame. */
   private readonly measured = new THREE.Box3();
   private loadedVersion: number | null = null;
@@ -244,6 +248,9 @@ export class QuestRoom {
     this.cue.visible = false;
     this.cue.scale.set(CUE_METRES, CUE_METRES / 6, 1);
     scene.add(this.cue);
+    this.statusLabel.name = 'object-status';
+    this.statusLabel.visible = false;
+    scene.add(this.statusLabel);
     this.resizeLabel.name = 'resize-label';
     this.resizeLabel.visible = false;
     this.resizeLabel.scale.set(RESIZE_LABEL_WIDTH, RESIZE_LABEL_WIDTH / 6, 1);
@@ -766,7 +773,7 @@ export class QuestRoom {
    */
   showSpokenMarks(
     marks: readonly RoomMark[], eye: Position | null,
-    boxes: readonly { id: string; position: Position; size: { width: number; depth: number; height: number } }[] = [],
+    boxes: readonly ObjectBox[] = [],
   ): void {
     const wanted = new Map(marks.map(mark => [mark.id, mark.text]));
     for (const [id, mark] of this.spokenMarks) {
@@ -791,24 +798,58 @@ export class QuestRoom {
         this.scene.add(box, label);
         this.spokenMarks.set(id, mark);
       }
-      const root = this.entityRoots.get(id);
-      // Measured once a frame, its flame mark (#339) left out; the outline is drawn from it.
-      let box = root ? this.unmarked(root, () => this.measured.setFromObject(root)) : null;
-      if (!box || box.isEmpty()) box = this.boxInScene(boxes.find(entity => entity.id === id));
-      const shown = box !== null && !box.isEmpty();
-      mark.box.visible = shown;
-      mark.label.visible = shown;
-      if (!shown || !box) continue;
+      const box = this.objectBox(id, boxes);
+      mark.box.visible = box !== null;
+      mark.label.visible = box !== null;
+      if (!box) continue;
       shownIds.push(id);
       // Its own copy: the helper reads its box as it is drawn.
       mark.box.box.copy(box);
-      const top = { x: (box.min.x + box.max.x) / 2, y: box.max.y, z: (box.min.z + box.max.z) / 2 };
-      const away = eye ? Math.hypot(eye.x - top.x, eye.y - top.y, eye.z - top.z) : 2;
-      const width = Math.min(SPOKEN_LABEL_MOST, Math.max(SPOKEN_LABEL_LEAST, away * SPOKEN_LABEL_PER_METRE));
-      mark.label.scale.set(width, width / 6, 1);
-      mark.label.position.set(top.x, top.y + width / 12 + SPOKEN_LABEL_ABOVE * Math.min(1, away), top.z);
+      placeLabel(mark.label, labelAbove(topOf(box), eye));
     }
     this.container.dataset.spokenMarks = shownIds.sort().join(',');
+  }
+
+  /**
+   * Shows the drill's `status` over its object (#379), facing the commander at `eye`: what is
+   * being made and how far, with its bar, then ready, on fire or why not. It stands above the
+   * spoken drill's label when that object has one; for a new object not yet placed, over its spot
+   * on the floor, as if a small thing stood there. Hidden with no status, or nowhere to stand.
+   */
+  showObjectStatus(
+    status: ObjectStatus | null, eye: Position | null,
+    boxes: readonly ObjectBox[] = [],
+  ): void {
+    const box = !status ? null
+      : status.anchor ? this.objectBox(status.anchor, boxes)
+      : status.at ? this.boxInScene({ position: { x: status.at.x, y: 0, z: status.at.z }, size: NEW_OBJECT_SIZE })
+      : null;
+    const label = this.statusLabel;
+    label.visible = status !== null && box !== null;
+    this.container.dataset.objectStatus = label.visible && status ? `${status.anchor ?? 'new'}: ${status.text}` : '';
+    if (!label.visible || !status || !box) return;
+    // Its bar to the hundredth, so a running clock redraws it only as its text changes.
+    const bar = status.bar === null ? null : Math.round(status.bar * 100) / 100;
+    const drawn = `${status.text}|${bar}`;
+    if (drawn !== this.statusDrawn) {
+      drawText(label, status.text, bar);
+      this.statusDrawn = drawn;
+    }
+    const spoken = status.anchor && this.spokenMarks.get(status.anchor)?.label.visible ? 1 : 0;
+    placeLabel(label, labelAbove(topOf(box), eye, spoken));
+  }
+
+  /**
+   * Object `id`'s box in the scene, measured once a frame with its flame mark (#339) left out; for
+   * an object a splat room draws no shape for, its box in `boxes`. Null when it isn't here.
+   */
+  private objectBox(
+    id: string, boxes: readonly ObjectBox[],
+  ): THREE.Box3 | null {
+    const root = this.entityRoots.get(id);
+    let box = root ? this.unmarked(root, () => this.measured.setFromObject(root)) : null;
+    if (!box || box.isEmpty()) box = this.boxInScene(boxes.find(entity => entity.id === id));
+    return box && !box.isEmpty() ? box : null;
   }
 
   /** An object's box in the room's space, standing on its position, as the scene draws it; null for none. */
@@ -1223,12 +1264,23 @@ function drawPanel(sprite: THREE.Sprite, lines: readonly string[], bar: number |
 
 /** The spoken drill's outlines (#378): blue, apart from the pointed-at yellow and the held orange. */
 const SPOKEN_MARK_COLOUR = 0x3fa9ff;
-/** Its labels' width per metre from the eye, so they read the same near and far, within these. */
-const SPOKEN_LABEL_PER_METRE = 0.3;
-const SPOKEN_LABEL_LEAST = 0.12;
-const SPOKEN_LABEL_MOST = 1.2;
-/** The gap between an object's top and its label, at most this. */
-const SPOKEN_LABEL_ABOVE = 0.04;
+
+/** The box a new object's status stands over before it is placed (#379), in metres in the room. */
+const NEW_OBJECT_SIZE = { width: 0.5, depth: 0.5, height: 0.6 };
+
+/** An object's id, where it stands and its size: its box in the room's space. */
+type ObjectBox = { id: string; position: Position; size: { width: number; depth: number; height: number } };
+
+/** A box's top centre. */
+function topOf(box: THREE.Box3): Position {
+  return { x: (box.min.x + box.max.x) / 2, y: box.max.y, z: (box.min.z + box.max.z) / 2 };
+}
+
+/** Puts a label where `labelAbove` says, at its width. */
+function placeLabel(label: THREE.Sprite, place: { position: Position; width: number }): void {
+  label.scale.set(place.width, place.width / LABEL_ASPECT, 1);
+  label.position.set(place.position.x, place.position.y, place.position.z);
+}
 
 /** A flame mark's height, and its gap above its object's top, in metres at life size (#339). */
 const FIRE_MARK_METRES = 0.14;
