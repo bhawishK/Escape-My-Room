@@ -28,17 +28,20 @@ export type WristButton = 'fire' | 'cancel' | 'speak' | 'guide' | 'mute' | 'make
  * doesn't shrink with the menu.
  */
 export const MENU_SCALE = 0.75;
-export const MENU_AWAY = 0.1;
-/** The whole menu this much higher, so Exit VR, its lowest row, clears the holding hand's fingers (#397). */
-export const MENU_LIFT = 0.05;
+export const MENU_AWAY = 0.15;
+/**
+ * The whole menu this much higher, so Exit VR, its lowest row, clears the holding hand's fingers
+ * (#397), and a little more, with the distance, for a tidier demo view (#399).
+ */
+export const MENU_LIFT = 0.08;
 const S = MENU_SCALE;
 
 /** The tabs' width in metres. */
 export const TAB_WIDTH = 0.09 * S;
-/** Every button is one size (#390), Exit VR too (#397), this wide; a third as tall as it is wide. */
+/** Every button is one size (#390), this wide, and Exit VR the tabs' size (#399); a third as tall as it is wide. */
 const BUTTON = 0.15 * S;
 export const BUTTON_WIDTH: Record<WristButton, number> = {
-  fire: BUTTON, cancel: BUTTON, speak: BUTTON, guide: BUTTON, mute: BUTTON, make: BUTTON, floor: BUTTON, exit: BUTTON,
+  fire: BUTTON, cancel: BUTTON, speak: BUTTON, guide: BUTTON, mute: BUTTON, make: BUTTON, floor: BUTTON, exit: TAB_WIDTH,
 };
 /** A row of buttons: their middles this far apart, a centimetre between them. */
 const BUTTON_APART = BUTTON + 0.01 * S;
