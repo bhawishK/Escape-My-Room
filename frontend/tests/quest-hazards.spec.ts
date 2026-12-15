@@ -186,28 +186,35 @@ test('the headset page hides and shows the smoke on both devices, and Clear smok
   await expect(phone.locator('#scene')).toHaveAttribute('data-splat', 'shown', { timeout: 30_000 });
   const quest = page.getByTestId('quest-scene');
   const phoneScene = phone.locator('#scene');
+  // The status says what the smoke is now (#403).
+  const status = page.getByTestId('smoke-status');
+  await expect(status).toHaveText('Smoke: shown · no fire burning');
 
   send({ type: 'add_hazard', room_version: 1, asset: ASSET });
   const id = await readyHazard(phoneScene);
   send({ type: 'start_hazard', room_version: 1, id });
   await expect(phoneScene).toHaveAttribute('data-hazard-smoke', id, { timeout: 10_000 });
   await expect(quest).toHaveAttribute('data-hazard-smoke', id, { timeout: 10_000 });
+  await expect(status).toHaveText('Smoke: shown · 1 fire burning');
 
   // Hidden on both; the fire burns on.
   await page.getByRole('button', { name: 'Hide smoke' }).click();
   await expect(phoneScene).toHaveAttribute('data-hazard-smoke', '');
   await expect(quest).toHaveAttribute('data-hazard-smoke', '');
   await expect(phoneScene).toHaveAttribute('data-hazard-sound', id);
+  await expect(status).toHaveText('Smoke: hidden on both devices · 1 fire burning');
   // Shown again.
   await page.getByRole('button', { name: 'Show smoke' }).click();
   await expect(phoneScene).toHaveAttribute('data-hazard-smoke', id);
   await expect(quest).toHaveAttribute('data-hazard-smoke', id);
+  await expect(status).toHaveText('Smoke: shown · 1 fire burning');
 
   // Clear smoke puts the fire out, so its smoke and its sound stop on both.
   await page.getByRole('button', { name: 'Clear smoke' }).click();
   await expect(phoneScene).toHaveAttribute('data-hazard-smoke', '');
   await expect(quest).toHaveAttribute('data-hazard-smoke', '');
   await expect(phoneScene).toHaveAttribute('data-hazard-sound', '');
+  await expect(status).toHaveText('Smoke: shown · no fire burning');
   // The put-out fire stays, burnt, until taken away: taken away here for the tests after.
   send({ type: 'remove_hazard', room_version: 1, id });
   await expect(phoneScene).toHaveAttribute('data-hazards', '');
