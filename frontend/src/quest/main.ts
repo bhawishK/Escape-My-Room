@@ -467,6 +467,8 @@ const drillCancel = element<HTMLButtonElement>('drill-cancel');
 /** The room's smoke on both devices (#401): hidden or shown, and every burning fire put out. */
 const smokeToggle = element<HTMLButtonElement>('smoke-toggle');
 const smokeClear = element<HTMLButtonElement>('smoke-clear');
+/** What the smoke is now (#403): shown or hidden on both devices, and how many fires burn. */
+const smokeStatus = element('smoke-status');
 const drillStatus = element('drill-status');
 const drillLibrary = element('drill-library');
 const drillProgressBar = element<HTMLProgressElement>('drill-progress');
@@ -572,7 +574,10 @@ function showDrill(next: SessionState): void {
   const smokeOn = next.room.smoke !== false;
   smokeToggle.textContent = smokeOn ? 'Hide smoke' : 'Show smoke';
   smokeToggle.setAttribute('aria-pressed', String(smokeOn));
-  smokeClear.disabled = !(next.room.hazards ?? []).some(hazard => hazard.playing);
+  const burning = (next.room.hazards ?? []).filter(hazard => hazard.playing).length;
+  smokeClear.disabled = burning === 0;
+  smokeStatus.textContent = `Smoke: ${smokeOn ? 'shown' : 'hidden on both devices'} · ${
+    burning === 0 ? 'no fire' : burning === 1 ? '1 fire' : `${burning} fires`} burning`;
   if (drill?.state !== 'preparing') drillJob = null;
   // A drill that has gone, called off here, on the phone or by the server, takes its marks (#378);
   // not one still to come, just planned. The question of which object (#375) stays until it is
