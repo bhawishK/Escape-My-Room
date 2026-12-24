@@ -22,6 +22,7 @@
 </p>
 
 <p>
+  <a href="docs/escape-my-room-paper.pdf"><img src="https://img.shields.io/badge/Paper-PDF-B31B1B?style=flat&logo=readthedocs&logoColor=white" alt="Paper PDF"></a>
   <a href="docs/emergency-drill-concept.pdf"><img src="https://img.shields.io/badge/Concept-PDF-B31B1B?style=flat&logo=readthedocs&logoColor=white" alt="Concept PDF"></a>
   <a href="#results"><img src="https://img.shields.io/badge/Venue-IEEE%20VR%202027%203DUI%20Contest-00629B?style=flat&logo=ieee&logoColor=white" alt="IEEE VR 2027 3DUI Contest"></a>
   <a href="#overview"><img src="https://img.shields.io/badge/Clients-Browser%20only%20(WebXR)-2E7D32?style=flat" alt="Browser only"></a>
@@ -31,6 +32,7 @@
 
 </div>
 
+- **Paper:** *Escape My Room: Browser-Based Cross-Device Drills with Generated 4D Hazards* ([Read PDF](docs/escape-my-room-paper.pdf), 2 pages)
 - **Concept:** *AI emergency drills in your own room* ([Read PDF](docs/emergency-drill-concept.pdf), with mock-ups in room 10)
 - **Contest:** IEEE VR 2027 3DUI Contest, theme *Beyond Shared Reality* (submission 16 December 2026)
 - **Tracker:** [Issues](https://github.com/bhawishK/Escape-My-Room/issues) · [Project board](https://github.com/users/bhawishK/projects/2) · start from [#221](https://github.com/bhawishK/Escape-My-Room/issues/221)
